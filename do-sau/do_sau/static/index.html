@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Độ Sâu</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+</head>
+<body data-view="map" data-stage="start">
+<header>
+  <h1>Độ Sâu</h1>
+  <p id="machine"></p>
+  <button id="open" class="quiet" type="button" hidden>Mở ảnh khác</button>
+</header>
+
+<main id="stage" aria-label="Khung ảnh">
+  <section id="start">
+    <button id="sample" type="button" disabled>
+      <img src="mau.jpg" alt="" width="600" height="400">
+      <img src="mau-ban-do.png" alt="" width="600" height="400" class="half">
+      <span>Thử với ảnh mẫu này</span>
+    </button>
+    <div class="invite">
+      <h2>Thả một bức ảnh vào đây</h2>
+      <p>App đo xem mỗi điểm trong ảnh gần hay xa, rồi dùng số đo đó để vẽ bản đồ, xóa phông và dựng ảnh 3D. Ảnh không rời khỏi máy bạn.</p>
+      <button id="choose" class="main" type="button" disabled>Chọn ảnh</button>
+      <span class="hint">hoặc dán bằng Ctrl+V</span>
+      <div id="loading" role="status">
+        <p id="loading-text">Đang mở mô hình…</p>
+        <progress id="loading-bar" max="1" hidden></progress>
+        <button id="retry" type="button" hidden>Thử lại</button>
+      </div>
+    </div>
+  </section>
+
+  <figure id="figure" hidden>
+    <div id="frame">
+      <img id="picture" alt="">
+      <canvas id="solid" aria-label="Ảnh 3D, kéo để nghiêng" hidden></canvas>
+      <div id="aim" hidden></div>
+      <p id="busy" role="status" hidden>Đang đo độ sâu…</p>
+    </div>
+    <div id="ruler">
+      <canvas id="scale" aria-hidden="true"></canvas>
+      <div id="handle" role="slider" tabindex="0" aria-label="Mặt phẳng nét" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"></div>
+      <div id="reading" aria-hidden="true" hidden></div>
+    </div>
+  </figure>
+</main>
+
+<aside id="panel" hidden>
+  <div class="tabs" role="tablist" aria-label="Kiểu xem">
+    <button role="tab" id="tab-map" data-view="map" aria-controls="map-options">Bản đồ</button>
+    <button role="tab" id="tab-focus" data-view="focus" aria-controls="focus-options">Xóa phông</button>
+    <button role="tab" id="tab-solid" data-view="solid" aria-controls="solid-options">Ảnh 3D</button>
+  </div>
+
+  <section id="map-options" role="tabpanel" aria-labelledby="tab-map">
+    <p>Rê chuột trên ảnh để đọc độ sâu: 100 là gần nhất, 0 là xa nhất trong ảnh này. Đây là độ sâu tương đối, không phải mét.</p>
+    <fieldset class="palettes">
+      <legend>Bảng màu</legend>
+      <label><input type="radio" name="palette" value="haido" checked><i></i>Hải đồ</label>
+      <label><input type="radio" name="palette" value="nhiet"><i></i>Nhiệt</label>
+      <label><input type="radio" name="palette" value="xam"><i></i>Xám</label>
+    </fieldset>
+    <label class="slide">Đường đồng mức <output id="contours-value"></output>
+      <input type="range" id="contours" min="0" max="40" step="5" value="20">
+    </label>
+    <div class="actions">
+      <button class="main" data-save="map" type="button">Lưu bản đồ (PNG)</button>
+      <button class="quiet" data-save="depth16" type="button">Lưu độ sâu 16 bit (PNG)</button>
+    </div>
+  </section>
+
+  <section id="focus-options" role="tabpanel" aria-labelledby="tab-focus" hidden>
+    <p>Bấm vào chỗ bạn muốn rõ nét, hoặc kéo vạch hồng trên thước. Phần gần hơn và xa hơn sẽ mờ dần như chụp bằng ống kính khẩu lớn.</p>
+    <label class="slide">Độ mờ <output id="strength-value"></output>
+      <input type="range" id="strength" min="0" max="100" step="5" value="50">
+    </label>
+    <div class="actions">
+      <button class="main" data-save="focus" type="button">Lưu ảnh xóa phông (JPG)</button>
+    </div>
+  </section>
+
+  <section id="solid-options" role="tabpanel" aria-labelledby="tab-solid" hidden>
+    <p>Di chuột hoặc kéo trên ảnh để nghiêng. Viền vật thể bị kéo giãn là bình thường, vì app chỉ có một góc chụp.</p>
+    <label class="slide">Độ nổi <output id="relief-value"></output>
+      <input type="range" id="relief" min="0" max="100" step="5" value="50">
+    </label>
+    <label class="check"><input type="checkbox" id="sway" checked>Tự đung đưa</label>
+    <div class="actions">
+      <button class="main" data-save="solid" type="button">Lưu góc nhìn này (PNG)</button>
+    </div>
+  </section>
+
+  <button id="original" class="quiet" type="button">Giữ để xem ảnh gốc</button>
+
+  <fieldset class="details">
+    <legend>Độ chi tiết khi đo</legend>
+    <label><input type="radio" name="detail" value="nhanh">Nhanh</label>
+    <label><input type="radio" name="detail" value="vua" checked>Vừa</label>
+    <label><input type="radio" name="detail" value="ky">Kỹ</label>
+  </fieldset>
+  <p id="timing"></p>
+</aside>
+
+<div id="drop" hidden>Thả để mở ảnh</div>
+<p id="notice" role="alert" hidden></p>
+<input type="file" id="file" accept="image/*" hidden>
+</body>
+</html>
