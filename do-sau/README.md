@@ -4,9 +4,24 @@ App xem chiều sâu của một bức ảnh bằng Depth Anything V2, chạy ho
 
 - **Bản đồ**: tô màu theo độ gần xa, có đường đồng mức như hải đồ. Rê chuột để đọc số.
 - **Xóa phông**: bấm vào chỗ muốn rõ nét, phần còn lại mờ dần như chụp bằng ống kính khẩu lớn.
-- **Ảnh 3D**: nghiêng bức ảnh để thấy vật gần và vật xa tách ra.
+- **Ảnh 3D**: nghiêng bức ảnh để thấy vật gần và vật xa tách ra. Lưu được cả video lặp.
+- **Nghịch**: thả đồ chơi vào trong ảnh. Vật gần che đồ ở sau, bật nhiều trò cùng lúc được.
 
-Cả ba đều lưu được thành tệp. Ảnh không rời khỏi máy bạn.
+| Trò | Làm gì trên ảnh |
+| --- | --- |
+| Đèn | đưa chuột để rọi, bấm để treo thêm đèn màu, lăn chuột đẩy đèn ra sau vật; vật có bóng đổ |
+| Nước | bấm vào đâu, nước dâng tới đó, có phản chiếu |
+| Sương | bấm vào chỗ sương bắt đầu |
+| Tuyết, mưa | rơi sau lưng vật gần, kéo ngang để đổi gió |
+| Chữ | gõ chữ, kéo đi, lăn chuột để giấu ra sau hoặc đưa lên trước |
+| Sóng âm | bấm để phát một vòng sóng chạy theo hình khối |
+
+Nút **Bốc thăm** trộn ngẫu nhiên vài trò. Lưu được ảnh cỡ gốc hoặc video 6 giây.
+Thay cho chuột: Tab tới bức ảnh, rồi dùng phím mũi tên, Enter, Page Up và Page Down.
+
+![Chữ nằm sau miệng tách cà phê, đèn rọi từ hai phía](nghich.jpg)
+
+Mọi kiểu xem đều lưu được thành tệp. Ảnh không rời khỏi máy bạn.
 
 ![Bản đồ độ sâu của một tách cà phê](man-hinh.jpg)
 
@@ -23,7 +38,8 @@ Lần đầu cần mạng để cài thư viện (khoảng 100 MB) và tải mô
 Mọi thứ nằm trong thư mục `do-sau`, nên muốn gỡ chỉ cần xóa thư mục đó. Đóng cửa sổ đen để tắt app.
 App đang chạy mà bấm `run.bat` lần nữa thì trình duyệt mở lại app đó, không chạy thêm bản thứ hai.
 
-App đọc được JPG, PNG, WebP, HEIC (ảnh iPhone), AVIF, TIFF, GIF và BMP.
+App đọc được JPG, PNG, WebP, HEIC (ảnh iPhone), AVIF, TIFF, GIF và BMP. Bản trên Vercel chỉ đọc được những gì trình duyệt đọc được:
+Chrome và Edge không mở HEIC và TIFF.
 
 Trên macOS hoặc Linux, trong thư mục `projects/do-sau`:
 ```
@@ -55,7 +71,7 @@ Thời gian mô hình chạy cho một ảnh, đo trên máy cloud 4 nhân (Xeon
 | Vừa | 0,6 giây | 2,1 giây |
 | Kỹ | 2,5 giây | 9,3 giây |
 
-Trên máy, app giữ khoảng 1,4 GB RAM khi dùng Nhanh và Vừa, 2,6 GB khi dùng Kỹ (lúc cao nhất 3 GB).
+Trên máy, app giữ khoảng 1,4 GB RAM khi dùng Nhanh và Vừa, 2,6 GB khi dùng Kỹ (lúc cao nhất 3,2 GB).
 
 Kỹ chạy mô hình hai lần: cỡ lớn để lấy nét mảnh như dây, cành cây; cỡ thường để giữ
 đúng gần xa của cả cảnh. Muốn mép sắc hơn thì chọn Kỹ, còn về đúng sai thì Vừa đã bằng Kỹ.
@@ -79,6 +95,8 @@ Kỹ chạy mô hình hai lần: cỡ lớn để lấy nét mảnh như dây, c
 - Độ sâu là tương đối trong từng ảnh (0 là xa nhất, 100 là gần nhất), không phải mét.
 - Ảnh lớn được thu về cạnh dài 3072 pixel trên máy, 2048 trong trình duyệt.
 - Với cửa kính và gương, app thấy cảnh ở phía sau hoặc trong gương chứ không thấy mặt kính. Đây là kiểu sai nặng nhất trong bài đo.
+- Ảnh 3D và Nghịch vẽ bằng WebGL 2, trình duyệt nào mới cũng có. Máy không có card đồ họa vẫn chạy nhưng giật, app tự giảm nét cho đỡ.
+- Nước cần thấy nền đất, sàn hoặc mặt bàn. Ảnh chân dung hay cận cảnh không có nền thì app tự đoán, nên mặt nước có thể nằm chỗ lạ.
 - Tóc, lông và cành cây mảnh có thể nhòe ở mép khi xóa phông.
 - Chưa chạy trên máy Windows thật. `run.bat` mới chạy qua Wine, là phần mềm giả lập Windows, với numpy bản cũ hơn vì Wine thiếu một hàm.
 - Chưa chạy trên Vercel thật. Trang mới được dựng bằng công cụ của Vercel và mở thử trong Chromium.
@@ -91,6 +109,8 @@ Kỹ chạy mô hình hai lần: cỡ lớn để lấy nét mảnh như dây, c
 | `do_sau/imaging.py` | đọc ảnh, vẽ bản đồ, xóa phông |
 | `do_sau/server.py` | máy chủ chỉ nghe trên máy này, giữ ảnh trong bộ nhớ |
 | `do_sau/static/` | giao diện; `engine.js` và `imaging.js` thay cho Python khi chạy trên Vercel |
+| `do_sau/static/solid.js`, `behind.js` | ảnh 3D và phần nền vẽ thêm sau vật gần |
+| `do_sau/static/toys.js`, `play.js` | tab Nghịch: `toys.js` lo thao tác, `play.js` vẽ |
 
 Chạy test (lần đầu tải mô hình; phần so JavaScript với Python cần Node.js):
 ```

@@ -28,12 +28,14 @@ const [address, photo, folder] = process.argv.slice(2);
     await page.waitForTimeout(900);
   };
   const source = () => page.getAttribute("#picture", "src");
+  /** Click the button that saves this. Returns where the file is. */
   const save = async (kind) => {
     const [file] = await Promise.all([page.waitForEvent("download"), page.click(`[data-save="${kind}"]`)]);
     const target = path.join(folder, file.suggestedFilename());
     await file.saveAs(target);
     assert(fs.statSync(target).size > 10000, `${target} is too small`);
     console.log("saved", file.suggestedFilename(), fs.statSync(target).size, "bytes");
+    return target;
   };
 
   const local = (await fetch(new URL("api/status", address))).ok; // the app, not the site without a server
@@ -97,6 +99,257 @@ const [address, photo, folder] = process.argv.slice(2);
   await page.mouse.move(solid.x + solid.width - 5, solid.y + solid.height / 2);
   await page.waitForTimeout(1500);
   await shot("6-3d-phai");
+
+  const film = await save("solid-video");
+  // It ends where it begins, wherever the eye was before; and then the eye is back there.
+  const frames = await page.evaluate(async (address) => {
+    const video = Object.assign(document.createElement("video"), { src: address, muted: true });
+    await new Promise((done, fail) => ((video.onloadeddata = done), (video.onerror = () => fail(new Error("the video doesn't open")))));
+    const go = (time) => new Promise((done) => ((video.onseeked = done), (video.currentTime = time)));
+    await go(1e6); // to the end, which also shows how long it is
+    const length = video.currentTime, pen = new OffscreenCanvas(96, 64).getContext("2d");
+    const pictures = [];
+    for (const time of [0, length / 2, length - 0.01]) {
+      await go(time);
+      pen.drawImage(video, 0, 0, 96, 64);
+      pictures.push(pen.getImageData(0, 0, 96, 64).data);
+    }
+    const apart = (a, b) => a.reduce((sum, value, i) => sum + Math.abs(value - b[i]), 0) / a.length;
+    return { length, halfway: apart(pictures[0], pictures[1]), end: apart(pictures[0], pictures[2]) };
+  }, `data:video/${path.extname(film).slice(1)};base64,${fs.readFileSync(film).toString("base64")}`);
+  assert(frames.length > 3 && frames.end < frames.halfway / 2, `the 3D video can be played in a loop ${JSON.stringify(frames)}`);
+  await page.waitForTimeout(1500);
+  await shot("6a-3d-sau-video");
+
+  // Toys. With all of them off the photo shows unchanged; each one changes it, and so does moving it.
+  /** How much the canvas differs from `other`, another shot of it or the address of a picture, per colour value of 0 to 255. */
+  const shown = async () => `data:image/png;base64,${(await page.locator("#play").screenshot()).toString("base64")}`;
+  const change = (one, other) =>
+    page.evaluate(async (addresses) => {
+      const [a, b] = await Promise.all(addresses.map(async (address) => {
+        const image = new Image();
+        image.src = address;
+        await image.decode();
+        const pen = Object.assign(document.createElement("canvas"), { width: 96, height: 96 }).getContext("2d");
+        pen.drawImage(image, 0, 0, 96, 96);
+        return pen.getImageData(0, 0, 96, 96).data;
+      }));
+      return a.reduce((sum, value, i) => sum + Math.abs(value - b[i]), 0) / a.length;
+    }, [one, other]);
+  await page.click("#tab-play");
+  await page.waitForSelector("#play:not([hidden])");
+  await page.waitForTimeout(1500);
+  await shot("6b-nghich");
+  await page.click("#toys-off");
+  await page.waitForTimeout(800);
+  const plain = await shown();
+  const original = `data:image/jpeg;base64,${fs.readFileSync(photo).toString("base64")}`;
+  assert((await change(plain, original)) < 8, "without toys it is the photo");
+  const toy = await page.locator("#play").boundingBox();
+  const at = (x, y) => [toy.x + toy.width * x, toy.y + toy.height * y];
+  for (const name of ["lamp", "water", "fog", "sky", "words", "sonar"]) {
+    await page.click(`[data-toy="${name}"]`);
+    assert(await page.isVisible(`[data-options="${name}"]`));
+    await page.mouse.move(...at(0.3, 0.6));
+    await page.waitForTimeout(700);
+    const before = await shown();
+    const changed = await change(before, plain);
+    assert(changed > 0.8, `${name} shows (${changed})`);
+    await page.mouse.move(...at(0.35, 0.65));
+    await page.mouse.down();
+    await page.mouse.move(...at(0.7, 0.4), { steps: 4 });
+    await page.mouse.up();
+    await page.mouse.wheel(0, -400);
+    await page.focus("#play");
+    for (const key of ["ArrowLeft", "ArrowUp", "PageDown", "Enter"]) await page.keyboard.press(key);
+    await page.waitForTimeout(700);
+    const moved = await change(await shown(), before);
+    assert(moved > 0.3, `${name} answers to the mouse and the keys (${moved})`);
+    console.log(`${name}: ${changed.toFixed(1)} when switched on, ${moved.toFixed(1)} when moved`);
+    await page.click(`[data-toy="${name}"]`);
+    assert.equal(await page.getAttribute(`[data-toy="${name}"]`, "aria-pressed"), "false");
+  }
+  // What the mouse, the wheel and the keys do to each toy's own numbers, with the lamp on as well, as it is when the tab opens.
+  const number = (name) => page.$eval(`[data-set="${name}"]`, (input) => Number(input.value));
+  const answers = async (name, what, act) => {
+    const before = await number(name);
+    await act();
+    await page.waitForTimeout(100);
+    const after = await number(name);
+    assert.notEqual(after, before, `${name} answers to ${what}`);
+    return after - before;
+  };
+  const press = async (key, times = 1) => {
+    await page.focus("#play");
+    for (let i = 0; i < times; i++) await page.keyboard.press(key);
+  };
+  const still = () => page.waitForTimeout(1200); // a picture at rest is drawn once more, at its full size
+  await page.click("#toys-off"); // also takes down the lamps that hang
+  await page.click('[data-toy="lamp"]');
+  await page.mouse.move(...at(0.3, 0.3));
+  await still();
+  let earlier = await shown();
+  await press("ArrowRight", 10);
+  await still();
+  assert((await change(await shown(), earlier)) > 0.5, "the arrow keys move the lamp");
+  assert(await page.isHidden("#lamps-off"));
+  await press("Enter");
+  assert(await page.isVisible("#lamps-off"), "Enter hangs a lamp");
+  assert((await answers("lampDepth", "Page Down", () => press("PageDown"))) < 0);
+  for (const [name, spot, amount] of [["water", "level", "level"], ["fog", "fogStart", "fogStart"]]) {
+    await page.click(`[data-toy="${name}"]`);
+    await page.mouse.click(...at(0.5, 0.95));
+    await answers(spot, "a click", () => page.mouse.click(...at(0.5, 0.1)));
+    await press("ArrowDown", 26);
+    assert(await page.isVisible("#toy-aim"), "a mark shows where Enter clicks");
+    await answers(spot, "Enter", () => press("Enter"));
+    await page.mouse.move(...at(0.5, 0.5));
+    assert(await page.isHidden("#toy-aim"));
+    await page.fill(`[data-set="${amount}"]`, "50"); // away from the ends
+    assert.equal(await answers(amount, "the wheel", () => page.mouse.wheel(0, 100)), -4);
+    assert.equal(await answers(amount, "Page Up", () => press("PageUp")), 4);
+  }
+  await page.click('[data-toy="sky"]');
+  await page.mouse.move(...at(0.5, 0.5));
+  await page.mouse.down();
+  await answers("wind", "a drag", () => page.mouse.move(...at(0.9, 0.5), { steps: 3 }));
+  await page.mouse.up();
+  assert((await answers("wind", "the arrow keys", () => press("ArrowLeft", 3))) < 0);
+  assert((await answers("amount", "the arrow keys", () => press("ArrowUp"))) > 0);
+  // A touchpad sends many small steps: together they count as much as one notch of a mouse wheel.
+  const before10 = await number("amount");
+  for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 10);
+  await page.waitForTimeout(300);
+  assert.equal(await number("amount"), before10 - 4);
+  await page.click("#toys-off");
+  await page.click('[data-toy="words"]');
+  await still();
+  earlier = await shown();
+  await press("ArrowDown", 5);
+  await still();
+  assert((await change(await shown(), earlier)) > 0.3, "the arrow keys move the words");
+  await page.mouse.move(...at(0.5, 0.5));
+  assert((await answers("wordsDepth", "the wheel", () => page.mouse.wheel(0, -100))) > 0);
+  await page.click("#toys-off");
+  await page.click('[data-toy="sonar"]');
+  await page.uncheck("#echo");
+  await page.waitForTimeout(3500); // the last wave has gone
+  await press("ArrowUp", 2);
+  await still();
+  earlier = await shown();
+  await press("Enter");
+  await page.waitForTimeout(500);
+  assert((await change(await shown(), earlier)) > 0.3, "Enter sends a wave");
+  await page.check("#echo");
+  await page.click("#toys-off");
+  // With everything off, nothing on the picture turns a control the person can't see.
+  const all = () => page.$$eval("[data-set]", (inputs) => inputs.map((input) => input.value).join());
+  const numbers = await all();
+  await page.mouse.click(...at(0.2, 0.2));
+  await press("PageUp");
+  await press("Enter");
+  assert.equal(await all(), numbers);
+  console.log("mouse, wheel and keys: OK");
+
+  // The same photo measured at another detail: the scene stays. Another photo: it is cleared.
+  await page.click('[data-toy="lamp"]');
+  await page.mouse.click(...at(0.3, 0.3));
+  await page.click('[data-toy="fog"]');
+  await page.mouse.click(...at(0.6, 0.6));
+  const scene = await all();
+  await page.click(".details >> text=Nhanh");
+  await settled();
+  await page.waitForFunction(() => document.getElementById("frame").dataset.detail === "nhanh");
+  await page.waitForTimeout(1500);
+  assert.equal(await all(), scene);
+  assert(await page.isVisible('[data-toy="lamp"][aria-pressed="true"]'));
+  await page.click('[data-toy="lamp"]');
+  assert(await page.isVisible("#lamps-off"), "the lamp still hangs");
+  await page.click(".details >> text=Vừa");
+  await settled();
+  // A photo of an odd size is saved at exactly that size, and one too narrow for a video says so.
+  const drawn = async (width, height) => {
+    const picture = await page.evaluate(([width, height]) => {
+      const canvas = Object.assign(document.createElement("canvas"), { width, height }), pen = canvas.getContext("2d");
+      for (let i = 0; i < 300; i++) {
+        pen.fillStyle = `hsl(${i * 37} 60% ${20 + (i % 6) * 12}%)`;
+        pen.fillRect((i * 61) % width, (i * 97) % height, width / 5, height / 5);
+      }
+      return canvas.toDataURL("image/png");
+    }, [width, height]);
+    await page.setInputFiles("#file", { name: "ve.png", mimeType: "image/png", buffer: Buffer.from(picture.split(",")[1], "base64") });
+    await settled();
+    await page.waitForSelector("#play:not([hidden])");
+    await page.waitForTimeout(1000);
+  };
+  await drawn(303, 201);
+  assert(await page.isHidden("#lamps-off"), "another photo starts without the lamps");
+  const png = fs.readFileSync(await save("play"));
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [303, 201]);
+  // Someone who turns the wheel notch by notch is not a slow computer: the picture stays as fine as it is at rest.
+  await page.click("#toys-off");
+  await page.click('[data-toy="words"]');
+  await drawn(240, 160);
+  await page.mouse.move(...at(0.5, 0.5));
+  const wide = () => page.$eval("#play", (canvas) => canvas.width);
+  const fine = await wide();
+  for (let i = 0; i < 15; i++) {
+    await page.mouse.wheel(0, i % 2 ? 100 : -100);
+    await page.waitForTimeout(150);
+    assert.equal(await wide(), fine, `notch ${i + 1}`);
+  }
+  // The graphics chip can go away, as after sleep: nothing empty is saved, and everything comes back.
+  for (const tab of ["play", "solid"]) {
+    await page.click(`#tab-${tab}`);
+    await page.waitForSelector(`#${tab}:not([hidden])`);
+    await page.waitForTimeout(1000);
+    await page.evaluate((id) => (window.chip = document.getElementById(id).getContext("webgl2").getExtension("WEBGL_lose_context")).loseContext(), tab);
+    await page.waitForTimeout(300);
+    await page.click(`[data-save="${tab}"]`);
+    await page.waitForSelector("#notice:not([hidden])");
+    await page.evaluate(() => ((document.getElementById("notice").hidden = true), window.chip.restoreContext()));
+    await page.waitForTimeout(2000);
+    await save(tab);
+  }
+  console.log("scene, odd size, lost graphics: OK");
+  await page.click("#tab-play");
+  await page.setInputFiles("#file", photo);
+  await settled();
+  await page.waitForSelector("#play:not([hidden])");
+  await page.waitForTimeout(1000);
+
+  await page.click("#lucky");
+  assert((await page.locator('[data-toy][aria-pressed="true"]').count()) >= 2);
+  await page.waitForTimeout(700);
+  await shot("6c-boc-tham");
+  await save("play");
+  await save("play-video");
+  assert((await change(await shown(), plain)) > 0.8, "the toys stay after saving");
+  // Going elsewhere while a video is made stops it, says so, and leaves the buttons working.
+  for (const [tab, kind] of [["play", "play-video"], ["solid", "solid-video"]]) {
+    await page.click(`#tab-${tab}`);
+    await page.waitForSelector(`#${tab}:not([hidden])`);
+    await page.click(`[data-save="${kind}"]`);
+    await page.waitForFunction((kind) => document.querySelector(`[data-save="${kind}"]`).textContent.startsWith("Đang quay"), kind);
+    assert(await page.isDisabled(`[data-save="${tab}"]`), "no picture is saved from a canvas that is being filmed");
+    await page.evaluate(() => document.getElementById("tab-map").click()); // at once: on a slow computer a real click may come after the video
+    await page.waitForSelector("#notice:not([hidden])");
+    assert((await page.textContent("#notice")).includes("dừng quay"));
+    assert(await page.isEnabled(`[data-save="${kind}"]`));
+    await page.evaluate(() => (document.getElementById("notice").hidden = true));
+  }
+  // Quickly to other tabs, another photo and back: the toys are in the photo that is open.
+  for (const tab of ["map", "play", "solid", "play", "focus"]) await page.click(`#tab-${tab}`);
+  await page.setInputFiles("#file", path.join(__dirname, "../do_sau/static/mau.jpg"));
+  await page.click("#tab-play");
+  await settled();
+  await page.waitForSelector("#play:not([hidden])");
+  await page.click("#toys-off");
+  await page.waitForTimeout(1500);
+  const sample = `data:image/jpeg;base64,${fs.readFileSync(path.join(__dirname, "../do_sau/static/mau.jpg")).toString("base64")}`;
+  assert((await change(await shown(), sample)) < 8, "the toys are in the new photo");
+  await page.setInputFiles("#file", photo);
+  await settled();
 
   await page.click("#tab-map");
   await page.click("text=Kỹ");
@@ -210,6 +463,10 @@ const [address, photo, folder] = process.argv.slice(2);
   await page.setViewportSize({ width: 420, height: 900 });
   await page.waitForTimeout(500);
   await shot("8-cua-so-hep");
+  await page.click("#tab-play");
+  await page.waitForSelector("#play:not([hidden])");
+  await page.waitForTimeout(800);
+  await shot("9-nghich-hep");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   assert(overflow <= 0, `the page is ${overflow}px too wide in a narrow window`);
   assert.deepEqual(complaints, []);

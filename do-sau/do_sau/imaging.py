@@ -230,6 +230,12 @@ def _to_srgb(light):
     return np.where(light <= 0.0031308, light * 12.92, 1.055 * np.power(light, 1 / 2.4) - 0.055)
 
 
+def in_two_bytes(depth):
+    """Depth in 65,536 steps as a colour picture, high byte in red and low byte in green: a browser reads only 8 bits per colour."""
+    steps = np.round(depth * 65535).astype(np.uint16)
+    return np.dstack([steps >> 8, steps & 255, np.zeros_like(steps)]).astype(np.uint8)
+
+
 def encode(pixels, kind, profile=None):
     """Bytes of a picture: "jpg", or "png" (8-bit colour or grey, or 16-bit grey)."""
     if kind == "png" and pixels.dtype == np.uint16:

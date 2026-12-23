@@ -222,7 +222,7 @@ function grow(source, width, height, reach) {
 const shrinkAway = (source, width, height, reach) => grow(source.map((v) => 1 - v), width, height, reach).map((v) => 1 - v);
 
 /** Let every point at the edge of a thing belong to the thing or to what is behind it. See crisp() in imaging.py. */
-function crisp(depth, width, height) {
+export function crisp(depth, width, height) {
   const reach = Math.max(1, pythonRound(Math.max(width, height) / 100));
   const near = grow(depth, width, height, reach), far = shrinkAway(depth, width, height, reach);
   return depth.map((value, i) => {

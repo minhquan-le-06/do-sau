@@ -207,6 +207,7 @@ VIEWS = {
     "focus": ("jpg", lambda s, photo, depth, o: (imaging.refocus(photo, depth, o["focus"], o["strength"]), s.profile)),
     "depth": ("png", lambda s, photo, depth, o: (np.round(depth * 255).astype(np.uint8), None)),
     "relief": ("png", lambda s, photo, depth, o: (np.round(imaging.relief(depth) * 255).astype(np.uint8), None)),
+    "deep": ("png", lambda s, photo, depth, o: (imaging.in_two_bytes(imaging.crisp(depth)), None)),
     "depth16": ("png", lambda s, photo, depth, o: (np.round(depth * 65535).astype(np.uint16), None)),
 }
 

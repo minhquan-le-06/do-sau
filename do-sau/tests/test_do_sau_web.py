@@ -45,6 +45,12 @@ def both(request, tmp_path_factory):
     post[20:90, 70:86], colour[20:90, 70:86, :3] = 0.9, (220, 30, 30)
     post.tofile(folder / "post")
     colour.tofile(folder / "post-colour")
+    # A yard under a far sky, with a pillar on it; and a face that fills the picture, with no ground at all.
+    y, x = (np.mgrid[0:200, 0:200].astype(np.float32) + 0.5) / 200
+    yard = np.maximum(0.1 * x + 1.1 * y - 0.35, 0)
+    yard[30:140, 90:130] = 0.7
+    yard.tofile(folder / "yard")
+    (0.9 - 1.5 * ((x - 0.5) ** 2 + (y - 0.5) ** 2)).tofile(folder / "face")
     np.asarray(photo.convert("RGBA")).tofile(folder / "photo")
     sizes = {"small": [90, 70], "photo": [width, height], "focus": 0.5, "strength": 0.6, "short": 252}
     (folder / "sizes.json").write_text(json.dumps(sizes))
@@ -125,3 +131,51 @@ def test_the_tilted_view_shows_the_field_behind_a_post(both):
     field = np.linspace(0, 0.4, 120)
     assert np.abs(depth[60, 60:96] - field[60]).max() < 0.05
     assert np.abs(depth[:, 5] - field).max() < 1e-6  # far from the post nothing changes
+
+
+PACE = """
+import { Pace } from "%s";
+// A screen that turns 60 times a second. drawing(turn) says whether something is drawn; a drawing makes the next turn late by `takes`.
+const run = (pace, turns, takes, drawing = () => true) => {
+  for (let i = 0, late = 0; i < turns; i++) {
+    pace.now = (pace.now ?? 0) + Math.max(16.7, late);
+    pace.turn(pace.now, drawing(i));
+    late = drawing(i) ? (typeof takes === "number" ? takes : takes(pace)) : 0;
+  }
+  return pace.size;
+};
+const quick = new Pace();
+const hidden = [1, 2, 3, 4, 5, 6].map(() => ((quick.now += 5000), run(quick, 1200, 10)));
+// Wheel, keys and a slow mouse on a fast computer: one or two drawings, then nothing for a while.
+const byHand = [2, 3, 4, 6, 9, 18].flatMap((gap) => [run(quick, 6000, 10, (i) => i %% gap === 0), run(quick, 6000, 10, (i) => i %% (gap + 1) < 2)]);
+const slow = new Pace(), heavy = run(slow, 200, 70), recovered = run(slow, 60 * 60, 10);
+const tired = new Pace();
+for (let i = 0; i < 20; i++) run(tired, 200, 70), run(tired, 600, 10);
+const afterMany = run(tired, 60 * 60, 10);
+const edge = new Pace();
+let changes = 0, size = 1;
+run(edge, 60 * 600, (pace) => (pace.size !== size && ((size = pace.size), changes++), pace.size > 0.7 ? 70 : 10));
+console.log(JSON.stringify({ hidden, byHand, patience: quick.patience, heavy, recovered, afterMany, changes }));
+"""
+
+
+def test_the_toys_are_drawn_as_large_as_the_computer_can():
+    if not shutil.which("node"):
+        pytest.skip("Node.js is not installed")
+    script = PACE % (STATIC / "toys.js").as_uri()
+    found = json.loads(subprocess.run(["node", "--input-type=module", "-e", script], check=True, capture_output=True, timeout=60).stdout)
+    assert found["hidden"] == [1] * 6  # a hidden window is not a slow computer
+    assert found["byHand"] == [1] * 12 and found["patience"] == 1000  # nor is a person who takes their time
+    assert found["heavy"] == 0.4
+    assert found["recovered"] == 1  # a minute after a busy spell
+    assert found["afterMany"] == 1  # also after twenty of them
+    assert found["changes"] < 60  # in ten minutes at the edge of what the computer can do
+
+
+def test_the_toys_find_the_ground_and_a_place_for_writing(both):
+    found = json.loads((both[3] / "play.json").read_text())
+    assert found["ground"] == pytest.approx([0.1, 1.1, -0.35], abs=0.02)  # the pillar and the sky don't bend it
+    across, down, start = found["none"]
+    assert down > 0.3 and 0 < across * 0.5 + down * 1 + start <= 1  # water can still rise from the bottom of the picture
+    assert 0.15 < found["hiding"]["y"] < 0.7  # where the pillar is
+    assert 0.35 < found["hiding"]["depth"] < 0.7  # behind the pillar, in front of the yard and the sky

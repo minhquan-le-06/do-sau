@@ -105,12 +105,12 @@ export class Solid {
     layer.count = faces.length;
   }
 
-  /** `x` and `y` from -1 to 1 say where the eye is; `relief` is how deep the scene is. */
-  draw(x, y, relief) {
+  /** `x` and `y` from -1 to 1 say where the eye is; `relief` is how deep the scene is. `size`: draw [width, height] points, not as many as are on screen. */
+  draw(x, y, relief, size) {
     const { gl, canvas } = this;
     if (!this.front.count) return;
     const scale = Math.min(devicePixelRatio, 2);
-    const width = Math.round(canvas.clientWidth * scale), height = Math.round(canvas.clientHeight * scale);
+    const [width, height] = size ?? [canvas.clientWidth, canvas.clientHeight].map((side) => Math.round(side * scale));
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
     gl.viewport(0, 0, width, height);
     gl.clearColor(0.04, 0.12, 0.24, 1);

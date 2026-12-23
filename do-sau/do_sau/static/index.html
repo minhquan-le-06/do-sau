@@ -40,7 +40,9 @@
     <div id="frame">
       <img id="picture" alt="">
       <canvas id="solid" aria-label="Ảnh 3D, kéo để nghiêng" hidden></canvas>
-      <div id="aim" hidden></div>
+      <canvas id="play" tabindex="0" aria-label="Ảnh để nghịch. Phím mũi tên để di chuyển hoặc đổi gió, Enter thay cho bấm chuột, Page Up và Page Down thay cho lăn chuột." hidden></canvas>
+      <div id="toy-aim" class="mark" hidden></div>
+      <div id="aim" class="mark" hidden></div>
       <p id="busy" role="status" hidden>Đang đo độ sâu…</p>
     </div>
     <div id="ruler">
@@ -56,6 +58,7 @@
     <button role="tab" id="tab-map" data-view="map" aria-controls="map-options">Bản đồ</button>
     <button role="tab" id="tab-focus" data-view="focus" aria-controls="focus-options">Xóa phông</button>
     <button role="tab" id="tab-solid" data-view="solid" aria-controls="solid-options">Ảnh 3D</button>
+    <button role="tab" id="tab-play" data-view="play" aria-controls="play-options">Nghịch</button>
   </div>
 
   <section id="map-options" role="tabpanel" aria-labelledby="tab-map">
@@ -93,6 +96,65 @@
     <label class="check"><input type="checkbox" id="sway" checked>Tự đung đưa</label>
     <div class="actions">
       <button class="main" data-save="solid" type="button">Lưu góc nhìn này (PNG)</button>
+      <button class="quiet" data-save="solid-video" type="button">Lưu video đung đưa</button>
+    </div>
+  </section>
+
+  <section id="play-options" role="tabpanel" aria-labelledby="tab-play" hidden>
+    <div class="toys" role="group" aria-label="Trò, bật nhiều cái cùng lúc được">
+      <button type="button" data-toy="lamp">Đèn</button>
+      <button type="button" data-toy="water">Nước</button>
+      <button type="button" data-toy="fog">Sương</button>
+      <button type="button" data-toy="sky">Tuyết, mưa</button>
+      <button type="button" data-toy="words">Chữ</button>
+      <button type="button" data-toy="sonar">Sóng âm</button>
+    </div>
+    <p id="toy-hint"></p>
+    <div data-options="lamp" hidden>
+      <fieldset class="colours">
+        <legend>Màu đèn</legend>
+        <label title="Vàng ấm"><input type="radio" name="lamp" value="vang" checked><i></i></label>
+        <label title="Trắng"><input type="radio" name="lamp" value="trang"><i></i></label>
+        <label title="Hồng"><input type="radio" name="lamp" value="hong"><i></i></label>
+        <label title="Xanh lam"><input type="radio" name="lamp" value="lam"><i></i></label>
+        <label title="Xanh lá"><input type="radio" name="lamp" value="la"><i></i></label>
+      </fieldset>
+      <label class="slide">Đèn xa hay gần <output></output><input type="range" data-set="lampDepth" min="0" max="120" value="85"></label>
+      <label class="slide">Trời tối <output></output><input type="range" data-set="night" min="0" max="100" value="95"></label>
+      <button type="button" class="quiet" id="lamps-off" hidden>Gỡ đèn đã treo</button>
+    </div>
+    <div data-options="water" hidden>
+      <label class="slide">Mực nước <output></output><input type="range" data-set="level" min="0" max="100" value="45"></label>
+    </div>
+    <div data-options="fog" hidden>
+      <label class="slide">Độ dày <output></output><input type="range" data-set="fog" min="5" max="100" value="45"></label>
+      <label class="slide">Bắt đầu từ <output></output><input type="range" data-set="fogStart" min="0" max="100" value="70"></label>
+    </div>
+    <div data-options="sky" hidden>
+      <fieldset class="two">
+        <legend>Rơi cái gì</legend>
+        <label><input type="radio" name="sky" value="snow" checked>Tuyết</label>
+        <label><input type="radio" name="sky" value="rain">Mưa</label>
+      </fieldset>
+      <label class="slide">Nhiều hay ít <output></output><input type="range" data-set="amount" min="5" max="100" value="45"></label>
+      <label class="slide">Gió <output></output><input type="range" data-set="wind" min="-100" max="100" value="15"></label>
+    </div>
+    <div data-options="words" hidden>
+      <label class="slide">Nội dung <input type="text" id="words" maxlength="40" value="Xin chào" autocomplete="off" spellcheck="false"></label>
+      <label class="slide">Màu chữ <input type="color" id="words-colour" value="#ffffff"></label>
+      <label class="slide">Cỡ chữ <output></output><input type="range" data-set="size" min="5" max="100" value="55"></label>
+      <label class="slide">Xa hay gần <output></output><input type="range" data-set="wordsDepth" min="0" max="100" value="50"></label>
+    </div>
+    <div data-options="sonar" hidden>
+      <label class="check"><input type="checkbox" id="echo" checked>Tự phát đều đều</label>
+    </div>
+    <div class="pair">
+      <button type="button" class="quiet" id="lucky">Bốc thăm</button>
+      <button type="button" class="quiet" id="toys-off">Tắt hết</button>
+    </div>
+    <div class="actions">
+      <button class="main" data-save="play" type="button">Lưu ảnh này (PNG)</button>
+      <button class="quiet" data-save="play-video" type="button">Lưu video 6 giây</button>
     </div>
   </section>
 

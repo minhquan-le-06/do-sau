@@ -63,6 +63,11 @@ def test_from_photo_to_every_picture(client):
     depth = np.asarray(picture(client.get(f"{base}/depth")))
     assert depth[0].max() < 5 and depth[-1].min() > 250
     assert np.asarray(picture(client.get(f"{base}/depth16"))).max() == 65535
+    # The toys get depth in fine steps, two bytes per point.
+    deep = np.asarray(picture(client.get(f"{base}/deep"))).astype(int)
+    steps, coarse = deep[..., 0] * 256 + deep[..., 1], np.asarray(picture(client.get(f"{base}/depth"))).astype(int)
+    assert deep.shape[:2] == coarse.shape and np.median(np.abs(steps / 257 - coarse)) < 1
+    assert len(np.unique(steps)) > 256
 
 
 def test_16_bit_file_keeps_the_spacing_of_the_model():

@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { behind } from "../do_sau/static/behind.js";
 import * as imaging from "../do_sau/static/imaging.js";
+import { groundPlane, hidingPlace } from "../do_sau/static/play.js";
 
 const folder = process.argv[2];
 const { small, photo, focus, strength, short } = JSON.parse(readFileSync(`${folder}/sizes.json`));
@@ -24,5 +25,7 @@ write("map-lines", imaging.drawMap(depth, width, height, "haido", 20));
 const plate = behind(new Uint8ClampedArray(bytes("post-colour")), floats("post"), 160, 120);
 write("plate-colour", plate.rgba);
 write("plate", plate.depth);
+const square = (name) => ({ width: 200, height: 200, data: floats(name) });
+writeFileSync(`${folder}/play.json`, JSON.stringify({ ground: groundPlane(square("yard")), none: groundPlane(square("face")), hiding: hidingPlace(square("yard")) }));
 write("focus", imaging.refocus(pixels, depth, width, height, focus, strength));
 writeFileSync(`${folder}/depth16.png`, Buffer.from(await (await imaging.greyPng16(depth, width, height)).arrayBuffer()));

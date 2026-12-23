@@ -1,6 +1,7 @@
 import { Problem, connect } from "./backend.js";
 import { PALETTES, subjectDepth } from "./imaging.js";
 import { Solid } from "./solid.js";
+import { Toys, film } from "./toys.js";
 
 const $ = (id) => document.getElementById(id);
 const seconds = (value) => value.toLocaleString("vi-VN", { maximumFractionDigits: value < 10 ? 2 : 1 });
@@ -88,8 +89,8 @@ async function showPreview(job) {
   if (job !== latestFile || job.finished) return;
   state.waiting = true;
   enterWork(image.naturalWidth, image.naturalHeight);
-  $("solid").hidden = $("aim").hidden = true;
-  $("picture").hidden = false;
+  $("aim").hidden = true;
+  reveal("picture");
   $("picture").src = image.src;
 }
 
@@ -163,7 +164,7 @@ function layout() {
   const shape = Number($("frame").dataset.shape);
   if (!shape || $("figure").hidden) return;
   const style = getComputedStyle($("stage"));
-  const room = $("stage").clientWidth - 2 * parseFloat(style.paddingLeft) - (state.view === "solid" ? 0 : 88);
+  const room = $("stage").clientWidth - 2 * parseFloat(style.paddingLeft) - (live() ? 0 : 88);
   const tall = $("stage").clientHeight - 2 * parseFloat(style.paddingTop);
   const width = Math.max(1, Math.min(room, tall * shape));
   Object.assign($("frame").style, { width: `${Math.round(width)}px`, height: `${Math.round(width / shape)}px` });
@@ -184,14 +185,19 @@ function options() {
     : { focus: Number(state.focus.toFixed(3)), strength: $("strength").value / 100 };
 }
 
+/** The views the page draws by itself, all the time, instead of asking for a picture. */
+const live = () => state.view === "solid" || state.view === "play";
+
 /** Ask for the picture that matches the controls. While one is on its way, only the latest wish is remembered. */
 async function show() {
   updateOutputs();
   if (!current()) return;
-  $("original").hidden = state.view === "solid";
+  $("original").hidden = live();
   // Until this photo's relief is ready, the last flat picture stays, never another photo's relief.
-  reveal(state.view === "solid" && solidLoaded?.file === current().file);
+  const ready = { solid: solidLoaded, play: playLoaded }[state.view]?.file === current().file;
+  reveal(live() && ready ? state.view : "picture");
   if (state.view === "solid") return showSolid();
+  if (state.view === "play") return showPlay();
   wanted = { photo: state.photo, view: state.view, options: options() };
   if (drawing) return;
   drawing = true;
@@ -213,9 +219,8 @@ async function show() {
   drawing = false;
 }
 
-function reveal(relief) {
-  $("solid").hidden = !relief;
-  $("picture").hidden = relief;
+function reveal(wanted) {
+  for (const id of ["picture", "solid", "play"]) $(id).hidden = id !== wanted;
 }
 
 function updateOutputs() {
@@ -236,6 +241,7 @@ function choose(view) {
   }
   $("reading").hidden = true;
   $("frame").classList.remove("arriving");
+  if (view !== "play") toys?.stop();
   layout();
   show();
 }
@@ -282,7 +288,7 @@ $("original").onkeyup = () => compare(false);
 // The ruler: how much of the photo lies at each depth, the depth under the pointer, and the plane in focus
 
 function drawRuler() {
-  if (!state.depth || $("figure").hidden || state.view === "solid") return;
+  if (!state.depth || $("figure").hidden || live()) return;
   const canvas = $("scale");
   const scale = devicePixelRatio || 1;
   const width = canvas.clientWidth, height = canvas.clientHeight;
@@ -330,7 +336,7 @@ function depthAt(event) {
 }
 
 $("frame").addEventListener("pointermove", (event) => {
-  if (!current() || state.view === "solid") return;
+  if (!current() || live()) return;
   const depth = depthAt(event);
   $("reading").hidden = false;
   $("reading").style.top = `${(1 - depth) * 100}%`;
@@ -386,10 +392,12 @@ $("handle").onkeydown = (event) => {
 
 // 3D
 
+const FILM = 6; // seconds of a saved video
 let solid = null;
 let solidLoaded = null; // the photo whose relief is on the canvas
 let running = false;
 const tilt = { x: 0, y: 0, toX: 0, toY: 0, held: 0 };
+const around = (share) => ({ x: Math.sin(2 * Math.PI * share) * 0.8, y: Math.cos(2 * Math.PI * share) * 0.5 }); // once around ends where it begins
 $("sway").checked = !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 async function showSolid() {
@@ -405,7 +413,7 @@ async function showSolid() {
       solidLoaded = photo;
       drawn = "";
     }
-    reveal(true);
+    reveal("solid");
   } catch (error) {
     return tell(error instanceof Problem ? error : new Problem("Trình duyệt này không mở được ảnh 3D (cần WebGL 2). Hai kiểu xem kia vẫn dùng được."));
   }
@@ -419,23 +427,47 @@ let drawn = ""; // what the relief on the canvas was drawn from
 
 function drawSolid() {
   const { clientWidth, clientHeight } = $("solid");
-  const wanted = [solidLoaded.id, tilt.x.toFixed(4), tilt.y.toFixed(4), $("relief").value, clientWidth, clientHeight, devicePixelRatio].join();
+  const wanted = [solidLoaded.id, tilt.x.toFixed(4), tilt.y.toFixed(4), $("relief").value, clientWidth, clientHeight, devicePixelRatio, tilt.size].join();
   if (wanted === drawn) return; // nothing moves: leave the graphics chip alone
-  solid.draw(tilt.x, tilt.y, ($("relief").value / 100) * 1.6);
+  solid.draw(tilt.x, tilt.y, ($("relief").value / 100) * 1.6, tilt.size);
   drawn = wanted;
 }
 
 function turn(now) {
   if (state.view !== "solid" || !current() || solidLoaded !== current()) return (running = false);
-  if ($("sway").checked && now - tilt.held > 1500) {
-    tilt.toX = Math.sin(now / 1100) * 0.8;
-    tilt.toY = Math.cos(now / 1700) * 0.5;
+  if (tilt.filming) Object.assign(tilt, around(Math.min(1, (performance.now() - tilt.filming) / 1000 / FILM)));
+  else {
+    if ($("sway").checked && now - tilt.held > 1500) {
+      tilt.toX = Math.sin(now / 1100) * 0.8;
+      tilt.toY = Math.cos(now / 1700) * 0.5;
+    }
+    tilt.x += (tilt.toX - tilt.x) * 0.12;
+    tilt.y += (tilt.toY - tilt.y) * 0.12;
   }
-  tilt.x += (tilt.toX - tilt.x) * 0.12;
-  tilt.y += (tilt.toY - tilt.y) * 0.12;
   drawSolid();
   requestAnimationFrame(turn);
 }
+
+/** A video that can be played in a loop. Afterwards the eye is back where the person had left it. */
+async function filmSolid(progress) {
+  const { x, y, toX, toY } = tilt;
+  const { clientWidth, clientHeight } = $("solid");
+  const scale = Math.min(devicePixelRatio, 2, 1920 / Math.max(clientWidth, clientHeight));
+  const size = [clientWidth, clientHeight].map((side) => 2 * Math.round((side * scale) / 2)); // videos need even sizes, and not too large ones
+  try {
+    Object.assign(tilt, around(0), { size, filming: performance.now() });
+    drawSolid(); // so that the video begins with this picture
+    return await film($("solid"), FILM, progress);
+  } finally {
+    Object.assign(tilt, { x, y, toX, toY, size: undefined, filming: 0 });
+  }
+}
+
+$("solid").addEventListener("webglcontextlost", (event) => event.preventDefault());
+$("solid").addEventListener("webglcontextrestored", () => {
+  solid = solidLoaded = null;
+  if (state.view === "solid") show();
+});
 
 $("solid").addEventListener("pointermove", (event) => {
   const box = $("solid").getBoundingClientRect();
@@ -444,9 +476,41 @@ $("solid").addEventListener("pointermove", (event) => {
   tilt.held = performance.now();
 });
 
+// Toys
+
+let toys = null;
+let playLoaded = null; // the photo whose depth the toys use
+
+async function showPlay() {
+  const photo = current();
+  try {
+    toys ??= new Toys();
+    if (playLoaded !== photo) {
+      const [colour, deep] = await Promise.all(["photo", "deep"].map(async (view) => createImageBitmap(await backend.picture(photo, view))));
+      if (current() !== photo || state.view !== "play") return;
+      toys.load(colour, unpack(deep), playLoaded?.file === photo.file);
+      playLoaded = photo;
+    }
+    reveal("play");
+    toys.start();
+  } catch (error) {
+    if (!(error instanceof Problem)) console.warn(error);
+    tell(error instanceof Problem ? error : new Problem("Trình duyệt này không mở được phần Nghịch (cần WebGL 2). Bản đồ và Xóa phông vẫn dùng được."));
+  }
+}
+
+/** Depth in two bytes per point, as in_two_bytes() in imaging.py packs it, back to numbers from 0 to 1. */
+function unpack(bitmap) {
+  const { width, height } = bitmap;
+  const pen = new OffscreenCanvas(width, height).getContext("2d", { willReadFrequently: true });
+  pen.drawImage(bitmap, 0, 0);
+  const rgba = pen.getImageData(0, 0, width, height).data;
+  return { width, height, data: Float32Array.from({ length: width * height }, (_, i) => (rgba[i * 4] * 256 + rgba[i * 4 + 1]) / 65535) };
+}
+
 // Saving
 
-const ENDINGS = { map: "ban-do.png", depth16: "do-sau-16bit.png", focus: "xoa-phong.jpg", solid: "3d.png" };
+const ENDINGS = { map: "ban-do.png", depth16: "do-sau-16bit.png", focus: "xoa-phong.jpg", solid: "3d.png", "solid-video": "3d", play: "nghich.png", "play-video": "nghich" };
 
 function save(blob, name) {
   const link = document.createElement("a");
@@ -462,11 +526,33 @@ for (const button of document.querySelectorAll("[data-save]"))
     if (!photo) return;
     const kind = button.dataset.save;
     const label = button.textContent;
-    button.disabled = true;
+    const busy = live() ? button.parentElement.querySelectorAll("[data-save]") : [button]; // a canvas makes one picture or video at a time
+    for (const one of busy) one.disabled = true;
     button.textContent = "Đang lưu…";
     try {
-      let blob;
-      if (kind === "solid") {
+      let blob, ending = "";
+      if (live() && $(state.view).getContext("webgl2")?.isContextLost()) throw new Problem("Card đồ họa vừa bị ngắt. Đợi một chút rồi lưu lại.");
+      if (kind === "play") {
+        if (playLoaded !== photo) throw new Problem("Ảnh đang được dựng. Đợi một chút rồi lưu lại.");
+        const full = await createImageBitmap(await backend.picture(photo, "photo", {}, true));
+        if (playLoaded?.file !== photo.file) throw new Problem("Chưa lưu được vì bạn đã mở ảnh khác.");
+        blob = await toys.picture(full);
+      } else if (kind.endsWith("-video")) {
+        if ((kind === "play-video" ? playLoaded : solidLoaded) !== photo) throw new Problem("Ảnh đang được dựng. Đợi một chút rồi lưu lại.");
+        const { view } = state;
+        const progress = (passed) => {
+          if (current() !== photo || state.view !== view) throw new Problem("Đã dừng quay video vì ảnh hoặc tab đã đổi.");
+          button.textContent = `Đang quay… ${Math.ceil(FILM - passed)}`;
+        };
+        const made = await (kind === "play-video" ? toys.video(FILM, progress) : filmSolid(progress)).catch((error) => {
+          if (error instanceof Problem) throw error;
+          console.warn(error); // for example a photo so narrow that no video format takes it
+          throw new Problem("Trình duyệt không quay được video ở cỡ ảnh này. Bạn vẫn lưu được thành ảnh.");
+        });
+        if (!made) throw new Problem("Trình duyệt này không quay được video. Hãy thử Chrome hoặc Edge bản mới.");
+        ({ blob } = made);
+        ending = `.${made.ending}`;
+      } else if (kind === "solid") {
         if (solidLoaded !== photo) throw new Problem("Ảnh 3D đang được dựng. Đợi một chút rồi lưu lại.");
         drawn = ""; // the canvas may no longer hold a picture that was drawn a while ago
         drawSolid();
@@ -474,11 +560,11 @@ for (const button of document.querySelectorAll("[data-save]"))
       } else {
         blob = await backend.picture(photo, kind, kind === "depth16" ? {} : options(), true);
       }
-      save(blob, `${photo.name}-${ENDINGS[kind]}`);
+      save(blob, `${photo.name}-${ENDINGS[kind]}${ending}`);
     } catch (error) {
       tell(error);
     } finally {
-      button.disabled = false;
+      for (const one of busy) one.disabled = false;
       button.textContent = label;
     }
   };

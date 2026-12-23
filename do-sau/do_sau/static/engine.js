@@ -1,5 +1,5 @@
 // The whole app without a server: a background worker that runs the model on this computer's CPU and draws the pictures.
-import { drawMap, fitToPhoto, greyPng16, modelInput, normalise, refocus, relief, settle, spread } from "./imaging.js";
+import { crisp, drawMap, fitToPhoto, greyPng16, modelInput, normalise, refocus, relief, settle, spread } from "./imaging.js";
 
 // The 27 MB version of the same model. In a browser it is as fast as the 99 MB one the local app uses, and almost as exact.
 const MODEL = {
@@ -130,6 +130,14 @@ async function picture({ id, view, full, options }) {
   if (view === "map") return pack(drawMap(depth, width, height, options.palette, options.contours), width, height, "image/png");
   if (view === "focus") return pack(refocus(data, depth, width, height, options.focus, options.strength), width, height, "image/jpeg");
   if (view === "depth16") return greyPng16(depth, width, height);
+  if (view === "deep") {
+    const pixels = new Uint8ClampedArray(width * height * 4);
+    crisp(depth, width, height).forEach((value, i) => {
+      const steps = Math.round(value * 65535);
+      pixels.set([steps >> 8, steps & 255, 0, 255], i * 4);
+    });
+    return pack(pixels, width, height, "image/png");
+  }
   const grey = view === "relief" ? relief(depth, width, height) : depth;
   const pixels = new Uint8ClampedArray(width * height * 4);
   for (let i = 0; i < grey.length; i++) {
