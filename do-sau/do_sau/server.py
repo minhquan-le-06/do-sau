@@ -1,5 +1,6 @@
 """The local web server. It listens on this computer only and keeps photos in memory, never on disk."""
 import collections
+import hashlib
 import pathlib
 import secrets
 import threading
@@ -20,6 +21,22 @@ STATIC = pathlib.Path(__file__).parent / "static"
 MAX_UPLOAD = 60 * 1024 * 1024
 KEEP = 4  # photos held in memory
 PREVIEW = 1280  # long side of what the page shows; downloads use the full size
+
+
+def code_version():
+    """Changes whenever any file of the app does, so a second start can tell whether the app that is open is the same one."""
+    digest = hashlib.sha256()
+    for path in sorted(STATIC.parent.rglob("*")):
+        if path.is_file() and path.suffix != ".pyc":
+            digest.update(path.read_bytes())
+    return digest.hexdigest()[:16]
+
+
+class PageFiles(StaticFiles):
+    def file_response(self, *args, **kwargs):
+        reply = super().file_response(*args, **kwargs)
+        reply.headers["Cache-Control"] = "no-cache"  # ask every time, or the page could mix old and new files after an update
+        return reply
 
 
 class Loader:
@@ -59,18 +76,16 @@ class Scene:
     def __init__(self, photo, profile, network, detail):
         self.photo, self.profile = photo, profile
         raw, self.seconds = network.predict(photo, detail)
-        self.small_depth = imaging.normalise(raw)
+        self.measured = imaging.normalise(raw)
+        self.shown = imaging.spread(self.measured)
         self.preview = imaging.shrink(photo, PREVIEW)
-
-    def at(self, full):
-        photo = self.photo if full else self.preview
-        return photo, imaging.fit_to_photo(self.small_depth, photo)
 
 
 def create_app(loader=None, hosts=("127.0.0.1", "localhost")):
     loader = loader or Loader()
     scenes = collections.OrderedDict()
     guard = threading.Lock()
+    code = code_version()
 
     def scene_of(request):
         with guard:
@@ -103,6 +118,8 @@ def create_app(loader=None, hosts=("127.0.0.1", "localhost")):
         ready = loader.state == "ready"
         return JSONResponse(
             {
+                "app": "do-sau",
+                "code": code,
                 "state": loader.state,
                 "progress": loader.progress,
                 "error": loader.error,
@@ -146,10 +163,9 @@ def create_app(loader=None, hosts=("127.0.0.1", "localhost")):
         }
         if view not in VIEWS:
             raise HTTPException(404, "Không có kiểu xem này.")
-        kind, draw = VIEWS[view]
-        body = await run_in_threadpool(render, scene, full, draw, kind, options)
+        body = await run_in_threadpool(render, scene, view, full, options)
         headers = {"Cache-Control": "private, max-age=3600"}
-        return Response(body, media_type="image/jpeg" if kind == "jpg" else "image/png", headers=headers)
+        return Response(body, media_type="image/jpeg" if VIEWS[view][0] == "jpg" else "image/png", headers=headers)
 
     async def on_photo_error(request, error):
         return JSONResponse({"error": str(error)}, 400)
@@ -164,7 +180,7 @@ def create_app(loader=None, hosts=("127.0.0.1", "localhost")):
             Route("/api/photos", open_photo, methods=["POST"]),
             Route("/api/photos/{key}/again", again, methods=["POST"]),
             Route("/api/photos/{key}/{view}", picture),
-            Mount("/", StaticFiles(directory=STATIC, html=True)),
+            Mount("/", PageFiles(directory=STATIC, html=True)),
         ],
         # Only this computer's own names: stops other websites from reaching the app through a fake domain.
         middleware=[Middleware(TrustedHostMiddleware, allowed_hosts=list(hosts))],
@@ -174,8 +190,12 @@ def create_app(loader=None, hosts=("127.0.0.1", "localhost")):
     return app
 
 
-def render(scene, full, draw, kind, options):
-    photo, depth = scene.at(full)
+def render(scene, view, full, options):
+    kind, draw = VIEWS[view]
+    photo = scene.photo if full else scene.preview
+    # The 16-bit file is for other programs, so it holds the model's own spacing.
+    # The map of a small photo is drawn larger than the photo, or its lines would be a few coarse blocks.
+    depth = imaging.fit_to_photo(scene.measured if view == "depth16" else scene.shown, photo, PREVIEW if view == "map" else 0)
     pixels, profile = draw(scene, photo, depth, options)
     return imaging.encode(pixels, kind, profile)
 

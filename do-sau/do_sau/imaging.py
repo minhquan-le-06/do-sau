@@ -5,6 +5,18 @@ import cv2
 import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+try:
+    from pi_heif import register_heif_opener  # photos from iPhones
+
+    register_heif_opener(thumbnails=False, depth_images=False, aux_images=False)
+except ImportError:  # everything else still works without it
+    pass
+
+# Only plain pictures. Pillow also knows formats that start other programs (EPS) or that aren't pictures (MPEG).
+# They are tried in this order. AVIF comes before HEIF, which claims some AVIF files and then can't read them,
+# and TGA comes last, because it has no mark of its own and takes icons for its own.
+Image.init()
+FORMATS = [kind for kind in ("JPEG", "PNG", "WEBP", "AVIF", "HEIF", "GIF", "TIFF", "BMP", "DIB", "JPEG2000", "ICO", "PPM", "TGA") if kind in Image.OPEN]
 MAX_PIXELS = 100_000_000
 MAX_SIDE = 3072  # larger photos are scaled down, to keep a blur export near 5 seconds and 1 GB
 Image.MAX_IMAGE_PIXELS = MAX_PIXELS
@@ -25,10 +37,8 @@ def open_photo(data):
     """Return (RGB photo, colour profile or None) from the bytes of an image file."""
     if not data:
         raise PhotoError("Tệp này trống. Hãy chọn một ảnh khác.")
-    if data[4:8] == b"ftyp" and data[8:12] in (b"heic", b"heix", b"hevc", b"heim", b"heis", b"mif1", b"msf1"):
-        raise PhotoError("App chưa đọc được ảnh HEIC của iPhone. Hãy đổi sang JPG rồi mở lại.")
     try:
-        image = Image.open(io.BytesIO(data))
+        image = Image.open(io.BytesIO(data), formats=FORMATS)
         if image.width * image.height > MAX_PIXELS:
             raise Image.DecompressionBombError
         profile = image.info.get("icc_profile") if image.mode in ("RGB", "RGBA") else None
@@ -37,13 +47,15 @@ def open_photo(data):
     except Image.DecompressionBombError:
         raise PhotoError("Ảnh lớn hơn 100 megapixel. Hãy thu nhỏ rồi mở lại.") from None
     except UnidentifiedImageError:
-        raise PhotoError("Tệp này không phải ảnh mà app đọc được. Hãy dùng JPG, PNG hoặc WebP.") from None
+        raise PhotoError("Tệp này không phải ảnh mà app đọc được. Hãy dùng JPG, PNG, WebP hoặc HEIC.") from None
     except Exception:
         raise PhotoError("Ảnh bị hỏng hoặc chưa tải về đủ. Hãy thử lại với tệp gốc.") from None
     if min(image.size) < 16:
         raise PhotoError("Ảnh quá nhỏ. Mỗi cạnh cần ít nhất 16 pixel.")
     if image.mode.startswith("I;16"):
         image = Image.fromarray((np.asarray(image) >> 8).astype(np.uint8))
+    elif image.mode in ("I", "F"):
+        image = _to_bytes(np.asarray(image, np.float64))
     if image.mode in ("RGBA", "LA", "PA") or "transparency" in image.info:
         image = image.convert("RGBA")
         paper = Image.new("RGBA", image.size, "white")
@@ -51,6 +63,17 @@ def open_photo(data):
     image = image.convert("RGB")
     image.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)
     return image, profile
+
+
+def _to_bytes(values):
+    """Grey numbers of an unknown range, as scientific TIFF files hold them: 0..1, 0..255, 0..65535 or something else."""
+    values = np.nan_to_num(values)
+    low, high = values.min(), values.max()
+    if low < 0 or high > 65535:
+        values, high = values - low, high - low
+    else:
+        high = 1 if high <= 1 else 255 if high <= 255 else 65535
+    return Image.fromarray(np.clip(values / (high or 1) * 255 + 0.5, 0, 255).astype(np.uint8))
 
 
 def shrink(photo, side):
@@ -67,9 +90,23 @@ def normalise(raw):
     return ((raw - low) / (high - low)).astype(np.float32)
 
 
-def fit_to_photo(depth, photo):
-    """Enlarge a depth map to the photo's size."""
-    return np.clip(cv2.resize(depth, photo.size, interpolation=cv2.INTER_CUBIC), 0, 1)
+def spread(depth):
+    """Give the scene most of the range when a few very near points would take it.
+
+    In about one photo in five, less than 1 % of the points (a twig, a table corner) reach so much nearer than the rest
+    that everything else ends up in the dark half of the map. Those points are then squeezed into 0.9..1. The order of
+    near and far never changes, only the spacing."""
+    most = float(np.percentile(depth, 99))
+    if not 0 < most < 0.9:
+        return depth
+    return np.where(depth <= most, depth * (0.9 / most), 0.9 + (depth - most) * (0.1 / (1 - most))).astype(np.float32)
+
+
+def fit_to_photo(depth, photo, at_least=0):
+    """Enlarge a depth map to the photo's size, or beyond it until the long side is `at_least` that many pixels."""
+    times = max(1, at_least / max(photo.size))
+    size = [max(1, round(side * times)) for side in photo.size]
+    return np.clip(cv2.resize(depth, size, interpolation=cv2.INTER_CUBIC), 0, 1)
 
 
 def palette_table(name):
@@ -108,6 +145,20 @@ def relief(depth):
     return cv2.GaussianBlur(cv2.dilate(depth, np.ones((3, 3), np.uint8), iterations=reach), (0, 0), reach * 0.5)
 
 
+def crisp(depth):
+    """Let every point at the edge of a thing belong to the thing or to what is behind it.
+
+    An enlarged depth map passes through every depth in between there. In a refocused picture those points would be blurred
+    by the wrong amount and leave a smear around hair and shoulders. Slopes, such as the ground, stay as they are."""
+    reach = max(1, round(max(depth.shape) / 100))
+    square = np.ones((2 * reach + 1, 2 * reach + 1), np.uint8)
+    near, far = cv2.dilate(depth, square), cv2.erode(depth, square)
+    gap = near - far
+    edge = np.clip(gap / 0.1 - 1, 0, 1)
+    side = np.clip((depth - far) / np.maximum(gap, 1e-3) * 5 - 2, 0, 1)
+    return depth + (far + gap * side - depth) * edge
+
+
 def refocus(photo, depth, focus, strength):
     """Blur each part of the photo by how far it is from the plane in focus.
 
@@ -119,6 +170,7 @@ def refocus(photo, depth, focus, strength):
     largest = 0.035 * strength * max(photo.size)
     if largest < 0.5:
         return source.copy()
+    depth = crisp(depth)
     # The rim of a near, blurred object is a mix of near and far depth and would stay sharp. Count it as near.
     rim = cv2.dilate(depth, np.ones((3, 3), np.uint8), iterations=max(1, round(max(photo.size) / 500)))
     offset = np.where(rim > focus + 0.1, rim, depth) - focus

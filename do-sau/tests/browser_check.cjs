@@ -14,13 +14,17 @@ const [address, photo, folder] = process.argv.slice(2);
   const complaints = [];
   page.on("pageerror", (error) => complaints.push(String(error)));
   // Refused files answer 400 in the local app, and the site without a server answers 404 to the page's question whether there is one.
-  const expected = (message) => /status of (400|404)/.test(message.text()) && /\/api\/(photos\?|status$)/.test(message.location().url);
+  let forgotten = false; // while true, the app may answer 404 for a photo it no longer holds
+  const expected = (message) => /status of (400|404)/.test(message.text()) && (forgotten || /\/api\/(photos\?|status$)/.test(message.location().url));
   page.on("console", (message) => message.type() === "error" && !expected(message) && complaints.push(message.text()));
   page.setDefaultTimeout(90000);
   const shot = (name) => page.screenshot({ path: path.join(folder, `${name}.png`) });
+  const underway = new Set(); // requests the page still waits for; its own blob: pictures don't always report their end
+  page.on("request", (request) => request.url().startsWith("http") && underway.add(request));
+  for (const end of ["requestfinished", "requestfailed"]) page.on(end, (request) => underway.delete(request));
   const settled = async () => {
     await page.waitForFunction(() => document.getElementById("busy").hidden && !document.getElementById("figure").hidden);
-    await page.waitForLoadState("networkidle");
+    while (underway.size) await page.waitForTimeout(100);
     await page.waitForTimeout(900);
   };
   const source = () => page.getAttribute("#picture", "src");
@@ -32,6 +36,7 @@ const [address, photo, folder] = process.argv.slice(2);
     console.log("saved", file.suggestedFilename(), fs.statSync(target).size, "bytes");
   };
 
+  const local = (await fetch(new URL("api/status", address))).ok; // the app, not the site without a server
   await page.goto(address);
   await page.waitForSelector("#choose:not([disabled])", { timeout: 300000 });
   await page.waitForTimeout(300);
@@ -124,11 +129,24 @@ const [address, photo, folder] = process.argv.slice(2);
   await page.evaluate(() => (document.getElementById("notice").hidden = true));
   await chosen("vua");
   await save("map");
+  // Two photos and a bad file in one go: the last good one is what stays.
+  await page.setInputFiles("#file", photo);
+  await page.setInputFiles("#file", path.join(__dirname, "../do_sau/static/mau.jpg"));
+  await page.setInputFiles("#file", { name: "ghi-chu.txt", mimeType: "image/jpeg", buffer: Buffer.from("xin chào") });
+  await page.waitForSelector("#notice:not([hidden])");
+  await page.evaluate(() => (document.getElementById("notice").hidden = true));
+  await chosen("vua");
+  const [last] = await Promise.all([page.waitForEvent("download"), page.click('[data-save="map"]')]);
+  assert.equal(last.suggestedFilename(), "mau-ban-do.png");
+  await page.setInputFiles("#file", photo);
+  await chosen("vua");
   // Straight to 3D while a large save is still being drawn: the save finishes, and the relief is this photo's.
   await page.click("#tab-focus");
   await page.waitForTimeout(100);
-  const [blurred] = await Promise.all([page.waitForEvent("download"), page.click('[data-save="focus"]'), page.click("#tab-solid")]);
-  assert(blurred.suggestedFilename().endsWith("xoa-phong.jpg"));
+  const blurred = page.waitForEvent("download");
+  await page.click('[data-save="focus"]'); // one after the other: two clicks at once share one mouse, and one gets lost
+  await page.click("#tab-solid");
+  assert((await blurred).suggestedFilename().endsWith("xoa-phong.jpg"));
   await page.waitForSelector("#solid:not([hidden])");
   await save("solid");
   await page.click("#tab-map");
@@ -142,6 +160,48 @@ const [address, photo, folder] = process.argv.slice(2);
     await page.waitForTimeout(400);
     if (name === "cut.jpg") await shot("7-anh-hong");
     await page.evaluate(() => (document.getElementById("notice").hidden = true));
+  }
+  if (local) {
+    await page.setInputFiles("#file", path.join(__dirname, "iphone.heic"));
+    await settled();
+    const [wide, tall] = await page.evaluate(() => [document.getElementById("picture").naturalWidth, document.getElementById("picture").naturalHeight]);
+    assert(Math.abs(wide / tall - 1.5) < 0.02 && (await page.isHidden("#notice")), "an iPhone photo opens");
+    // The app holds a few photos only. When others have pushed this one out, the page hands it over again by itself.
+    for (let i = 0; i < 5; i++) assert.equal((await fetch(new URL("api/photos?detail=nhanh", address), { method: "POST", body: fs.readFileSync(photo) })).status, 200);
+    before = await source();
+    forgotten = true;
+    await page.click("text=Hải đồ");
+    await page.waitForFunction((old) => document.getElementById("picture").src !== old, before);
+    assert(await page.isHidden("#notice"));
+    await settled();
+    forgotten = false;
+    console.log("HEIC and a forgotten photo: OK");
+    // A photo is being measured, a good one and a broken one wait, and more broken ones arrive while that one is being refused.
+    const held = [];
+    let hold = true;
+    const broken = (name) => ({ name, mimeType: "image/jpeg", buffer: Buffer.from("xin chào") });
+    const waiting = async (count) => {
+      for (let i = 0; held.length < count; i++, await page.waitForTimeout(100)) assert(i < 600, `the page sent ${held.length} files, not ${count}`);
+    };
+    await page.route("**/api/photos?**", async (route) => {
+      if (hold) await new Promise((go) => held.push(go));
+      await route.continue();
+    });
+    await page.setInputFiles("#file", photo);
+    await waiting(1);
+    await page.setInputFiles("#file", path.join(__dirname, "../do_sau/static/mau.jpg"));
+    await page.setInputFiles("#file", broken("mot.jpg"));
+    held[0]();
+    await waiting(2);
+    for (const name of ["hai.jpg", "ba.jpg"]) await page.setInputFiles("#file", broken(name));
+    hold = false;
+    held[1]();
+    await settled();
+    await page.unroute("**/api/photos?**");
+    const [kept] = await Promise.all([page.waitForEvent("download"), page.click('[data-save="map"]')]);
+    assert.equal(kept.suggestedFilename(), "mau-ban-do.png", "the good photo gets its turn after three broken ones");
+    await page.evaluate(() => (document.getElementById("notice").hidden = true));
+    console.log("a good photo behind three broken ones: OK");
   }
   await page.setInputFiles("#file", photo);
   await settled();

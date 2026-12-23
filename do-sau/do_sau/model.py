@@ -8,6 +8,7 @@ import time
 import urllib.error
 import urllib.request
 
+import cv2
 import numpy as np
 from PIL import Image
 
@@ -120,7 +121,14 @@ class DepthModel:
 
     def predict(self, photo, detail="vua"):
         """Relative inverse depth (larger is nearer) as float32, and the seconds the network itself took."""
-        size = input_size(*photo.size, DETAILS[detail])
+        depth, seconds = self._run(photo, DETAILS[detail])
+        if detail == "ky":
+            broad, more = self._run(photo, DETAILS["vua"])
+            return settle(depth, broad), seconds + more
+        return depth, seconds
+
+    def _run(self, photo, short_side):
+        size = input_size(*photo.size, short_side)
         pixels = np.asarray(photo.resize(size, Image.Resampling.BICUBIC), np.float32) / 255
         batch = ((pixels - MEAN) / STD).transpose(2, 0, 1)[None]
         with self.lock:
@@ -128,6 +136,23 @@ class DepthModel:
             depth = self.session.run(None, {self.input_name: batch})[0]
             seconds = time.perf_counter() - started
         return depth.squeeze().astype(np.float32), seconds
+
+
+def settle(fine, broad):
+    """The edges of `fine`, made from a large input, on the overall shape of `broad`, made from the usual one.
+
+    On 300 photos with measured depth the large input gave sharper edges but not a truer scene, and on bare walls a worse one.
+    So the two are compared as a coarse grid, and `fine` is bent until its grid agrees with that of `broad`."""
+    height, width = fine.shape
+    broad = cv2.resize(broad, (width, height), interpolation=cv2.INTER_CUBIC)
+    spread = float(np.var(fine, dtype=np.float64))
+    slope = float(np.mean((fine - fine.mean()) * (broad - broad.mean()), dtype=np.float64)) / spread if spread > 1e-9 else 0.0
+    if slope <= 0:  # nothing in common: trust the usual input alone
+        return broad
+    fine = (fine - fine.mean()) * slope + broad.mean()
+    cells = [max(1, round(side * 20 / min(width, height))) for side in (width, height)]
+    bend = cv2.resize(broad - fine, cells, interpolation=cv2.INTER_AREA)
+    return (fine + cv2.resize(bend, (width, height), interpolation=cv2.INTER_CUBIC)).astype(np.float32)
 
 
 def cpu_name():

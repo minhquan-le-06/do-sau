@@ -89,6 +89,25 @@ def test_no_network_is_explained(tmp_path, quick):
         model.fetch(tmp_path, "http://127.0.0.1:9/model.onnx", **GOOD)
 
 
+# Two input sizes in one map
+
+
+def test_large_input_adds_edges_but_keeps_the_overall_shape():
+    y, x = np.mgrid[0:100, 0:150].astype(np.float32)
+    broad = y / 100
+    fine = np.kron(broad, np.ones((2, 2), np.float32)) * 5 + np.linspace(0, 3, 300, dtype=np.float32)  # wrongly tilted sideways
+    fine[90:94] += 2  # a thin thing only the large input can see
+    settled = model.settle(fine, broad)
+    assert settled.shape == fine.shape
+    assert abs(settled[40, 20] - settled[40, 280]) < 0.05
+    assert settled[92, 150] - settled[80, 150] > 0.2
+
+
+def test_large_input_that_disagrees_is_ignored():
+    broad = np.tile(np.linspace(0, 1, 60, dtype=np.float32), (40, 1))
+    assert np.allclose(model.settle(-broad, broad), broad, atol=1e-5)
+
+
 # The real model. The first run downloads it (99 MB).
 
 

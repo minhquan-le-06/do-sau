@@ -1,10 +1,13 @@
 import io
+import pathlib
 
 import numpy as np
 import pytest
 from PIL import Image
 
 from do_sau import imaging
+
+HERE = pathlib.Path(__file__).parent
 
 
 def packed(image, kind="PNG", **options):
@@ -39,6 +42,36 @@ def test_sixteen_bit_grey_keeps_its_brightness():
     assert photo.getpixel((5, 5)) == (128, 128, 128)
 
 
+@pytest.mark.parametrize(
+    "values",
+    [
+        np.full((32, 32), 0.5, np.float32),
+        np.full((32, 32), 127.5, np.float32),
+        np.full((32, 32), 32768, np.int32),
+        np.tile(np.array([-4.0, 0, 4, 0], np.float32), (32, 8)),
+    ],
+    ids=["0 to 1", "0 to 255", "0 to 65535", "around zero"],
+)
+def test_grey_numbers_of_any_range_keep_their_brightness(values):
+    photo, _ = imaging.open_photo(packed(Image.fromarray(values), "TIFF"))
+    assert abs(photo.getpixel((5, 5))[0] - 128) <= 1
+
+
+def test_iphone_photo_opens_upright():
+    photo, _ = imaging.open_photo((HERE / "iphone.heic").read_bytes())
+    assert photo.size == (96, 64)
+    assert photo.getpixel((10, 10))[0] > 200 and photo.getpixel((80, 50))[2] > 130
+
+
+def test_files_that_look_like_another_format_open():
+    icon = packed(Image.fromarray(noise(160, 160, 1)).convert("RGBA"), "ICO", sizes=[(160, 160)])
+    assert imaging.open_photo(icon)[0].size == (160, 160)  # taken for a TGA when that is tried first
+    avif, heic = (bytearray(data) for data in (packed(Image.fromarray(noise(160, 90)), "AVIF"), (HERE / "iphone.heic").read_bytes()))
+    avif[8:12] = heic[8:12] = b"mif1"  # both kinds may carry this mark
+    assert imaging.open_photo(bytes(avif))[0].size == (160, 90)
+    assert imaging.open_photo(bytes(heic))[0].size == (96, 64)
+
+
 def test_see_through_parts_become_white():
     photo, _ = imaging.open_photo(packed(Image.new("RGBA", (32, 32), (200, 0, 0, 0))))
     assert photo.getpixel((5, 5)) == (255, 255, 255)
@@ -66,12 +99,12 @@ JPEG = packed(Image.fromarray(noise(200, 200)), "JPEG")
     [
         (b"", "trống"),
         (b"day khong phai anh", "không phải ảnh"),
-        (b"\x00\x00\x00\x18ftypheic\x00\x00\x00\x00", "HEIC"),
+        (b"%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 99 99\n%%EndComments\n", "không phải ảnh"),
         (JPEG[: len(JPEG) // 2], "chưa tải về đủ"),
         (packed(Image.new("RGB", (4, 4))), "quá nhỏ"),
         (packed(Image.new("1", (11000, 11000))), "100 megapixel"),
     ],
-    ids=["empty", "text", "heic", "truncated", "tiny", "huge"],
+    ids=["empty", "text", "eps", "truncated", "tiny", "huge"],
 )
 def test_unusable_file_is_explained(data, words):
     with pytest.raises(imaging.PhotoError, match=words):
@@ -88,6 +121,27 @@ def test_normalise_spans_zero_to_one():
 
 def test_normalise_of_a_scene_without_depth_is_flat():
     assert not imaging.normalise(np.full((8, 8), 3.0, np.float32)).any()
+
+
+def test_a_few_very_near_points_do_not_squeeze_the_scene():
+    depth = np.tile(np.linspace(0, 0.5, 200, dtype=np.float32), (100, 1))
+    depth[95:, :10] = 1  # a quarter of a percent of the picture
+    seen = imaging.spread(depth)
+    assert seen[0, -1] > 0.85 and seen.max() == 1 and seen.min() == 0
+    assert np.array_equal(np.argsort(depth, None, "stable"), np.argsort(seen, None, "stable"))
+
+
+def test_an_even_scene_is_left_alone():
+    depth = np.tile(np.linspace(0, 1, 200, dtype=np.float32), (100, 1))
+    assert np.array_equal(imaging.spread(depth), depth)
+    assert not imaging.spread(np.zeros((20, 20), np.float32)).any()
+
+
+def test_map_of_a_small_photo_is_drawn_larger():
+    small, large = Image.new("RGB", (300, 200)), Image.new("RGB", (3000, 2000))
+    depth = np.zeros((20, 30), np.float32)
+    assert imaging.fit_to_photo(depth, small, 1280).shape == (853, 1280)
+    assert imaging.fit_to_photo(depth, large, 1280).shape == (2000, 3000)
 
 
 @pytest.mark.parametrize("name", imaging.PALETTES)
@@ -149,6 +203,14 @@ def test_sharp_subject_does_not_smear_into_the_background():
     photo, depth = two_planes((255, 0, 0), (0, 0, 255))
     after = imaging.refocus(photo, depth, 1.0, 1)
     assert after[:, 202:, 0].max() <= 2
+
+
+def test_soft_depth_edges_leave_no_smear_around_the_subject():
+    """An enlarged depth map passes slowly from near to far. The background must still keep the subject's colour out."""
+    photo, _ = two_planes((255, 0, 0), (0, 0, 255))
+    ramp = np.clip((203 - np.arange(400)) / 6, 0, 1).astype(np.float32)
+    after = imaging.refocus(photo, np.tile(ramp, (200, 1)), 1.0, 1)
+    assert after[:, 203:, 0].max() <= 2 and after[:, :198, 0].min() >= 250
 
 
 def test_blurred_foreground_spreads_over_the_subject_behind_it():

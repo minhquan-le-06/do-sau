@@ -114,6 +114,56 @@ export function normalise(raw) {
   return high - low > 1e-6 ? raw.map((value) => (value - low) / (high - low)) : new Float32Array(raw.length);
 }
 
+/** The edges of a depth map made from a large input on the overall shape of one made from the usual input. See settle() in model.py. */
+export function settle(fine, broad) {
+  const { width, height } = fine, count = width * height;
+  const shape = resize(broad.data, broad.width, broad.height, 1, width, height, enlarge);
+  const mean = (values) => values.reduce((a, b) => a + b, 0) / count;
+  const middle = mean(fine.data), level = mean(shape);
+  let both = 0, spread = 0;
+  for (let i = 0; i < count; i++) {
+    both += (fine.data[i] - middle) * (shape[i] - level);
+    spread += (fine.data[i] - middle) ** 2;
+  }
+  const slope = spread / count > 1e-9 ? both / spread : 0;
+  if (slope <= 0) return { data: shape, width, height };
+  const data = fine.data.map((value) => (value - middle) * slope + level);
+  const [across, down] = [width, height].map((side) => Math.max(1, pythonRound((side * 20) / Math.min(width, height))));
+  const bend = resize(resize(shape.map((value, i) => value - data[i]), width, height, 1, across, down, area), across, down, 1, width, height, enlarge);
+  for (let i = 0; i < count; i++) data[i] += bend[i];
+  return { data, width, height };
+}
+
+/** Give the scene most of the range when a few very near points would take it. See spread() in imaging.py. */
+export function spread(depth) {
+  const sorted = Float32Array.from(depth).sort(), at = (sorted.length - 1) * 0.99, low = Math.floor(at);
+  const most = sorted[low] + ((sorted[low + 1] ?? sorted[low]) - sorted[low]) * (at - low);
+  if (!(most > 0 && most < 0.9)) return depth;
+  return depth.map((value) => (value <= most ? (value * 0.9) / most : 0.9 + ((value - most) * 0.1) / (1 - most)));
+}
+
+/** First guess at what the photo is of, from a depth map { width, height, data } with one byte per point: the near side of
+ *  what is around the middle of the frame, then the average depth of what lies close to that. */
+export function subjectDepth({ width, height, data }) {
+  const share = new Float64Array(256);
+  const near = (value, middle, reach) => Math.exp(-(((value - middle) / reach) ** 2) / 2);
+  for (let y = 0; y < height; y += 4)
+    for (let x = 0; x < width; x += 4)
+      share[data[y * width + x]] += near((x + 0.5) / width, 0.5, 0.16) * near((y + 0.5) / height, 0.55, 0.15);
+  const total = share.reduce((a, b) => a + b, 0);
+  let guess = 0;
+  for (let sum = share[0]; sum < total * 0.8 && guess < 255; ) sum += share[++guess];
+  for (let round = 0; round < 3; round++) {
+    let sum = 0, weight = 0;
+    for (let i = Math.max(0, Math.ceil(guess - 25)); i <= Math.min(255, guess + 25); i++) {
+      sum += share[i] * i;
+      weight += share[i];
+    }
+    if (weight) guess = sum / weight;
+  }
+  return guess / 255;
+}
+
 /** Enlarge a depth map { data, width, height } to the photo's size. */
 export function fitToPhoto(depth, width, height) {
   const data = resize(depth.data, depth.width, depth.height, 1, width, height, enlarge);
@@ -167,6 +217,19 @@ function grow(source, width, height, reach) {
     for (let k = Math.max(0, y - reach); k <= Math.min(height - 1, y + reach); k++)
       for (let x = 0; x < width; x++) if (middle[k * width + x] > out[y * width + x]) out[y * width + x] = middle[k * width + x];
   return out;
+}
+
+const shrinkAway = (source, width, height, reach) => grow(source.map((v) => 1 - v), width, height, reach).map((v) => 1 - v);
+
+/** Let every point at the edge of a thing belong to the thing or to what is behind it. See crisp() in imaging.py. */
+function crisp(depth, width, height) {
+  const reach = Math.max(1, pythonRound(Math.max(width, height) / 100));
+  const near = grow(depth, width, height, reach), far = shrinkAway(depth, width, height, reach);
+  return depth.map((value, i) => {
+    const gap = near[i] - far[i], edge = clamp(gap / 0.1 - 1, 0, 1);
+    const side = clamp(((value - far[i]) / Math.max(gap, 1e-3)) * 5 - 2, 0, 1);
+    return value + (far[i] + gap * side - value) * edge;
+  });
 }
 
 export function relief(depth, width, height) {
@@ -245,6 +308,7 @@ const BYTES = Float32Array.from({ length: 16385 }, (_, i) => {
 export function refocus(pixels, depth, width, height, focus, strength) {
   const longest = Math.max(width, height), largest = 0.035 * strength * longest;
   if (largest < 0.5) return new Uint8ClampedArray(pixels);
+  depth = crisp(depth, width, height);
   const rim = grow(depth, width, height, Math.max(1, pythonRound(longest / 500)));
 
   const sizes = [0, 1];

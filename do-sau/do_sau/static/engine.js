@@ -1,5 +1,5 @@
 // The whole app without a server: a background worker that runs the model on this computer's CPU and draws the pictures.
-import { drawMap, fitToPhoto, greyPng16, modelInput, normalise, refocus, relief } from "./imaging.js";
+import { drawMap, fitToPhoto, greyPng16, modelInput, normalise, refocus, relief, settle, spread } from "./imaging.js";
 
 // The 27 MB version of the same model. In a browser it is as fast as the 99 MB one the local app uses, and almost as exact.
 const MODEL = {
@@ -87,16 +87,24 @@ function pixelsOf(bitmap, side) {
   return pen.getImageData(0, 0, width, height);
 }
 
-async function measure({ photo, preview }, detail) {
-  if (status.state !== "ready") throw new Problem("Mô hình đang được chuẩn bị. Đợi một chút rồi thử lại.");
-  const input = modelInput(photo, DETAILS[detail]);
-  const started = performance.now();
+async function run(photo, short) {
+  const input = modelInput(photo, short);
   const feed = { [session.inputNames[0]]: new ort.Tensor("float32", input.values, [1, 3, input.height, input.width]) };
   const output = (await session.run(feed))[session.outputNames[0]];
-  const seconds = (performance.now() - started) / 1000;
   const [height, width] = output.dims.slice(-2);
+  return { data: output.data, width, height };
+}
+
+async function measure({ photo, preview }, detail) {
+  if (status.state !== "ready") throw new Problem("Mô hình đang được chuẩn bị. Đợi một chút rồi thử lại.");
+  const started = performance.now();
+  let depth = await run(photo, DETAILS[detail]);
+  if (detail === "ky") depth = settle(depth, await run(photo, DETAILS.vua));
+  const seconds = (performance.now() - started) / 1000;
+  const { width, height } = depth;
   const id = crypto.randomUUID();
-  scenes.set(id, { photo, preview, depth: { data: normalise(output.data), width, height } });
+  const measured = normalise(depth.data);
+  scenes.set(id, { photo, preview, width, height, measured, shown: spread(measured) });
   while (scenes.size > KEEP) scenes.delete(scenes.keys().next().value);
   return { id, width: photo.width, height: photo.height, detail, seconds };
 }
@@ -109,9 +117,16 @@ function sceneOf(id) {
 
 async function picture({ id, view, full, options }) {
   const scene = sceneOf(id);
-  const { data, width, height } = full ? scene.photo : scene.preview;
+  let { data, width, height } = full ? scene.photo : scene.preview;
   if (view === "photo") return pack(data, width, height, "image/jpeg");
-  const depth = fitToPhoto(scene.depth, width, height);
+  if (view === "map") {
+    // The map of a small photo is drawn larger than the photo, or its lines would be a few coarse blocks.
+    const times = Math.max(1, PREVIEW / Math.max(width, height));
+    [width, height] = [width, height].map((side) => Math.max(1, Math.round(side * times)));
+  }
+  // The 16-bit file is for other programs, so it holds the model's own spacing.
+  const small = view === "depth16" ? scene.measured : scene.shown;
+  const depth = fitToPhoto({ data: small, width: scene.width, height: scene.height }, width, height);
   if (view === "map") return pack(drawMap(depth, width, height, options.palette, options.contours), width, height, "image/png");
   if (view === "focus") return pack(refocus(data, depth, width, height, options.focus, options.strength), width, height, "image/jpeg");
   if (view === "depth16") return greyPng16(depth, width, height);

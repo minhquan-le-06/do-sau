@@ -1,5 +1,5 @@
 import { Problem, connect } from "./backend.js";
-import { PALETTES } from "./imaging.js";
+import { PALETTES, subjectDepth } from "./imaging.js";
 import { Solid } from "./solid.js";
 
 const $ = (id) => document.getElementById(id);
@@ -65,7 +65,7 @@ $("retry").onclick = async () => {
 const detail = () => document.querySelector("[name=detail]:checked").value;
 
 let measuring = false;
-let next = null; // what to measure after the current one; only the latest wish counts
+let files = []; // waiting to be measured, oldest first; the newest gets its turn first, the others only if it can't be opened
 let latestFile = null;
 
 function openFile(file) {
@@ -93,15 +93,15 @@ async function showPreview(job) {
   $("picture").src = image.src;
 }
 
-/** Measure a new file, or the open photo again at the chosen detail. One at a time, so the open photo is never lost. */
-async function measure(job) {
-  next = job;
+/** Measure the newest file, or with none the open photo again at the chosen detail. One at a time, so the open photo is never lost. */
+async function measure(newest) {
+  if (newest) files.push(newest);
   if (measuring) return;
   measuring = true;
-  $("busy").hidden = false;
-  while (next) {
-    job = next;
-    next = null;
+  $("busy").hidden = $("opening").hidden = false; // only one of them is on screen
+  do {
+    const job = files.pop() ?? {}, older = files;
+    files = []; // from here on: what comes in while this one is being measured
     try {
       const result = await (job.file ? backend.open(job.file, detail()) : backend.again(state.photo, detail()));
       const { name, file } = job.file ? job : state.photo;
@@ -111,15 +111,14 @@ async function measure(job) {
       if (job.file) state.focus = subjectDepth(depth);
     } catch (error) {
       tell(error);
+      files = [...older, ...files];
       if (!job.file) document.querySelector(`[name=detail][value=${state.photo.detail}]`).checked = true;
     }
     job.finished = true;
-    // The detail may have been changed in the meantime.
-    if (!next && state.photo && state.photo.detail !== detail()) next = {};
-  }
+  } while (files.length || (state.photo && state.photo.detail !== detail())); // the detail may have been changed in the meantime
   measuring = false;
   state.waiting = false;
-  $("busy").hidden = true;
+  $("busy").hidden = $("opening").hidden = true;
   const { photo } = state;
   if (!photo) return leaveWork();
   $("timing").textContent = `Mô hình chạy ${seconds(photo.seconds)} giây trên CPU này, ảnh ${photo.width} × ${photo.height}.`;
@@ -144,15 +143,6 @@ async function readDepth(photo) {
   const data = new Uint8Array(bitmap.width * bitmap.height);
   for (let i = 0; i < data.length; i++) data[i] = rgba[i * 4];
   return { width: bitmap.width, height: bitmap.height, data };
-}
-
-/** First guess at what the photo is of: the typical depth in the middle of the frame. */
-function subjectDepth({ width, height, data }) {
-  const middle = [];
-  for (let y = Math.floor(height * 0.35); y < height * 0.65; y += 4)
-    for (let x = Math.floor(width * 0.35); x < width * 0.65; x += 4) middle.push(data[y * width + x]);
-  middle.sort((a, b) => a - b);
-  return (middle[Math.floor(middle.length * 0.6)] ?? 200) / 255;
 }
 
 function enterWork(width, height) {
@@ -265,7 +255,7 @@ for (const input of document.querySelectorAll("[name=palette]")) input.onchange 
 for (const id of ["contours", "strength", "relief"]) $(id).oninput = show;
 for (const input of document.querySelectorAll("[name=detail]"))
   input.onchange = () => {
-    if (state.photo && !measuring) measure({}); // while measuring, measure() itself notices the change
+    if (state.photo && !measuring) measure(); // while measuring, measure() itself notices the change
   };
 
 // Hold to compare with the original
@@ -413,6 +403,7 @@ async function showSolid() {
       if (current() !== photo || state.view !== "solid") return;
       solid.load(colour, relief);
       solidLoaded = photo;
+      drawn = "";
     }
     reveal(true);
   } catch (error) {
@@ -424,8 +415,14 @@ async function showSolid() {
   }
 }
 
+let drawn = ""; // what the relief on the canvas was drawn from
+
 function drawSolid() {
+  const { clientWidth, clientHeight } = $("solid");
+  const wanted = [solidLoaded.id, tilt.x.toFixed(4), tilt.y.toFixed(4), $("relief").value, clientWidth, clientHeight, devicePixelRatio].join();
+  if (wanted === drawn) return; // nothing moves: leave the graphics chip alone
   solid.draw(tilt.x, tilt.y, ($("relief").value / 100) * 1.6);
+  drawn = wanted;
 }
 
 function turn(now) {
@@ -471,6 +468,7 @@ for (const button of document.querySelectorAll("[data-save]"))
       let blob;
       if (kind === "solid") {
         if (solidLoaded !== photo) throw new Problem("Ảnh 3D đang được dựng. Đợi một chút rồi lưu lại.");
+        drawn = ""; // the canvas may no longer hold a picture that was drawn a while ago
         drawSolid();
         blob = await new Promise((done) => $("solid").toBlob(done));
       } else {

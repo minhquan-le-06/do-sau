@@ -1,5 +1,7 @@
 """Start the app and open it in the browser: python -m do_sau"""
 import argparse
+import http.client
+import json
 import socket
 import sys
 import threading
@@ -7,19 +9,31 @@ import webbrowser
 
 import uvicorn
 
-from .server import create_app
+from .server import code_version, create_app
 
 
 def listen(port):
-    """Listen on this computer only. If the usual port is taken, let the system pick a free one."""
-    for candidate in (port, 0):
-        listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        try:
-            listener.bind(("127.0.0.1", candidate))
-            return listener
-        except OSError:
-            listener.close()
-    raise SystemExit("Không mở được cổng mạng nào trên máy này.")
+    """Listen on this computer only. Returns None if the port is taken."""
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        listener.bind(("127.0.0.1", port))
+        listener.listen()  # at once, so that a second start moments later finds this one and waits for its answer
+        return listener
+    except OSError:
+        listener.close()
+
+
+def already_open(port):
+    """Is this same app, with the same code, running on that port? Then a second copy would only cost memory."""
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    try:
+        connection.request("GET", "/api/status")
+        status = json.loads(connection.getresponse().read())
+        return status["app"] == "do-sau" and status["code"] == code_version()
+    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError):
+        return False
+    finally:
+        connection.close()
 
 
 def main(argv=None):
@@ -32,6 +46,15 @@ def main(argv=None):
     options = parser.parse_args(argv)
 
     listener = listen(options.port)
+    if not listener and already_open(options.port):
+        address = f"http://127.0.0.1:{options.port}/"
+        print(f"\n  Độ Sâu đã mở sẵn tại {address}\n", flush=True)
+        if not options.no_browser:
+            webbrowser.open(address)
+        return
+    listener = listener or listen(0)  # any free port
+    if not listener:
+        raise SystemExit("Không mở được cổng mạng nào trên máy này.")
     address = f"http://127.0.0.1:{listener.getsockname()[1]}/"
     app = create_app()
     app.state.loader.start()

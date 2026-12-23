@@ -14,13 +14,24 @@ const local = {
     return (await ask(`api/photos?detail=${detail}`, { method: "POST", body: file })).json();
   },
   async again(photo, detail) {
-    return (await ask(`api/photos/${photo.id}/again?detail=${detail}`, { method: "POST" })).json();
+    return (await askAbout(photo, `again?detail=${detail}`, { method: "POST" })).json();
   },
   async picture(photo, view, options = {}, full = false) {
     const query = new URLSearchParams({ ...options, ...(full && { full: 1 }) });
-    return (await ask(`api/photos/${photo.id}/${view}?${query}`)).blob();
+    return (await askAbout(photo, `${view}?${query}`)).blob();
   },
 };
+
+/** The app keeps only the last few photos. If this one is gone (other tabs, or the app was restarted), hand it over again. */
+async function askAbout(photo, what, options) {
+  try {
+    return await ask(`api/photos/${photo.id}/${what}`, options);
+  } catch (error) {
+    if (error.status !== 404) throw error;
+    photo.id = (await local.open(photo.file, photo.detail)).id;
+    return ask(`api/photos/${photo.id}/${what}`, options);
+  }
+}
 
 async function ask(url, options) {
   let reply;
@@ -31,7 +42,7 @@ async function ask(url, options) {
   }
   if (!reply.ok) {
     const body = await reply.json().catch(() => ({}));
-    throw new Problem(body.error || "App gặp lỗi ngoài dự kiến. Hãy thử lại.");
+    throw Object.assign(new Problem(body.error || "App gặp lỗi ngoài dự kiến. Hãy thử lại."), { status: reply.status });
   }
   return reply;
 }

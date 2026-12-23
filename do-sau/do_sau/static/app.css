@@ -74,6 +74,7 @@ button.main:hover:not(:disabled) { background: #0a2b4d; }
 .invite > p { margin: 14px 0 22px; max-width: 42ch; }
 .invite .main { min-height: 46px; padding: 0 22px; font-size: 17px; }
 .hint { margin-left: 12px; color: var(--muted); }
+#opening { margin: 14px 0 0; font-weight: 600; }
 #loading { margin-top: 24px; min-height: 76px; }
 #loading progress { display: block; width: 100%; height: 8px; margin: 8px 0; accent-color: var(--deep); }
 #loading.failed { color: #8c1d18; }

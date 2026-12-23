@@ -21,6 +21,9 @@ Cả ba đều lưu được thành tệp. Ảnh không rời khỏi máy bạn.
 Máy cần Python 3.11 đến 3.14 bản 64-bit. Nếu chưa có, `run.bat` sẽ chỉ cách cài.
 Lần đầu cần mạng để cài thư viện (khoảng 100 MB) và tải mô hình (99 MB). Từ lần sau app không cần mạng.
 Mọi thứ nằm trong thư mục `do-sau`, nên muốn gỡ chỉ cần xóa thư mục đó. Đóng cửa sổ đen để tắt app.
+App đang chạy mà bấm `run.bat` lần nữa thì trình duyệt mở lại app đó, không chạy thêm bản thứ hai.
+
+App đọc được JPG, PNG, WebP, HEIC (ảnh iPhone), AVIF, TIFF, GIF và BMP.
 
 Trên macOS hoặc Linux, trong thư mục `projects/do-sau`:
 ```
@@ -48,17 +51,35 @@ Thời gian mô hình chạy cho một ảnh, đo trên máy cloud 4 nhân (Xeon
 
 | Độ chi tiết | Trên máy | Trong trình duyệt |
 | --- | --- | --- |
-| Nhanh | 0,15 giây | 0,7 giây |
-| Vừa | 0,7 giây | 2,8 giây |
-| Kỹ | 2,5 giây | 9 đến 12 giây |
+| Nhanh | 0,15 giây | 0,4 giây |
+| Vừa | 0,6 giây | 2,1 giây |
+| Kỹ | 2,5 giây | 9,3 giây |
 
-Mức Kỹ trên máy cần khoảng 2 GB RAM trống.
+Trên máy, app giữ khoảng 1,4 GB RAM khi dùng Nhanh và Vừa, 2,6 GB khi dùng Kỹ (lúc cao nhất 3 GB).
+
+Kỹ chạy mô hình hai lần: cỡ lớn để lấy nét mảnh như dây, cành cây; cỡ thường để giữ
+đúng gần xa của cả cảnh. Muốn mép sắc hơn thì chọn Kỹ, còn về đúng sai thì Vừa đã bằng Kỹ.
+
+## Độ chính xác
+
+Đo bằng chính code của app, trên ảnh có sẵn đáp án:
+
+| Bài đo | Nhanh | Vừa | Kỹ | Tác giả công bố |
+| --- | --- | --- | --- | --- |
+| DA-2K: chọn đúng điểm gần hơn trong 2 điểm (1.033 ảnh, 2.068 cặp) | 89,0% | 95,3% | 95,5% (*) | 95,3% |
+| Ảnh có độ sâu đo bằng máy (300 ảnh trong nhà, ngoài trời, đường phố): sai số trung bình | 8,9% | 6,9% | 6,9% | |
+
+- (*) Kỹ chậm nên mới đo 82 ảnh lấy ngẫu nhiên, 178 cặp. Trên đúng các ảnh đó Vừa được 96,6%, chênh 2 cặp, coi như ngang nhau.
+- Sai nhiều hơn ở ảnh trong nhà, ngoài trời xa (93 đến 94%) và đồ trong suốt; ít sai nhất ở tranh vẽ và ảnh dưới nước (98 đến 99%).
+- Sai số ở dòng hai là sau khi quy độ sâu tương đối của app ra mét bằng số đo thật.
+- Chạy lại bài đo đầu: `python tests/score_da2k.py`, cách lấy ảnh ghi ở đầu tệp.
 
 ## Giới hạn
 
 - Độ sâu là tương đối trong từng ảnh (0 là xa nhất, 100 là gần nhất), không phải mét.
 - Ảnh lớn được thu về cạnh dài 3072 pixel trên máy, 2048 trong trình duyệt.
-- Chưa đọc được ảnh HEIC của iPhone.
+- Với cửa kính và gương, app thấy cảnh ở phía sau hoặc trong gương chứ không thấy mặt kính. Đây là kiểu sai nặng nhất trong bài đo.
+- Tóc, lông và cành cây mảnh có thể nhòe ở mép khi xóa phông.
 - Chưa chạy trên máy Windows thật. `run.bat` mới chạy qua Wine, là phần mềm giả lập Windows, với numpy bản cũ hơn vì Wine thiếu một hàm.
 - Chưa chạy trên Vercel thật. Trang mới được dựng bằng công cụ của Vercel và mở thử trong Chromium.
 

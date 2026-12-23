@@ -1,8 +1,11 @@
 import io
+import socket
+import threading
 import time
 
 import numpy as np
 import pytest
+import uvicorn
 from PIL import Image
 from starlette.testclient import TestClient
 
@@ -60,6 +63,59 @@ def test_from_photo_to_every_picture(client):
     depth = np.asarray(picture(client.get(f"{base}/depth")))
     assert depth[0].max() < 5 and depth[-1].min() > 250
     assert np.asarray(picture(client.get(f"{base}/depth16"))).max() == 65535
+
+
+def test_16_bit_file_keeps_the_spacing_of_the_model():
+    class NearTwig(RampModel):
+        def predict(self, photo, detail="vua"):
+            depth, seconds = super().predict(photo, detail)
+            depth[:2, :2] = 30
+            return depth, seconds
+
+    client = client_for(lambda progress: NearTwig())
+    base = f"/api/photos/{client.post('/api/photos', content=jpeg()).json()['id']}"
+    shown, measured = (np.asarray(picture(client.get(f"{base}/{view}"))) for view in ("depth", "depth16"))
+    assert abs(measured[-1, -1] / 65535 - (9 - 5) / (30 - 5)) < 0.01
+    assert shown[-1, -1] > 0.85 * 255
+
+
+def test_page_files_are_checked_for_updates(client):
+    assert client.get("/app.js").headers["cache-control"] == "no-cache"
+
+
+def test_second_start_uses_the_app_that_is_already_open(monkeypatch, capsys):
+    from do_sau import __main__ as start
+
+    listener = start.listen(0)
+    port = listener.getsockname()[1]
+    app = server.create_app(server.Loader(lambda progress: RampModel()))
+    running = uvicorn.Server(uvicorn.Config(app, log_level="warning"))
+    thread = threading.Thread(target=running.run, kwargs={"sockets": [listener]}, daemon=True)
+    thread.start()
+    try:
+        assert start.listen(port) is None
+        opened = []
+        monkeypatch.setattr(start.webbrowser, "open", opened.append)
+        monkeypatch.setattr(start, "create_app", None)  # a second app must not even be made
+        start.main(["--port", str(port)])
+        assert opened == [f"http://127.0.0.1:{port}/"] and "đã mở sẵn" in capsys.readouterr().out
+        monkeypatch.setattr(start, "code_version", lambda: "newer")
+        assert not start.already_open(port)
+    finally:
+        running.should_exit = True
+        thread.join(5)
+
+
+def test_another_program_on_the_port_is_not_taken_for_the_app():
+    from do_sau import __main__ as start
+
+    def hang_up():
+        connection, _ = other.accept()
+        connection.close()
+
+    with socket.create_server(("127.0.0.1", 0)) as other:
+        threading.Thread(target=hang_up, daemon=True).start()
+        assert not start.already_open(other.getsockname()[1])
 
 
 def test_options_change_the_picture(client):
