@@ -124,6 +124,11 @@
       <button type="button" class="quiet" id="lamps-off" hidden>Gỡ đèn đã treo</button>
     </div>
     <div data-options="water" hidden>
+      <fieldset class="two">
+        <legend>Kiểu nước</legend>
+        <label><input type="radio" name="water" value="ground" checked>Dâng từ mặt đất</label>
+        <label><input type="radio" name="water" value="lens">Ngập ống kính</label>
+      </fieldset>
       <label class="slide">Mực nước <output></output><input type="range" data-set="level" min="0" max="100" value="45"></label>
     </div>
     <div data-options="fog" hidden>
@@ -137,6 +142,7 @@
         <label><input type="radio" name="sky" value="rain">Mưa</label>
       </fieldset>
       <label class="slide">Nhiều hay ít <output></output><input type="range" data-set="amount" min="5" max="100" value="45"></label>
+      <label class="slide">Đọng lại <output></output><input type="range" data-set="settled" min="0" max="100" value="65"></label>
       <label class="slide">Gió <output></output><input type="range" data-set="wind" min="-100" max="100" value="15"></label>
     </div>
     <div data-options="words" hidden>

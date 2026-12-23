@@ -168,6 +168,17 @@ def test_a_cliff_is_drawn_as_one_line():
     assert 1 <= len(changed) <= 12 and abs(changed.mean() - 200) < 6
 
 
+def test_an_edge_for_the_toys_is_one_step_without_an_outline():
+    # A hill in front of a slope, with the soft edge that an enlarged depth map has.
+    y, x = np.mgrid[0:300, 0:400].astype(np.float32)
+    behind, before = 0.1 + y / 3000, 0.7 + x / 4000
+    share = np.clip((x - 195) / 10, 0, 1)
+    depth = behind + (before - behind) * share
+    after = imaging.cut(depth)
+    assert np.abs(after - np.where(share > 0.5, before, behind))[:, np.abs(x[0] - 200) > 1].max() < 0.02
+    assert np.array_equal(after[:, :180], depth[:, :180])  # crisp() changes a strip on both sides
+
+
 def test_relief_grows_near_things_only():
     depth = np.zeros((400, 400), np.float32)
     depth[150:250, 150:250] = 1

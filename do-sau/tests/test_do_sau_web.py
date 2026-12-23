@@ -45,12 +45,16 @@ def both(request, tmp_path_factory):
     post[20:90, 70:86], colour[20:90, 70:86, :3] = 0.9, (220, 30, 30)
     post.tofile(folder / "post")
     colour.tofile(folder / "post-colour")
-    # A yard under a far sky, with a pillar on it; and a face that fills the picture, with no ground at all.
+    # A yard under a far sky, with a pillar on it; a face that fills the picture; and a head before a wall that leans a little.
+    # The last two show no ground.
     y, x = (np.mgrid[0:200, 0:200].astype(np.float32) + 0.5) / 200
     yard = np.maximum(0.1 * x + 1.1 * y - 0.35, 0)
     yard[30:140, 90:130] = 0.7
     yard.tofile(folder / "yard")
     (0.9 - 1.5 * ((x - 0.5) ** 2 + (y - 0.5) ** 2)).tofile(folder / "face")
+    backdrop = 0.1 * x + 0.16 * y
+    backdrop[50:, 60:140] = 0.9
+    backdrop.tofile(folder / "backdrop")
     np.asarray(photo.convert("RGBA")).tofile(folder / "photo")
     sizes = {"small": [90, 70], "photo": [width, height], "focus": 0.5, "strength": 0.6, "short": 252}
     (folder / "sizes.json").write_text(json.dumps(sizes))
@@ -79,10 +83,21 @@ def test_same_depth_and_relief(both):
     assert saved.max() == 65535 and np.abs(saved / 65535 - depth).max() < 1e-3
 
 
+def test_same_cut_at_edges(both):
+    _, depth, javascript, _ = both
+    assert np.abs(javascript("cut", np.float32) - imaging.cut(depth)).max() < 2e-3
+
+
 def test_same_settling_of_two_sizes(both):
     folder = both[3]
     ours = model.settle(np.fromfile(folder / "fine", np.float32).reshape(140, 180), np.fromfile(folder / "raw", np.float32).reshape(70, 90))
     assert np.abs(np.fromfile(folder / "settled", np.float32).reshape(140, 180) - ours).max() < 0.02
+
+
+def test_same_distance_behind_the_farthest_point(both):
+    folder = both[3]
+    arrays = [np.fromfile(folder / name, np.float32) for name in ("raw", "fine", "twig")]
+    assert json.loads((folder / "play.json").read_text())["beyonds"] == pytest.approx([imaging.beyond(a) for a in arrays], rel=1e-5)
 
 
 def test_same_spread(both):
@@ -174,8 +189,22 @@ def test_the_toys_are_drawn_as_large_as_the_computer_can():
 
 def test_the_toys_find_the_ground_and_a_place_for_writing(both):
     found = json.loads((both[3] / "play.json").read_text())
-    assert found["ground"] == pytest.approx([0.1, 1.1, -0.35], abs=0.02)  # the pillar and the sky don't bend it
-    across, down, start = found["none"]
-    assert down > 0.3 and 0 < across * 0.5 + down * 1 + start <= 1  # water can still rise from the bottom of the picture
+    assert found["yard"] == pytest.approx([0.1, 1.1, -0.35], abs=0.02)  # the pillar and the sky don't bend it
+    assert found["face"] is None and found["backdrop"] is None
     assert 0.15 < found["hiding"]["y"] < 0.7  # where the pillar is
     assert 0.35 < found["hiding"]["depth"] < 0.7  # behind the pillar, in front of the yard and the sky
+
+
+def test_fog_begins_among_the_things_and_not_at_the_sky(both):
+    slope, wide_sky, only_sky = json.loads((both[3] / "play.json").read_text())["fogs"]
+    assert abs(slope - 0.6) < 0.01  # three fifths of the photo
+    assert 0.35 < wide_sky < 0.5
+    assert only_sky == 0
+
+
+def test_the_air_has_the_colour_of_what_is_far_away(both):
+    found = json.loads((both[3] / "play.json").read_text())
+    (day, night), (nearest, farthest) = found["air"], found["distances"]
+    assert day[2] > day[0] * 1.1 and 0.3 < day[1] < 0.8  # bluish and bright, like the sky
+    assert max(night) < min(day) / 2  # dark at night, though never black
+    assert nearest < 1.4 and farthest == pytest.approx(20)  # 1 / (depth + 0.05)

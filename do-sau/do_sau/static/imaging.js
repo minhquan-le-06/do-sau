@@ -134,6 +134,13 @@ export function settle(fine, broad) {
   return { data, width, height };
 }
 
+/** How far away the farthest point is: distances are nearly proportional to 1 / (depth + this). See beyond() in imaging.py. */
+export function beyond(raw) {
+  let low = Infinity, high = -Infinity;
+  for (const value of raw) (low = Math.min(low, value)), (high = Math.max(high, value));
+  return high - low > 1e-6 ? 0.03 + (8 * Math.max(low, 0)) / (high - low) : 1;
+}
+
 /** Give the scene most of the range when a few very near points would take it. See spread() in imaging.py. */
 export function spread(depth) {
   const sorted = Float32Array.from(depth).sort(), at = (sorted.length - 1) * 0.99, low = Math.floor(at);
@@ -230,6 +237,41 @@ export function crisp(depth, width, height) {
     const side = clamp(((value - far[i]) / Math.max(gap, 1e-3)) * 5 - 2, 0, 1);
     return value + (far[i] + gap * side - value) * edge;
   });
+}
+
+/** Like crisp(), for the toys: a point at an edge takes the depth that its side has right beside the edge. See cut() in imaging.py. */
+export function cut(depth, width, height) {
+  const reach = Math.max(1, pythonRound(Math.max(width, height) / 100));
+  const near = grow(depth, width, height, reach), far = shrinkAway(depth, width, height, reach);
+  const edge = depth.map((_, i) => clamp((near[i] - far[i]) / 0.1 - 1, 0, 1));
+  const at = depth.map((value, i) => (value - far[i]) / Math.max(near[i] - far[i], 1e-3));
+  const beside = (own, other) => {
+    const weight = own.map((share, i) => clamp(1 - share * 6, 0, 1) * edge[i]);
+    const sum = average(weight.map((w, i) => depth[i] * w + other[i] * 0.01), width, height, 2 * reach);
+    const whole = average(weight.map((w) => w + 0.01), width, height, 2 * reach);
+    return sum.map((value, i) => value / whole[i]);
+  };
+  const behind = beside(at, far), before = beside(at.map((share) => 1 - share), near);
+  return depth.map((value, i) => {
+    const side = at[i] > 0.5 ? before[i] : behind[i];
+    return value + (side - value) * clamp((Math.min(at[i], 1 - at[i]) - 0.05) / 0.1, 0, 1) * edge[i];
+  });
+}
+
+/** Mean over a square of 2 * reach + 1 points around each point. */
+function average(source, width, height, reach) {
+  const across = new Float32Array(source.length), out = new Float32Array(source.length), size = 2 * reach + 1;
+  for (const [from, to, long, step, lines, next] of [[source, across, width, 1, height, width], [across, out, height, width, width, 1]])
+    for (let line = 0; line < lines; line++) {
+      const start = line * next, value = (i) => from[start + mirror(i, long) * step];
+      let sum = 0;
+      for (let i = -reach; i <= reach; i++) sum += value(i);
+      for (let i = 0; i < long; i++) {
+        to[start + i * step] = sum / size;
+        sum += value(i + reach + 1) - value(i - reach);
+      }
+    }
+  return out;
 }
 
 export function relief(depth, width, height) {

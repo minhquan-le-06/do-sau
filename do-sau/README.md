@@ -10,9 +10,9 @@ App xem chiều sâu của một bức ảnh bằng Depth Anything V2, chạy ho
 | Trò | Làm gì trên ảnh |
 | --- | --- |
 | Đèn | đưa chuột để rọi, bấm để treo thêm đèn màu, lăn chuột đẩy đèn ra sau vật; vật có bóng đổ |
-| Nước | bấm vào đâu, nước dâng tới đó, có phản chiếu |
-| Sương | bấm vào chỗ sương bắt đầu |
-| Tuyết, mưa | rơi sau lưng vật gần, kéo ngang để đổi gió |
+| Nước | bấm vào đâu, nước dâng tới đó. Có hai kiểu: dâng từ mặt đất và phản chiếu, hoặc ngập ngang ống kính |
+| Sương | bấm vào chỗ sương bắt đầu, càng xa càng chìm |
+| Tuyết, mưa | rơi sau lưng vật gần, tuyết đọng và mưa để lại vũng. Kéo ngang để đổi gió |
 | Chữ | gõ chữ, kéo đi, lăn chuột để giấu ra sau hoặc đưa lên trước |
 | Sóng âm | bấm để phát một vòng sóng chạy theo hình khối |
 
@@ -96,7 +96,8 @@ Kỹ chạy mô hình hai lần: cỡ lớn để lấy nét mảnh như dây, c
 - Ảnh lớn được thu về cạnh dài 3072 pixel trên máy, 2048 trong trình duyệt.
 - Với cửa kính và gương, app thấy cảnh ở phía sau hoặc trong gương chứ không thấy mặt kính. Đây là kiểu sai nặng nhất trong bài đo.
 - Ảnh 3D và Nghịch vẽ bằng WebGL 2, trình duyệt nào mới cũng có. Máy không có card đồ họa vẫn chạy nhưng giật, app tự giảm nét cho đỡ.
-- Nước cần thấy nền đất, sàn hoặc mặt bàn. Ảnh chân dung hay cận cảnh không có nền thì app tự đoán, nên mặt nước có thể nằm chỗ lạ.
+- Nước dâng từ mặt đất cần thấy nền đất, sàn hoặc mặt bàn. Ảnh chân dung hay cận cảnh không có nền thì chỉ dùng được kiểu ngập ống kính. Thỉnh thoảng app nhận nhầm nền phía sau là mặt đất.
+- Tuyết đọng theo độ nghiêng mà mô hình đoán, nên đôi khi bám cả lên ngực áo trong ảnh chân dung.
 - Tóc, lông và cành cây mảnh có thể nhòe ở mép khi xóa phông.
 - Chưa chạy trên máy Windows thật. `run.bat` mới chạy qua Wine, là phần mềm giả lập Windows, với numpy bản cũ hơn vì Wine thiếu một hàm.
 - Chưa chạy trên Vercel thật. Trang mới được dựng bằng công cụ của Vercel và mở thử trong Chromium.
@@ -111,6 +112,7 @@ Kỹ chạy mô hình hai lần: cỡ lớn để lấy nét mảnh như dây, c
 | `do_sau/static/` | giao diện; `engine.js` và `imaging.js` thay cho Python khi chạy trên Vercel |
 | `do_sau/static/solid.js`, `behind.js` | ảnh 3D và phần nền vẽ thêm sau vật gần |
 | `do_sau/static/toys.js`, `play.js` | tab Nghịch: `toys.js` lo thao tác, `play.js` vẽ |
+| `do_sau/static/layers.js`, `places.js` | tab Nghịch: tách mép vật thành hai lớp; tìm mặt đất, khoảng cách và màu không khí |
 
 Chạy test (lần đầu tải mô hình; phần so JavaScript với Python cần Node.js):
 ```

@@ -78,6 +78,7 @@ class Scene:
         raw, self.seconds = network.predict(photo, detail)
         self.measured = imaging.normalise(raw)
         self.shown = imaging.spread(self.measured)
+        self.beyond = imaging.beyond(raw)
         self.preview = imaging.shrink(photo, PREVIEW)
 
 
@@ -112,6 +113,7 @@ def create_app(loader=None, hosts=("127.0.0.1", "localhost")):
             "height": photo.height,
             "detail": detail,
             "seconds": round(scene.seconds, 3),
+            "beyond": round(scene.beyond, 4),
         }
 
     async def status(request):
@@ -194,8 +196,8 @@ def render(scene, view, full, options):
     kind, draw = VIEWS[view]
     photo = scene.photo if full else scene.preview
     # The 16-bit file is for other programs, so it holds the model's own spacing.
-    # The map of a small photo is drawn larger than the photo, or its lines would be a few coarse blocks.
-    depth = imaging.fit_to_photo(scene.measured if view == "depth16" else scene.shown, photo, PREVIEW if view == "map" else 0)
+    # For a small photo the map and the toys get more points than the photo has, or lines and edges would be a few coarse blocks.
+    depth = imaging.fit_to_photo(scene.measured if view == "depth16" else scene.shown, photo, PREVIEW if view in ("map", "deep") else 0)
     pixels, profile = draw(scene, photo, depth, options)
     return imaging.encode(pixels, kind, profile)
 
@@ -207,7 +209,7 @@ VIEWS = {
     "focus": ("jpg", lambda s, photo, depth, o: (imaging.refocus(photo, depth, o["focus"], o["strength"]), s.profile)),
     "depth": ("png", lambda s, photo, depth, o: (np.round(depth * 255).astype(np.uint8), None)),
     "relief": ("png", lambda s, photo, depth, o: (np.round(imaging.relief(depth) * 255).astype(np.uint8), None)),
-    "deep": ("png", lambda s, photo, depth, o: (imaging.in_two_bytes(imaging.crisp(depth)), None)),
+    "deep": ("png", lambda s, photo, depth, o: (imaging.in_two_bytes(imaging.cut(depth)), None)),
     "depth16": ("png", lambda s, photo, depth, o: (np.round(depth * 65535).astype(np.uint16), None)),
 }
 

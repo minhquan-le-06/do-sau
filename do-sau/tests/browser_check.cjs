@@ -209,6 +209,54 @@ const [address, photo, folder] = process.argv.slice(2);
     assert.equal(await answers(amount, "the wheel", () => page.mouse.wheel(0, 100)), -4);
     assert.equal(await answers(amount, "Page Up", () => press("PageUp")), 4);
   }
+  // The two kinds of water look different; before the lens it reaches exactly where the click was, whatever the photo shows.
+  await page.click("#toys-off");
+  await page.click('[data-toy="water"]');
+  await page.check("[name=water][value=lens]");
+  await page.mouse.click(...at(0.5, 0.4));
+  assert(Math.abs((await number("level")) - 60) <= 1, "water before the lens rises to the click");
+  await page.waitForTimeout(700);
+  const lens = await shown();
+  // It is right before the camera, so with the whole picture under water there is no fog, snow or rain to see.
+  await page.fill("[data-set=level]", "100");
+  await page.waitForTimeout(700);
+  const under = await shown();
+  await page.waitForTimeout(700);
+  const swell = await change(await shown(), under); // the water itself moves too
+  for (const [toy, amount, kind] of [["fog", "fog"], ["sky", "amount", "snow"], ["sky", "amount", "rain"]]) {
+    await page.click(`[data-toy="${toy}"]`);
+    if (kind) await page.check(`[name=sky][value=${kind}]`);
+    const usual = await number(amount);
+    await page.fill(`[data-set=${amount}]`, "100");
+    await page.waitForTimeout(700);
+    const seen = await change(await shown(), under);
+    console.log(`${kind ?? toy} behind the water: ${seen.toFixed(1)}, the water alone: ${swell.toFixed(1)}`);
+    assert(seen < 2 * swell + 2, `${kind ?? toy} is not drawn over the water (${seen})`);
+    await page.fill(`[data-set=${amount}]`, String(usual));
+    await page.click(`[data-toy="${toy}"]`);
+  }
+  await page.click('[data-toy="water"]'); // still on: this only brings its controls back
+  if (await page.isEnabled("[name=water][value=ground]")) {
+    await page.check("[name=water][value=ground]");
+    await page.mouse.click(...at(0.5, 0.9));
+    await page.waitForTimeout(700);
+    assert((await change(await shown(), lens)) > 1, "water from the ground looks different");
+  } else assert((await page.textContent("#toy-hint")).includes("không thấy rõ mặt đất"));
+  await page.click('[data-toy="water"]');
+  // What has fallen stays where it is level.
+  await page.click('[data-toy="sky"]');
+  for (const kind of ["snow", "rain"]) {
+    await page.check(`[name=sky][value=${kind}]`);
+    await page.fill("[data-set=settled]", "0");
+    await page.waitForTimeout(700);
+    const bare = await shown();
+    await page.fill("[data-set=settled]", "100");
+    await page.waitForTimeout(700);
+    const covered = await change(await shown(), bare);
+    assert(covered > 1.5, `${kind} settles (${covered})`);
+    console.log(`${kind} settled: ${covered.toFixed(1)}`);
+  }
+  await page.click("#toys-off");
   await page.click('[data-toy="sky"]');
   await page.mouse.move(...at(0.5, 0.5));
   await page.mouse.down();
@@ -329,10 +377,18 @@ const [address, photo, folder] = process.argv.slice(2);
   for (const [tab, kind] of [["play", "play-video"], ["solid", "solid-video"]]) {
     await page.click(`#tab-${tab}`);
     await page.waitForSelector(`#${tab}:not([hidden])`);
-    await page.click(`[data-save="${kind}"]`);
-    await page.waitForFunction((kind) => document.querySelector(`[data-save="${kind}"]`).textContent.startsWith("Đang quay"), kind);
-    assert(await page.isDisabled(`[data-save="${tab}"]`), "no picture is saved from a canvas that is being filmed");
-    await page.evaluate(() => document.getElementById("tab-map").click()); // at once: on a slow computer a real click may come after the video
+    // Leave the moment it starts: on a slow computer a click sent from here may come after the end of the video.
+    const locked = await page.evaluate(([tab, kind]) => new Promise((done) => {
+      const button = document.querySelector(`[data-save="${kind}"]`);
+      new MutationObserver((_, watch) => {
+        if (!button.textContent.startsWith("Đang quay")) return;
+        watch.disconnect();
+        done(document.querySelector(`[data-save="${tab}"]`).disabled);
+        document.getElementById("tab-map").click();
+      }).observe(button, { childList: true, characterData: true, subtree: true });
+      button.click();
+    }), [tab, kind]);
+    assert(locked, "no picture is saved from a canvas that is being filmed");
     await page.waitForSelector("#notice:not([hidden])");
     assert((await page.textContent("#notice")).includes("dừng quay"));
     assert(await page.isEnabled(`[data-save="${kind}"]`));

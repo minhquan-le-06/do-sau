@@ -488,7 +488,7 @@ async function showPlay() {
     if (playLoaded !== photo) {
       const [colour, deep] = await Promise.all(["photo", "deep"].map(async (view) => createImageBitmap(await backend.picture(photo, view))));
       if (current() !== photo || state.view !== "play") return;
-      toys.load(colour, unpack(deep), playLoaded?.file === photo.file);
+      toys.load(colour, { ...unpack(deep), beyond: photo.beyond }, playLoaded?.file === photo.file);
       playLoaded = photo;
     }
     reveal("play");

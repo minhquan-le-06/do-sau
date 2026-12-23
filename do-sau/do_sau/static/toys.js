@@ -1,5 +1,6 @@
 // The "Nghịch" tab: what each toy does with the mouse, and its controls. play.js does the drawing.
-import { LAMPS, Play, groundPlane, hidingPlace } from "./play.js";
+import { fogBegins, groundPlane, hidingPlace, upright } from "./places.js";
+import { LAMPS, Play } from "./play.js";
 
 const $ = (id) => document.getElementById(id);
 const all = (selector) => [...document.querySelectorAll(selector)];
@@ -9,6 +10,7 @@ const COLOURS = { vang: [1, 0.55, 0.19], trang: [1, 0.92, 0.8], hong: [1, 0.14, 
 const HINTS = {
   lamp: "Đưa chuột trên ảnh để rọi, bấm để treo thêm đèn. Lăn chuột đẩy đèn ra sau hoặc lên trước vật.",
   water: "Bấm vào chỗ nào, nước dâng tới chỗ đó. Lăn chuột cũng được.",
+  noGround: "Bấm vào chỗ nào, nước dâng tới chỗ đó. Ảnh này không thấy rõ mặt đất nên nước chỉ ngập được ống kính.",
   fog: "Bấm vào chỗ bạn muốn sương bắt đầu. Những gì xa hơn sẽ chìm dần.",
   sky: "Kéo trên ảnh sang trái hoặc phải để đổi gió. Vật gần che hạt rơi phía sau.",
   words: "Kéo chữ trên ảnh. Lăn chuột để giấu chữ sau vật hoặc đưa lên trước.",
@@ -84,21 +86,34 @@ export class Toys {
     this.refresh();
   }
 
-  /** Put a photo on the table: its picture and { width, height, data } of its depth. `same`: only measured again, so everything stays. */
+  /** Put a photo on the table: its picture and { width, height, data, beyond } of its depth. `same`: only measured again, so everything stays. */
   load(photo, depth, same) {
     this.play ??= new Play(this.canvas);
     this.photo = photo;
     this.depth = depth;
     this.ground = groundPlane(depth);
     this.play.load(photo, depth, this.ground);
-    this.changed = true;
+    document.querySelector("[name=water][value=ground]").disabled = !this.ground;
+    // Seen from high above, water on the ground has little to mirror, so then the other kind comes first.
+    const level = this.ground && upright(this.ground, photo.width / photo.height, depth.beyond) > 0.95;
+    if (!same || !this.ground) this.fill(level ? "ground" : "lens");
+    this.refresh();
     if (same) return;
     this.hung = [];
     this.waves = [];
     this.pinged = null;
     this.pace = new Pace();
     this.hideWords();
-    this.set("fogStart", 100 * depth.data.toSorted()[Math.floor(depth.data.length * 0.6)]); // three fifths of the photo in the fog
+    this.set("fogStart", 100 * fogBegins(depth));
+  }
+
+  /** Which water: "ground" rises from the ground of the scene, "lens" stands before the camera. */
+  fill(kind) {
+    document.querySelector(`[name=water][value=${kind}]`).checked = true;
+  }
+
+  get diving() {
+    return document.querySelector("[name=water]:checked").value === "lens";
   }
 
   hideWords() {
@@ -167,11 +182,13 @@ export class Toys {
       lamps,
       waves: on("sonar") ? this.waves : [],
       night: on("lamp") ? this.get("night") / 100 : 0,
-      level: on("water") ? (this.get("level") / 100) * HIGHEST : 0,
+      level: on("water") ? (this.get("level") / 100) * (this.diving ? 1 : HIGHEST) : 0,
+      lens: this.diving ? 1 : 0,
       fog: on("fog") ? this.get("fog") / 100 : 0,
       fogStart: this.get("fogStart") / 100,
       snow: on("sky") && kind === "snow" ? amount : 0,
       rain: on("sky") && kind === "rain" ? amount : 0,
+      settled: on("sky") ? this.get("settled") / 100 : 0,
       drift: this.drift,
       wind: this.get("wind") / 100,
       writingDepth: on("words") && $("words").value.trim() ? this.get("wordsDepth") / 100 : -1,
@@ -321,8 +338,9 @@ export class Toys {
 
   /** Raise or lower the water until it touches the point. */
   flood(at) {
-    const [across, down, start] = this.ground;
-    const level = 1 - (across * at.x + down * at.y + start + 0.05) / (this.depthAt(at) + 0.05);
+    if (this.diving) return this.set("level", clamp(1 - at.y, 0.01, 1) * 100);
+    const [across, down, start] = this.ground, { beyond } = this.depth;
+    const level = 1 - (across * at.x + down * at.y + start + beyond) / (this.depthAt(at) + beyond);
     this.set("level", (clamp(level, 0.01, HIGHEST) / HIGHEST) * 100);
   }
 
@@ -355,9 +373,10 @@ export class Toys {
         const at = { x: between(0.1, 0.9), y: between(0.15, 0.75) };
         this.hung.push({ ...at, depth: clamp(this.depthAt(at) + between(0.05, 0.3), 0, 1.2), colour: COLOURS[colour] });
       }
-    const ranges = { night: [70, 100], level: [20, 70], fog: [25, 75], fogStart: [45, 95], amount: [25, 80], wind: [-70, 70], size: [40, 80] };
+    const ranges = { night: [70, 100], level: [20, 70], fog: [25, 75], fogStart: [45, 95], amount: [25, 80], settled: [20, 90], wind: [-70, 70], size: [40, 80] };
     for (const [name, [low, high]] of Object.entries(ranges)) document.querySelector(`[data-set="${name}"]`).value = Math.round(between(low, high));
     document.querySelector(`[name=sky][value=${any(["snow", "rain"])}]`).checked = true;
+    this.fill(this.ground && Math.random() < 0.7 ? "ground" : "lens");
     if (mix.includes("words")) {
       if (["", "Xin chào", ...SAYINGS].includes($("words").value.trim())) $("words").value = any(SAYINGS);
       this.hideWords();
@@ -372,7 +391,8 @@ export class Toys {
       button.classList.toggle("chosen", button.dataset.toy === this.chosen);
     }
     for (const part of all("[data-options]")) part.hidden = part.dataset.options !== this.chosen || !this.on.has(this.chosen);
-    $("toy-hint").textContent = this.on.has(this.chosen) ? HINTS[this.chosen] : "Bật một hay nhiều trò. Chúng trộn được với nhau, và vật gần luôn che thứ ở phía sau.";
+    const hint = this.chosen === "water" && this.depth && !this.ground ? "noGround" : this.chosen;
+    $("toy-hint").textContent = this.on.has(this.chosen) ? HINTS[hint] : "Bật một hay nhiều trò. Chúng trộn được với nhau, và vật gần luôn che thứ ở phía sau.";
     this.canvas.dataset.playing = this.on.has(this.chosen) ? this.chosen : "";
     $("lamps-off").hidden = !this.hung.length;
     if (!["water", "fog", "sonar"].includes(this.canvas.dataset.playing)) $("toy-aim").hidden = true;

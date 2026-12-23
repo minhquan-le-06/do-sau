@@ -1,5 +1,5 @@
 // The whole app without a server: a background worker that runs the model on this computer's CPU and draws the pictures.
-import { crisp, drawMap, fitToPhoto, greyPng16, modelInput, normalise, refocus, relief, settle, spread } from "./imaging.js";
+import { beyond, cut, drawMap, fitToPhoto, greyPng16, modelInput, normalise, refocus, relief, settle, spread } from "./imaging.js";
 
 // The 27 MB version of the same model. In a browser it is as fast as the 99 MB one the local app uses, and almost as exact.
 const MODEL = {
@@ -106,7 +106,7 @@ async function measure({ photo, preview }, detail) {
   const measured = normalise(depth.data);
   scenes.set(id, { photo, preview, width, height, measured, shown: spread(measured) });
   while (scenes.size > KEEP) scenes.delete(scenes.keys().next().value);
-  return { id, width: photo.width, height: photo.height, detail, seconds };
+  return { id, width: photo.width, height: photo.height, detail, seconds, beyond: beyond(depth.data) };
 }
 
 function sceneOf(id) {
@@ -119,8 +119,8 @@ async function picture({ id, view, full, options }) {
   const scene = sceneOf(id);
   let { data, width, height } = full ? scene.photo : scene.preview;
   if (view === "photo") return pack(data, width, height, "image/jpeg");
-  if (view === "map") {
-    // The map of a small photo is drawn larger than the photo, or its lines would be a few coarse blocks.
+  if (view === "map" || view === "deep") {
+    // For a small photo these get more points than the photo has, or lines and edges would be a few coarse blocks.
     const times = Math.max(1, PREVIEW / Math.max(width, height));
     [width, height] = [width, height].map((side) => Math.max(1, Math.round(side * times)));
   }
@@ -132,7 +132,7 @@ async function picture({ id, view, full, options }) {
   if (view === "depth16") return greyPng16(depth, width, height);
   if (view === "deep") {
     const pixels = new Uint8ClampedArray(width * height * 4);
-    crisp(depth, width, height).forEach((value, i) => {
+    cut(depth, width, height).forEach((value, i) => {
       const steps = Math.round(value * 65535);
       pixels.set([steps >> 8, steps & 255, 0, 255], i * 4);
     });

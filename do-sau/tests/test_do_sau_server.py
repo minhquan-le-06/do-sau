@@ -56,6 +56,7 @@ def test_page_and_status(client):
 def test_from_photo_to_every_picture(client):
     opened = client.post("/api/photos?detail=nhanh", content=jpeg(2000, 1000)).json()
     assert (opened["width"], opened["height"], opened["detail"]) == (2000, 1000, "nhanh")
+    assert opened["beyond"] > 0  # what the toys need for real distances
     base = f"/api/photos/{opened['id']}"
     for view in server.VIEWS:
         assert picture(client.get(f"{base}/{view}")).size == (1280, 640)
