@@ -13,9 +13,10 @@ from do_sau import imaging, model
 
 HERE = pathlib.Path(__file__).parent
 STATIC = HERE.parent / "do_sau" / "static"
+FOCUSES = [0.1, 0.5, 0.9]  # on what is behind, in the middle, on what is in front
 
 
-@pytest.fixture(scope="module", params=[(640, 427), (300, 451)], ids=["landscape", "portrait"])
+@pytest.fixture(scope="module", params=[(640, 427), (300, 451), (18, 600)], ids=["landscape", "portrait", "strip"])
 def both(request, tmp_path_factory):
     """The same photo and depth drawn by Python and by JavaScript."""
     if not shutil.which("node"):
@@ -56,19 +57,22 @@ def both(request, tmp_path_factory):
     backdrop[50:, 60:140] = 0.9
     backdrop.tofile(folder / "backdrop")
     np.asarray(photo.convert("RGBA")).tofile(folder / "photo")
-    sizes = {"small": [90, 70], "photo": [width, height], "focus": 0.5, "strength": 0.6, "short": 252}
+    sizes = {"small": [90, 70], "photo": [width, height], "focuses": FOCUSES, "strength": 0.6, "short": 252}
     (folder / "sizes.json").write_text(json.dumps(sizes))
+    depth = imaging.fit_to_photo(imaging.normalise(raw), photo)
+    share = np.clip(depth * 4 - 1.2, 0, 1)  # soft at the edges, as at hair
+    share.tofile(folder / "share")
     subprocess.run(["node", HERE / "draw_in_node.mjs", folder], check=True, timeout=120)
 
     def javascript(name, kind=np.uint8):
         array = np.fromfile(folder / name, kind)
         return array.reshape(height, width, 4)[..., :3].astype(int) if kind == np.uint8 else array.reshape(height, width)
 
-    return photo, imaging.fit_to_photo(imaging.normalise(raw), photo), javascript, folder
+    return photo, depth, javascript, folder, share
 
 
 def test_model_sees_the_same_numbers(both):
-    photo, _, _, folder = both
+    photo, _, _, folder, _ = both
     size = model.input_size(*photo.size, 252)
     ours = (np.asarray(photo.resize(size, Image.Resampling.BICUBIC), np.float32) / 255 - model.MEAN) / model.STD
     theirs = np.fromfile(folder / "input", np.float32).reshape(3, size[1], size[0]).transpose(1, 2, 0)
@@ -76,7 +80,7 @@ def test_model_sees_the_same_numbers(both):
 
 
 def test_same_depth_and_relief(both):
-    _, depth, javascript, folder = both
+    _, depth, javascript, folder, _ = both
     assert np.abs(javascript("depth", np.float32) - depth).max() < 1e-3
     assert np.abs(javascript("relief", np.float32) - imaging.relief(depth)).max() < 2e-3
     saved = np.asarray(Image.open(folder / "depth16.png"))
@@ -84,7 +88,7 @@ def test_same_depth_and_relief(both):
 
 
 def test_same_cut_at_edges(both):
-    _, depth, javascript, _ = both
+    _, depth, javascript, _, _ = both
     assert np.abs(javascript("cut", np.float32) - imaging.cut(depth)).max() < 2e-3
 
 
@@ -112,19 +116,20 @@ def test_first_guess_is_the_subject_in_the_middle(both):
 
 @pytest.mark.parametrize("palette", imaging.PALETTES)
 def test_same_map(both, palette):
-    _, depth, javascript, _ = both
+    _, depth, javascript, _, _ = both
     assert np.abs(javascript(f"map-{palette}") - imaging.draw_map(depth, palette)).max() <= 2
 
 
 def test_same_contours(both):
-    _, depth, javascript, _ = both
+    _, depth, javascript, _, _ = both
     difference = np.abs(javascript("map-lines") - imaging.draw_map(depth, "haido", 20))
     assert difference.mean() < 0.3 and (difference > 12).mean() < 0.002
 
 
-def test_same_refocus(both):
-    photo, depth, javascript, _ = both
-    difference = np.abs(javascript("focus") - imaging.refocus(photo, depth, 0.5, 0.6))
+@pytest.mark.parametrize("focus", FOCUSES)
+def test_same_refocus(both, focus):
+    photo, depth, javascript, _, share = both
+    difference = np.abs(javascript(f"focus-{focus}") - imaging.refocus(photo, depth, share, focus, 0.6))
     assert difference.mean() < 0.5 and (difference > 12).mean() < 0.002
 
 

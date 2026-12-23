@@ -155,25 +155,39 @@ def relief(depth):
     return cv2.GaussianBlur(cv2.dilate(depth, np.ones((3, 3), np.uint8), iterations=reach), (0, 0), reach * 0.5)
 
 
-def crisp(depth):
-    """Let every point at the edge of a thing belong to the thing or to what is behind it.
+def sides(depth, share):
+    """At the edges of things: the depth of what stands in front and of what lies behind, for every point from around it.
 
-    An enlarged depth map passes through every depth in between there. In a refocused picture those points would be blurred
-    by the wrong amount and leave a smear around hair and shoulders. Slopes, such as the ground, stay as they are."""
-    reach = max(1, round(max(depth.shape) / 100))
+    An enlarged depth map passes through every depth in between there, and no such thing is in the photo. Slopes, such as the
+    ground, and everything away from edges keep their own depth on both sides. `share`: see edges() in model.py."""
+    reach = max(1, round(max(depth.shape) * 0.015))
     square = np.ones((2 * reach + 1, 2 * reach + 1), np.uint8)
-    near, far = cv2.dilate(depth, square), cv2.erode(depth, square)
+    near, far = (cv2.blur(change(depth, square), square.shape) for change in (cv2.dilate, cv2.erode))
     gap = near - far
     edge = np.clip(gap / 0.1 - 1, 0, 1)
-    side = np.clip((depth - far) / np.maximum(gap, 1e-3) * 5 - 2, 0, 1)
-    return depth + (far + gap * side - depth) * edge
+    at = (depth - far) / np.maximum(gap, 1e-3)
+
+    def usual(own, part, other):  # the mean over the points that surely are on this side, without steps, or the blur would show them
+        weight = np.clip(own * 8 - 6, 0, 1) * part**4 * edge
+        size = (4 * reach + 1, 4 * reach + 1)
+        usually = cv2.blur(depth * weight + other * 0.003, size) / cv2.blur(weight + 0.003, size)
+        # How many of the points around that are all on this side have its depth? Few beside an edge between two far things
+        # with something near next to them: that edge has to keep its depth, or it would be sharp in a blurred background.
+        # Where no point is all on this side, as at a hair, nothing speaks against it.
+        beside = (2 * round(reach * 0.7) + 1,) * 2
+        sure = np.clip(part * 20 - 18, 0, 1)
+        here, all_ = cv2.blur(sure * np.clip(own * 4 - 1.5, 0, 1), beside), cv2.blur(sure, beside)
+        return depth + (usually - depth) * (here + 1e-3) / (all_ + 1e-3)
+
+    before, behind = usual(at, share, near), usual(1 - at, 1 - share, far)
+    return depth + (before - depth) * edge, depth + (behind - depth) * edge
 
 
 def cut(depth):
-    """Like crisp(), for the toys: a point at an edge takes the depth that its side has right beside the edge.
+    """For the toys: a point at an edge takes the depth that its side has right beside the edge.
 
-    crisp() gives both sides their nearest and farthest value from some way around. Blur doesn't show that, but fog, snow
-    and lamps draw it as an outline around every person."""
+    sides() gives the nearest and farthest value from some way around. Blur doesn't show that, but fog, snow and lamps
+    draw it as an outline around every person."""
     reach = max(1, round(max(depth.shape) / 100))
     square = np.ones((2 * reach + 1, 2 * reach + 1), np.uint8)
     near, far = cv2.dilate(depth, square), cv2.erode(depth, square)
@@ -190,44 +204,66 @@ def cut(depth):
     return (depth + (side - depth) * np.clip((np.minimum(at, 1 - at) - 0.05) / 0.1, 0, 1) * edge).astype(np.float32)
 
 
-def refocus(photo, depth, focus, strength):
+def refocus(photo, depth, share, focus, strength):
     """Blur each part of the photo by how far it is from the plane in focus.
 
     For a real lens the blur disc grows with |1/z - 1/z_focus|. The model's output is inverse depth up to a scale,
     so the disc here is simply proportional to |depth - focus|. The photo is cut into layers by blur size, and the
     layers are blurred separately and stacked from far to near, so a sharp subject doesn't smear into the background.
+    A point at an edge, such as a hair before a wall, is in two layers: `share` of it in front, the rest behind.
+    What is nearer than the plane in focus is added up first and laid over the rest as one, because its blurred edge lets
+    through what lies behind it, but its inside, which is spread over several layers, must not.
     """
     source = np.asarray(photo)
     largest = 0.035 * strength * max(photo.size)
     if largest < 0.5:
         return source.copy()
-    depth = crisp(depth)
-    # The rim of a near, blurred object is a mix of near and far depth and would stay sharp. Count it as near.
-    rim = cv2.dilate(depth, np.ones((3, 3), np.uint8), iterations=max(1, round(max(photo.size) / 500)))
-    offset = np.where(rim > focus + 0.1, rim, depth) - focus
-    offset = np.sign(offset) * np.maximum(np.abs(offset) - 0.03, 0)  # the subject itself has some thickness
-    blur = offset * largest
+    light = np.dstack([_to_linear(source), np.ones(depth.shape, np.float32)])  # colour and cover
 
     sizes = [0.0, 1.0]
     while sizes[-1] < largest:
         sizes.append(sizes[-1] * 1.4 + 0.3)
     levels = np.array([-s for s in reversed(sizes[1:])] + sizes, np.float32)
-    position = np.interp(blur, levels, np.arange(len(levels))).astype(np.float32)
+    parts = []
+    for side, part in zip(sides(depth, share), (share, 1 - share)):
+        offset = side - focus
+        offset = np.copysign(np.maximum(np.abs(offset) - 0.03, 0), offset)  # the subject itself has some thickness
+        parts.append((np.interp(offset * largest, levels, np.arange(len(levels))).astype(np.float32), part))
 
-    light = _to_linear(source)
-    out = np.zeros_like(light)
-    cover = np.zeros(depth.shape, np.float32)
+    in_focus = len(sizes) - 1
+    out, nearer, widest = np.zeros_like(light), np.zeros_like(light), 0
     for index, radius in enumerate(np.abs(levels)):
-        weight = np.clip(1 - np.abs(position - index), 0, 1)
+        weight = np.zeros(depth.shape, np.float32)
+        for at, part in parts:
+            if index > in_focus:
+                weight += np.clip(1 - np.abs(at - index), 0, 1) * part
+            else:  # a point between two levels is all there at the lower one, and the higher one covers it as far as it is near to that
+                weight += np.clip(at - (index - 1), 0, 1) * (at < index + 1) * part
         if not weight.any():
             continue
-        layer = np.dstack([light * weight[..., None], weight])
+        layer = light * weight[..., None]
         if radius:
             layer = _disc_blur(layer, float(radius))
-        keep = 1 - layer[..., 3]
-        out = layer[..., :3] + out * keep[..., None]
-        cover = layer[..., 3] + cover * keep
-    result = _to_srgb(out / np.maximum(cover, 1e-4)[..., None])
+        if index > in_focus:
+            nearer += layer
+            widest = radius
+            continue
+        # What is behind goes on behind the edge of what is in front, so where some of it shows it counts as all there.
+        cover = out[..., 3]
+        out *= (np.minimum(20, 1 / np.maximum(cover, 1e-4)) * (1 - layer[..., 3]))[..., None]
+        out += layer
+    del light, weight  # a large photo takes hundreds of megabytes here
+    if widest:
+        # Behind the blurred edge the photo shows nothing of what is there: take the mean of what can be seen of it around.
+        around, cover = _disc_blur(out, float(widest)), nearer[..., 3].copy()
+        # No more shows through than can be seen around: the layers of a near thing don't add up to exactly 1 inside it.
+        through = np.minimum(np.maximum(1 - cover, 0), np.maximum(out[..., 3], around[..., 3]))
+        around *= (np.maximum(1 - out[..., 3], 0) / np.maximum(around[..., 3], 1e-4))[..., None]
+        out += around
+        out *= through[..., None]
+        nearer /= np.maximum(cover, 1)[..., None]
+        out += nearer
+    result = _to_srgb(out[..., :3] / np.maximum(out[..., 3:], 1e-4))
     return np.clip(result * 255 + 0.5, 0, 255).astype(np.uint8)
 
 
@@ -261,10 +297,11 @@ def _to_srgb(light):
     return np.where(light <= 0.0031308, light * 12.92, 1.055 * np.power(light, 1 / 2.4) - 0.055)
 
 
-def in_two_bytes(depth):
-    """Depth in 65,536 steps as a colour picture, high byte in red and low byte in green: a browser reads only 8 bits per colour."""
+def for_toys(depth, share):
+    """Depth in 65,536 steps as a colour picture, high byte in red and low byte in green: a browser reads only 8 bits per colour.
+    Blue is the share that the nearer side has in each point, see edges() in model.py."""
     steps = np.round(depth * 65535).astype(np.uint16)
-    return np.dstack([steps >> 8, steps & 255, np.zeros_like(steps)]).astype(np.uint8)
+    return np.dstack([steps >> 8, steps & 255, np.round(share * 255).astype(np.uint16)]).astype(np.uint8)
 
 
 def encode(pixels, kind, profile=None):

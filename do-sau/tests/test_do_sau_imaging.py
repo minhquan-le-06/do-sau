@@ -176,7 +176,7 @@ def test_an_edge_for_the_toys_is_one_step_without_an_outline():
     depth = behind + (before - behind) * share
     after = imaging.cut(depth)
     assert np.abs(after - np.where(share > 0.5, before, behind))[:, np.abs(x[0] - 200) > 1].max() < 0.02
-    assert np.array_equal(after[:, :180], depth[:, :180])  # crisp() changes a strip on both sides
+    assert np.array_equal(after[:, :180], depth[:, :180])  # the strip on both sides stays as it is
 
 
 def test_relief_grows_near_things_only():
@@ -198,48 +198,84 @@ def two_planes(near_colour=None, far_colour=None):
         pixels[:, 200:] = far_colour
     depth = np.zeros((200, 400), np.float32)
     depth[:, :200] = 1
-    return Image.fromarray(pixels), depth
+    return Image.fromarray(pixels), depth, depth  # the third: how much of each point is in front
 
 
 @pytest.mark.parametrize("focus, sharp, soft", [(1.0, slice(0, 180), slice(230, 400)), (0.0, slice(230, 400), slice(0, 170))])
 def test_only_what_is_off_the_focus_plane_is_blurred(focus, sharp, soft):
     # The blur disc is 14 pixels here and a blurred near half spreads over its neighbour, so the seam is left out.
-    photo, depth = two_planes()
-    before, after = np.asarray(photo).astype(int), imaging.refocus(photo, depth, focus, 1).astype(int)
+    photo, depth, share = two_planes()
+    before, after = np.asarray(photo).astype(int), imaging.refocus(photo, depth, share, focus, 1).astype(int)
     assert np.abs(after[:, sharp] - before[:, sharp]).max() <= 1
     assert after[:, soft].std() < before[:, soft].std() / 4
 
 
 def test_sharp_subject_does_not_smear_into_the_background():
-    photo, depth = two_planes((255, 0, 0), (0, 0, 255))
-    after = imaging.refocus(photo, depth, 1.0, 1)
+    photo, depth, share = two_planes((255, 0, 0), (0, 0, 255))
+    after = imaging.refocus(photo, depth, share, 1.0, 1)
     assert after[:, 202:, 0].max() <= 2
 
 
 def test_soft_depth_edges_leave_no_smear_around_the_subject():
     """An enlarged depth map passes slowly from near to far. The background must still keep the subject's colour out."""
-    photo, _ = two_planes((255, 0, 0), (0, 0, 255))
+    photo, _, share = two_planes((255, 0, 0), (0, 0, 255))
     ramp = np.clip((203 - np.arange(400)) / 6, 0, 1).astype(np.float32)
-    after = imaging.refocus(photo, np.tile(ramp, (200, 1)), 1.0, 1)
+    after = imaging.refocus(photo, np.tile(ramp, (200, 1)), share, 1.0, 1)
     assert after[:, 203:, 0].max() <= 2 and after[:, :198, 0].min() >= 250
 
 
 def test_blurred_foreground_spreads_over_the_subject_behind_it():
-    photo, depth = two_planes((255, 0, 0), (0, 0, 255))
-    after = imaging.refocus(photo, depth, 0.0, 1)
+    photo, depth, share = two_planes((255, 0, 0), (0, 0, 255))
+    after = imaging.refocus(photo, depth, share, 0.0, 1)
     assert after[100, 206, 0] > 40
 
 
 def test_even_colour_stays_even():
     photo = Image.new("RGB", (300, 200), (120, 90, 60))
     depth = np.random.default_rng(1).random((200, 300)).astype(np.float32)
-    after = imaging.refocus(photo, depth, 0.5, 1).astype(int)
+    after = imaging.refocus(photo, depth, depth[::-1], 0.5, 1).astype(int)
     assert np.abs(after - [120, 90, 60]).max() <= 1
 
 
+def test_a_hair_before_the_wall_stays_sharp():
+    """The depth map misses it, the share doesn't. It is as wide as one point and covers it by four fifths."""
+    photo, depth, share = two_planes((0, 0, 0), (200, 200, 200))
+    pixels, share = np.asarray(photo).copy(), share.copy()
+    pixels[:, 206], share[:, 206] = 40, 0.8
+    after = imaging.refocus(Image.fromarray(pixels), depth, share, 1.0, 1).astype(int)
+    assert after[100, 206, 0] < 110 and after[100, 209, 0] > 170
+
+
+def test_a_near_thing_out_of_focus_dissolves_at_its_edge():
+    """With the lens on the wall behind, the wall shows through the blurred edge of a person, who has no hard outline then."""
+    photo, depth, share = two_planes((0, 0, 0), (200, 200, 200))
+    row = imaging.refocus(photo, depth, share, 0.0, 1).astype(int)[100, :, 0]
+    assert np.abs(np.diff(row)).max() < 40  # of 200 from the person to the wall
+    assert row[:180].max() < 10 and row[220:].min() > 190  # and only the edge does
+    assert (np.diff(row) >= -1).all()
+
+
+def test_nothing_shows_through_the_inside_of_a_near_thing():
+    """Its points at different distances are blurred by different amounts, which don't add up to exactly 1 in between."""
+    photo, depth, share = two_planes((0, 0, 0), (200, 200, 200))
+    depth = depth.copy()
+    depth[:, :200] = np.where(np.arange(200)[:, None] // 20 % 2, 1, 0.4)
+    after = imaging.refocus(photo, depth, share, 0.0, 1)
+    assert after[:, :180].max() < 25  # the wall begins at 200 and the blur disc is 14 wide
+
+
+def test_an_edge_far_behind_the_subject_is_blurred_too():
+    """At the edge between two far things the share is 1 on one side as well, and that must not give it the depth of the subject."""
+    photo, depth, share = two_planes((0, 0, 0), (200, 200, 200))
+    pixels, share = np.asarray(photo).copy(), share.copy()
+    pixels[:, 206:216:2], share[:, 206:216] = 40, 1
+    after = imaging.refocus(Image.fromarray(pixels), depth, share, 1.0, 1).astype(int)
+    assert np.ptp(after[100, 208:214, 0]) < 25
+
+
 def test_no_strength_changes_nothing():
-    photo, depth = two_planes()
-    assert np.array_equal(imaging.refocus(photo, depth, 0.5, 0), np.asarray(photo))
+    photo, depth, share = two_planes()
+    assert np.array_equal(imaging.refocus(photo, depth, share, 0.5, 0), np.asarray(photo))
 
 
 def test_sixteen_bit_depth_survives_saving():

@@ -1,5 +1,6 @@
 """The local web server. It listens on this computer only and keeps photos in memory, never on disk."""
 import collections
+import functools
 import hashlib
 import pathlib
 import secrets
@@ -80,6 +81,11 @@ class Scene:
         self.shown = imaging.spread(self.measured)
         self.beyond = imaging.beyond(raw)
         self.preview = imaging.shrink(photo, PREVIEW)
+
+    @functools.cached_property
+    def share(self):
+        """See edges() in model.py. Only the toys and the refocused picture need it."""
+        return model.edges(self.preview, imaging.fit_to_photo(self.shown, self.preview, PREVIEW))
 
 
 def create_app(loader=None, hosts=("127.0.0.1", "localhost")):
@@ -206,10 +212,10 @@ def render(scene, view, full, options):
 VIEWS = {
     "photo": ("jpg", lambda s, photo, depth, o: (np.asarray(photo), s.profile)),
     "map": ("png", lambda s, photo, depth, o: (imaging.draw_map(depth, o["palette"], o["contours"]), None)),
-    "focus": ("jpg", lambda s, photo, depth, o: (imaging.refocus(photo, depth, o["focus"], o["strength"]), s.profile)),
+    "focus": ("jpg", lambda s, photo, depth, o: (imaging.refocus(photo, depth, imaging.fit_to_photo(s.share, photo), o["focus"], o["strength"]), s.profile)),
     "depth": ("png", lambda s, photo, depth, o: (np.round(depth * 255).astype(np.uint8), None)),
     "relief": ("png", lambda s, photo, depth, o: (np.round(imaging.relief(depth) * 255).astype(np.uint8), None)),
-    "deep": ("png", lambda s, photo, depth, o: (imaging.in_two_bytes(imaging.cut(depth)), None)),
+    "deep": ("png", lambda s, photo, depth, o: (imaging.for_toys(imaging.cut(depth), imaging.fit_to_photo(s.share, photo, PREVIEW)), None)),
     "depth16": ("png", lambda s, photo, depth, o: (np.round(depth * 65535).astype(np.uint16), None)),
 }
 

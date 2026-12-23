@@ -132,3 +132,25 @@ def test_real_model_agrees_with_measured_depth(network, detail, enough):
     ranks = [np.argsort(np.argsort(values[known])) for values in (depth, truth)]
     assert np.corrcoef(*ranks)[0, 1] > enough
     assert seconds > 0
+
+
+# The network for edges comes with the app
+
+
+def test_edges_follow_the_photo_where_the_depth_map_is_off():
+    """A dark thing before a light wall. The depth map ends six points beside it and soft, as an enlarged one does."""
+    x = np.arange(403)
+    pixels = np.full((201, 403, 3), 215, np.uint8)
+    pixels[:, x < 200] = 45
+    photo = Image.fromarray(np.clip(pixels + np.random.default_rng(0).normal(0, 4, pixels.shape), 0, 255).astype(np.uint8))
+    depth = np.tile(0.1 + 0.7 * np.clip((210 - x) / 8, 0, 1), (201, 1)).astype(np.float32)
+    share = model.edges(photo, depth)
+    assert share.shape == depth.shape and 0 <= share.min() and share.max() <= 1
+    near_edge = slice(192, 212)
+    wrong = np.abs(share - (x < 200))[40:-40, near_edge].mean()
+    assert wrong < 0.5 * np.abs((depth - 0.1) / 0.7 - (x < 200))[40:-40, near_edge].mean()
+
+
+def test_edges_work_when_the_depth_map_is_larger_than_the_photo():
+    small = Image.new("RGB", (50, 33), (90, 120, 60))
+    assert model.edges(small, np.zeros((66, 100), np.float32)).shape == (66, 100)

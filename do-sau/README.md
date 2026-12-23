@@ -71,6 +71,9 @@ Thời gian mô hình chạy cho một ảnh, đo trên máy cloud 4 nhân (Xeon
 | Vừa | 0,6 giây | 2,1 giây |
 | Kỹ | 2,5 giây | 9,3 giây |
 
+Xóa phông và Nghịch cần thêm một mạng nhỏ để tìm mép vật, khoảng 0,2 giây cho mỗi ảnh trên máy đó và chỉ chạy một lần.
+Trên bản web, nếu mạng nhỏ này chưa tải được thì hai phần đó báo lỗi sau tối đa 20 giây, còn bản đồ vẫn dùng bình thường.
+
 Trên máy, app giữ khoảng 1,4 GB RAM khi dùng Nhanh và Vừa, 2,6 GB khi dùng Kỹ (lúc cao nhất 3,2 GB).
 
 Kỹ chạy mô hình hai lần: cỡ lớn để lấy nét mảnh như dây, cành cây; cỡ thường để giữ
@@ -90,6 +93,16 @@ Kỹ chạy mô hình hai lần: cỡ lớn để lấy nét mảnh như dây, c
 - Sai số ở dòng hai là sau khi quy độ sâu tương đối của app ra mét bằng số đo thật.
 - Chạy lại bài đo đầu: `python tests/score_da2k.py`, cách lấy ảnh ghi ở đầu tệp.
 
+Mép vật, đo trên 125 ảnh chân dung có đường viền tách bằng tay, trong dải 10 pixel quanh viền (ảnh dài 960):
+
+| Bài đo | Trước khi có mạng tìm mép | Bây giờ |
+| --- | --- | --- |
+| Nghịch: phần người bị nền lẫn vào hoặc bị mất | 5,8% | 5,1% |
+| Xóa phông, lấy nét vào người: lệch so với ảnh ghép từ người và nền tách riêng (thang 0 đến 255) | 4,0 | 2,8 |
+| Xóa phông, lấy nét vào nền sau lưng người: lệch như trên | 6,2 | 4,0 |
+
+Chạy lại: `python tests/score_edges.py`.
+
 ## Giới hạn
 
 - Độ sâu là tương đối trong từng ảnh (0 là xa nhất, 100 là gần nhất), không phải mét.
@@ -98,7 +111,8 @@ Kỹ chạy mô hình hai lần: cỡ lớn để lấy nét mảnh như dây, c
 - Ảnh 3D và Nghịch vẽ bằng WebGL 2, trình duyệt nào mới cũng có. Máy không có card đồ họa vẫn chạy nhưng giật, app tự giảm nét cho đỡ.
 - Nước dâng từ mặt đất cần thấy nền đất, sàn hoặc mặt bàn. Ảnh chân dung hay cận cảnh không có nền thì chỉ dùng được kiểu ngập ống kính. Thỉnh thoảng app nhận nhầm nền phía sau là mặt đất.
 - Tuyết đọng theo độ nghiêng mà mô hình đoán, nên đôi khi bám cả lên ngực áo trong ảnh chân dung.
-- Tóc, lông và cành cây mảnh có thể nhòe ở mép khi xóa phông.
+- Mạng tìm mép học từ ảnh người và thú. Tóc và lông nay rõ hơn hẳn, nhưng sợi rất mảnh mà bản đồ độ sâu không thấy thì vẫn nhòe hoặc mất.
+- Chỗ ba vật ở ba khoảng cách chạm nhau, trong tab Nghịch có thể còn vài đốm hoặc vệt mảnh.
 - Chưa chạy trên máy Windows thật. `run.bat` mới chạy qua Wine, là phần mềm giả lập Windows, với numpy bản cũ hơn vì Wine thiếu một hàm.
 - Chưa chạy trên Vercel thật. Trang mới được dựng bằng công cụ của Vercel và mở thử trong Chromium.
 
@@ -106,10 +120,11 @@ Kỹ chạy mô hình hai lần: cỡ lớn để lấy nét mảnh như dây, c
 
 | Tệp | Việc |
 | --- | --- |
-| `do_sau/model.py` | tải và chạy mô hình |
+| `do_sau/model.py` | tải và chạy mô hình, chạy mạng tìm mép |
 | `do_sau/imaging.py` | đọc ảnh, vẽ bản đồ, xóa phông |
 | `do_sau/server.py` | máy chủ chỉ nghe trên máy này, giữ ảnh trong bộ nhớ |
 | `do_sau/static/` | giao diện; `engine.js` và `imaging.js` thay cho Python khi chạy trên Vercel |
+| `do_sau/static/mep.onnx` | mạng nhỏ tìm mép vật (1,2 MB); `tests/train_edges.py` là cách dạy ra nó |
 | `do_sau/static/solid.js`, `behind.js` | ảnh 3D và phần nền vẽ thêm sau vật gần |
 | `do_sau/static/toys.js`, `play.js` | tab Nghịch: `toys.js` lo thao tác, `play.js` vẽ |
 | `do_sau/static/layers.js`, `places.js` | tab Nghịch: tách mép vật thành hai lớp; tìm mặt đất, khoảng cách và màu không khí |
@@ -125,4 +140,8 @@ python -m pytest -q
 
 - Mô hình: [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small), Apache 2.0, bản ONNX của
   [onnx-community](https://huggingface.co/onnx-community/depth-anything-v2-small).
+- Mạng tìm mép do dự án này tự dạy, từ ảnh và đường viền tách tay của hai bộ phát hành theo giấy phép MIT:
+  [P3M-10k](https://github.com/JizhiziLi/P3M) (Li, Ma, Zhang, Tao, "Privacy-Preserving Portrait Matting", ACM MM 2021) và
+  [AM-2k](https://github.com/JizhiziLi/GFM) (Li, Zhang, Maybank, Tao, "Bridging Composite and Real", IJCV 2022). Bản quyền từng ảnh vẫn
+  thuộc người chụp; repo này không chứa ảnh nào trong đó.
 - Ảnh mẫu: Rachel Michetti, CC0, lấy từ scikit-image. Phông chữ Barlow: SIL Open Font License.

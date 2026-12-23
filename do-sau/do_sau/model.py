@@ -1,4 +1,5 @@
-"""Depth Anything V2 Small on the CPU: get the file, load it, run it."""
+"""Depth Anything V2 Small on the CPU: get the file, load it, run it. And the small network for the edges of things."""
+import functools
 import hashlib
 import os
 import pathlib
@@ -153,6 +154,34 @@ def settle(fine, broad):
     cells = [max(1, round(side * 20 / min(width, height))) for side in (width, height)]
     bend = cv2.resize(broad - fine, cells, interpolation=cv2.INTER_AREA)
     return (fine + cv2.resize(bend, (width, height), interpolation=cv2.INTER_CUBIC)).astype(np.float32)
+
+
+# Trained for this app, see its own notes in tests/train_edges.py. The browser loads the same file.
+EDGES = pathlib.Path(__file__).with_name("static") / "mep.onnx"
+
+
+@functools.cache
+def _edge_session():
+    import onnxruntime
+
+    options = onnxruntime.SessionOptions()
+    options.log_severity_level = 3
+    return onnxruntime.InferenceSession(str(EDGES), options, providers=["CPUExecutionProvider"])
+
+
+def edges(photo, depth):
+    """How much of every point belongs to the nearer side of the edge it lies at, 0..1. `depth` is 0..1 and may be larger than the photo.
+
+    The depth map doesn't follow hair and leaves, and its edges can be some points off. This network looks at the photo's
+    colours and the depth together. Away from edges its answer means nothing."""
+    height, width = depth.shape
+    colours = np.asarray(photo.resize((width, height), Image.Resampling.BILINEAR), np.float32) / 255
+    room = ((0, -height % 8), (0, -width % 8))  # it works on squares of 8 points
+    feed = {
+        "photo": np.pad(colours, (*room, (0, 0)), "edge").transpose(2, 0, 1)[None],
+        "depth": np.pad(depth, room, "edge")[None, None],
+    }
+    return _edge_session().run(None, feed)[0][0, 0, :height, :width]
 
 
 def cpu_name():

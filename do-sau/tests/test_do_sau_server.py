@@ -9,7 +9,7 @@ import uvicorn
 from PIL import Image
 from starlette.testclient import TestClient
 
-from do_sau import model, server
+from do_sau import imaging, model, server
 
 
 class RampModel:
@@ -69,6 +69,16 @@ def test_from_photo_to_every_picture(client):
     steps, coarse = deep[..., 0] * 256 + deep[..., 1], np.asarray(picture(client.get(f"{base}/depth"))).astype(int)
     assert deep.shape[:2] == coarse.shape and np.median(np.abs(steps / 257 - coarse)) < 1
     assert len(np.unique(steps)) > 256
+
+
+def test_the_toys_get_the_edges_with_the_depth(client):
+    file = jpeg(1280, 640)
+    opened = client.post("/api/photos", content=file).json()
+    blue = np.asarray(picture(client.get(f"/api/photos/{opened['id']}/deep"))).astype(int)[..., 2]
+    photo, _ = imaging.open_photo(file)
+    raw, _ = RampModel().predict(photo)
+    share = model.edges(photo, imaging.fit_to_photo(imaging.spread(imaging.normalise(raw)), photo, 1280))
+    assert np.ptp(blue) > 100 and np.abs(blue - share * 255).max() <= 1
 
 
 def test_16_bit_file_keeps_the_spacing_of_the_model():

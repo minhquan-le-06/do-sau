@@ -28,6 +28,7 @@ uniform vec4 lamps[${LAMPS}];    // where, and how bright (0: off)
 uniform vec3 lampColours[${LAMPS}];
 uniform float writingDepth;      // -1: nothing written
 uniform vec3 writingColour;
+const float SWELL = 0.021;       // the edge of the water before the lens is never farther than this from its level
 const float RELIEF = 0.6;        // for the lamps: how far the nearest thing stands out, when the photo is 1 tall
 
 float depthAt(vec2 p) { return textureLod(depthMap, p, 0.0).r; }
@@ -133,7 +134,8 @@ vec3 shown(vec3 colour, inout float depth, vec3 front, float start) {
     onWriting += lampColours[i] * lamps[i].w / (0.06 + dot(flat_, flat_) * 5.5) * 0.4;
   }
   colour = pow(colour, vec3(2.2));
-  if (settled * (snow + rain) > 0.0 && (lens == 0.0 || uv.y < 1.0 - level)) colour = weathered(colour, depth); // none under water
+  // None under water, but down to where the waves can fall: dive() passes over the part of this that is under water.
+  if (settled * (snow + rain) > 0.0 && (lens == 0.0 || uv.y < 1.0 - level + SWELL)) colour = weathered(colour, depth);
   if (rain > 0.0) colour = mix(colour, vec3(dot(colour, vec3(0.21, 0.72, 0.07))), 0.3 * rain) * (1.0 - 0.3 * rain); // a grey day
   colour *= light;
   if (writingDepth >= 0.0) { // a soft shadow around the writing, so that white words show on a white sky
@@ -241,7 +243,8 @@ float dive(inout vec3 colour, inout float depth) {
   vec3 dry = colour;
   vec2 bend = vec2(noise(vec3(uv.x * 9.0, uv.y * 9.0 - time * 0.4, time * 0.5)), noise(vec3(uv.x * 9.0 + 20.0, uv.y * 9.0, time * 0.5))) - 0.5;
   vec2 p = vec2(0.5 + (uv.x - 0.5) * 0.95, line + below * 0.95) + bend * 0.016 * min(below * 12.0, 1.0); // water makes things look larger
-  p.y = max(p.y, line);
+  float bare = settled * (snow + rain) > 0.0 ? 1.0 - level + SWELL : line; // from here on nothing has settled
+  p.y = max(p.y + (bare - line) * exp(-below * 7.0), bare);
   depth = depthAt(p);
   float away = 1.0 / (depth + beyond), far = away / extent;
   vec3 at = ray(p) * away / extent;
@@ -383,7 +386,7 @@ export class Play {
     this.splitter = new Splitter(gl);
     this.scene = new Pass(gl, SCENE);
     this.front = new Pass(gl, FRONT);
-    this.textures = Object.fromEntries(["photo", "depthMap", "writing"].map((name) => [name, gl.createTexture()]));
+    this.textures = Object.fromEntries(["photo", "depthMap", "shares", "writing"].map((name) => [name, gl.createTexture()]));
     this.sheets = new Sheets(gl, ["nearer", "farther", "places"], ["places"]);
     this.none = gl.createVertexArray();
     this.grains = gl.createTexture();
@@ -406,7 +409,7 @@ export class Play {
     if (small) gl.generateMipmap(gl.TEXTURE_2D);
   }
 
-  /** `photo` is a picture, `depth` is { width, height, data, beyond }, `ground` a slope or null; see places.js. */
+  /** `photo` is a picture, `depth` is { width, height, data, shares, beyond }, `ground` a slope or null; see places.js. */
   load(photo, depth, ground) {
     this.aspect = photo.width / photo.height;
     this.depth = depth;
@@ -421,6 +424,11 @@ export class Play {
     this.air = airOf(pen.getImageData(0, 0, 64, 48).data, 64, 48, depth);
     const kind = this.smoothFloats ? "R32F" : "R16F"; // fine steps, or smooth surfaces would look like stairs under a lamp
     this.texture("depthMap", false, (gl) => gl.texImage2D(gl.TEXTURE_2D, 0, gl[kind], depth.width, depth.height, 0, gl.RED, gl.FLOAT, depth.data));
+    this.texture("shares", false, (gl) => {
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, depth.width, depth.height, 0, gl.RED, gl.UNSIGNED_BYTE, depth.shares);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    });
     this.show(photo);
   }
 
@@ -430,7 +438,7 @@ export class Play {
     const long = Math.min(FINEST, Math.max(photo.width, photo.height, this.depth.width, this.depth.height)), scale = long / Math.max(photo.width, photo.height);
     const size = [photo.width, photo.height].map((side) => Math.max(1, Math.round(side * scale)));
     this.gl.bindVertexArray(this.none);
-    this.layers = this.splitter.split(this.textures.photo, this.textures.depthMap, ...size);
+    this.layers = this.splitter.split(this.textures.photo, this.textures.depthMap, this.textures.shares, ...size);
   }
 
   /** `picture` is a canvas in the shape of the photo with the letters on it, or null. */

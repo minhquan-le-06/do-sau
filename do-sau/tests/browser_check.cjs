@@ -10,14 +10,15 @@ const [address, photo, folder] = process.argv.slice(2);
 (async () => {
   fs.mkdirSync(folder, { recursive: true });
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1366, height: 700 }, deviceScaleFactor: 2, acceptDownloads: true });
+  const context = await browser.newContext({ viewport: { width: 1366, height: 700 }, deviceScaleFactor: 2, acceptDownloads: true });
+  context.setDefaultTimeout(90000);
+  const page = await context.newPage();
   const complaints = [];
   page.on("pageerror", (error) => complaints.push(String(error)));
   // Refused files answer 400 in the local app, and the site without a server answers 404 to the page's question whether there is one.
   let forgotten = false; // while true, the app may answer 404 for a photo it no longer holds
   const expected = (message) => /status of (400|404)/.test(message.text()) && (forgotten || /\/api\/(photos\?|status$)/.test(message.location().url));
   page.on("console", (message) => message.type() === "error" && !expected(message) && complaints.push(message.text()));
-  page.setDefaultTimeout(90000);
   const shot = (name) => page.screenshot({ path: path.join(folder, `${name}.png`) });
   const underway = new Set(); // requests the page still waits for; its own blob: pictures don't always report their end
   page.on("request", (request) => request.url().startsWith("http") && underway.add(request));
@@ -235,6 +236,35 @@ const [address, photo, folder] = process.argv.slice(2);
     await page.fill(`[data-set=${amount}]`, String(usual));
     await page.click(`[data-toy="${toy}"]`);
   }
+  // Snow lies right down to the wavy edge of that water and not under it. Drawn here on a bare field, where it lies everywhere.
+  const [bare, sunk] = await page.evaluate(async () => {
+    const { Play } = await import(new URL("play.js", document.baseURI));
+    const width = 320, height = 240, field = new OffscreenCanvas(width, height), pen = field.getContext("2d", { willReadFrequently: true });
+    pen.fillStyle = "#555";
+    pen.fillRect(0, 0, width, height);
+    const canvas = Object.assign(document.createElement("canvas"), { width, height }), play = new Play(canvas);
+    const data = Float32Array.from({ length: width * height }, (_, i) => (0.9 * (Math.floor(i / width) + 0.5)) / height);
+    play.load(field, { width, height, data, beyond: 0.05 }, [0, 0.9, 0]);
+    const draw = (time, things) => {
+      play.draw(time, { snow: 1e-4, ...things });
+      pen.drawImage(canvas, 0, 0);
+      return pen.getImageData(0, 0, width, height).data;
+    };
+    const water = { lens: 1, level: 0.5 }, off = (a, b, i) => Math.abs(a[i * 4] - b[i * 4]);
+    let bare = 0, sunk = 0;
+    for (const time of [0, 1.1, 2.3, 3.7, 5.2, 6.4, 8.1, 9.5]) {
+      const dry = draw(time, {}), wet = draw(time, water), snowy = draw(time, { settled: 1 }), both = draw(time, { ...water, settled: 1 });
+      for (let x = 0; x < width; x++) {
+        let edge = 0; // the first row with water in it
+        while (off(dry, wet, edge * width + x) < 3) edge++;
+        for (let y = 0; y < edge - 2; y++) bare += off(snowy, both, y * width + x) > 10;
+        for (let y = edge + 6; y < height; y++) sunk += both[(y * width + x) * 4] > 120; // no water is that light
+      }
+    }
+    return [bare, sunk];
+  });
+  assert.equal(bare, 0, "snow reaches the edge of the water before the lens");
+  assert.equal(sunk, 0, "no snow lies under that water");
   await page.click('[data-toy="water"]'); // still on: this only brings its controls back
   if (await page.isEnabled("[name=water][value=ground]")) {
     await page.check("[name=water][value=ground]");
@@ -515,6 +545,33 @@ const [address, photo, folder] = process.argv.slice(2);
   await page.setInputFiles("#file", photo);
   await settled();
   assert(await page.isVisible("#picture"), "a good photo still opens after bad ones");
+
+  if (!local) {
+    // The site fetches the edge network by itself. When the answer never comes, that has to be said, and the rest must go on.
+    const other = await context.newPage();
+    let answer = false;
+    await other.route("**/mep.onnx", (route) => answer && route.continue());
+    await other.goto(address);
+    await other.waitForSelector("#choose:not([disabled])", { timeout: 300000 });
+    const shown = (view) => other.waitForFunction((name) => document.body.dataset.view === name && document.getElementById("busy").hidden && !document.getElementById("figure").hidden, view);
+    await other.click("#sample");
+    await shown("map");
+    await other.click("#tab-focus");
+    await other.waitForSelector("#notice:not([hidden])");
+    const said = await other.textContent("#notice");
+    assert(said.includes("phần tìm mép"), said);
+    await other.click("#tab-map");
+    await shown("map");
+    const before = await other.getAttribute("#picture", "src");
+    await other.click('label:has([name="palette"][value="xam"])');
+    await other.waitForFunction((src) => document.getElementById("picture").src !== src, before);
+    answer = true;
+    await other.click("#tab-focus");
+    await shown("focus");
+    await other.waitForFunction(() => document.getElementById("notice").hidden);
+    await other.close();
+    console.log("the edge network doesn't answer: OK");
+  }
 
   await page.setViewportSize({ width: 420, height: 900 });
   await page.waitForTimeout(500);

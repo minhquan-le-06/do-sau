@@ -499,13 +499,14 @@ async function showPlay() {
   }
 }
 
-/** Depth in two bytes per point, as in_two_bytes() in imaging.py packs it, back to numbers from 0 to 1. */
+/** What for_toys() in imaging.py packs into one picture: depth, back to numbers from 0 to 1, and the share of the nearer side. */
 function unpack(bitmap) {
   const { width, height } = bitmap;
   const pen = new OffscreenCanvas(width, height).getContext("2d", { willReadFrequently: true });
   pen.drawImage(bitmap, 0, 0);
   const rgba = pen.getImageData(0, 0, width, height).data;
-  return { width, height, data: Float32Array.from({ length: width * height }, (_, i) => (rgba[i * 4] * 256 + rgba[i * 4 + 1]) / 65535) };
+  const data = Float32Array.from({ length: width * height }, (_, i) => (rgba[i * 4] * 256 + rgba[i * 4 + 1]) / 65535);
+  return { width, height, data, shares: Uint8Array.from({ length: width * height }, (_, i) => rgba[i * 4 + 2]) };
 }
 
 // Saving

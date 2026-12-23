@@ -171,7 +171,7 @@ export function subjectDepth({ width, height, data }) {
   return guess / 255;
 }
 
-/** Enlarge a depth map { data, width, height } to the photo's size. */
+/** Bring a depth map, or anything from 0 to 1 that belongs to one, { data, width, height }, to the photo's size. */
 export function fitToPhoto(depth, width, height) {
   const data = resize(depth.data, depth.width, depth.height, 1, width, height, enlarge);
   for (let i = 0; i < data.length; i++) data[i] = clamp(data[i], 0, 1);
@@ -213,33 +213,46 @@ function gaussian(source, width, height, sigma) {
 
 /** The largest value within `reach` points in every direction. */
 function grow(source, width, height, reach) {
-  const middle = new Float32Array(source.length), out = new Float32Array(source.length);
-  for (let y = 0; y < height; y++)
-    for (let x = 0; x < width; x++) {
-      let most = 0;
-      for (let k = Math.max(0, x - reach); k <= Math.min(width - 1, x + reach); k++) most = Math.max(most, source[y * width + k]);
-      middle[y * width + x] = most;
-    }
-  for (let y = 0; y < height; y++)
-    for (let k = Math.max(0, y - reach); k <= Math.min(height - 1, y + reach); k++)
-      for (let x = 0; x < width; x++) if (middle[k * width + x] > out[y * width + x]) out[y * width + x] = middle[k * width + x];
+  return growLines(growLines(source, width, height, 1, width, reach), height, width, width, 1, reach);
+}
+
+/** Along lines of `long` points, `step` apart. Every line is cut into pieces as long as the window, so that a window is always the
+ * end of one piece and the beginning of the next, and the largest value of either is known. */
+function growLines(source, long, lines, step, next, reach) {
+  const size = 2 * reach + 1, all = long + 2 * reach, out = new Float32Array(source.length);
+  const fromStart = new Float32Array(all), fromEnd = new Float32Array(all);
+  for (let line = 0; line < lines; line++) {
+    const value = (i) => (i < reach || i >= long + reach ? 0 : source[line * next + (i - reach) * step]);
+    for (let i = 0; i < all; i++) fromStart[i] = i % size ? Math.max(fromStart[i - 1], value(i)) : value(i);
+    for (let i = all - 1; i >= 0; i--) fromEnd[i] = i === all - 1 || (i + 1) % size === 0 ? value(i) : Math.max(fromEnd[i + 1], value(i));
+    for (let i = 0; i < long; i++) out[line * next + i * step] = Math.max(fromEnd[i], fromStart[i + size - 1]);
+  }
   return out;
 }
 
 const shrinkAway = (source, width, height, reach) => grow(source.map((v) => 1 - v), width, height, reach).map((v) => 1 - v);
 
-/** Let every point at the edge of a thing belong to the thing or to what is behind it. See crisp() in imaging.py. */
-export function crisp(depth, width, height) {
-  const reach = Math.max(1, pythonRound(Math.max(width, height) / 100));
-  const near = grow(depth, width, height, reach), far = shrinkAway(depth, width, height, reach);
-  return depth.map((value, i) => {
-    const gap = near[i] - far[i], edge = clamp(gap / 0.1 - 1, 0, 1);
-    const side = clamp(((value - far[i]) / Math.max(gap, 1e-3)) * 5 - 2, 0, 1);
-    return value + (far[i] + gap * side - value) * edge;
+/** At the edges of things: the depth of what stands in front and of what lies behind, for every point. See sides() in imaging.py. */
+export function sides(depth, shares, width, height) {
+  const reach = Math.max(1, pythonRound(Math.max(width, height) * 0.015));
+  const [near, far] = [grow, shrinkAway].map((change) => average(change(depth, width, height, reach), width, height, reach));
+  const edge = depth.map((_, i) => clamp((near[i] - far[i]) / 0.1 - 1, 0, 1));
+  return [near, far].map((other, behind) => {
+    const part = behind ? shares.map((share) => 1 - share) : shares;
+    const own = depth.map((value, i) => {
+      const at = (value - far[i]) / Math.max(near[i] - far[i], 1e-3);
+      return behind ? 1 - at : at;
+    });
+    const weight = own.map((at, i) => clamp(at * 8 - 6, 0, 1) * part[i] ** 4 * edge[i]);
+    const sum = average(weight.map((w, i) => depth[i] * w + other[i] * 0.003), width, height, 2 * reach);
+    const whole = average(weight.map((w) => w + 0.003), width, height, 2 * reach);
+    const beside = pythonRound(reach * 0.7), sure = part.map((share) => clamp(share * 20 - 18, 0, 1));
+    const here = average(sure.map((v, i) => v * clamp(own[i] * 4 - 1.5, 0, 1)), width, height, beside), all = average(sure, width, height, beside);
+    return depth.map((value, i) => value + (sum[i] / whole[i] - value) * ((here[i] + 1e-3) / (all[i] + 1e-3)) * edge[i]);
   });
 }
 
-/** Like crisp(), for the toys: a point at an edge takes the depth that its side has right beside the edge. See cut() in imaging.py. */
+/** For the toys: a point at an edge takes the depth that its side has right beside the edge. See cut() in imaging.py. */
 export function cut(depth, width, height) {
   const reach = Math.max(1, pythonRound(Math.max(width, height) / 100));
   const near = grow(depth, width, height, reach), far = shrinkAway(depth, width, height, reach);
@@ -347,41 +360,61 @@ const BYTES = Float32Array.from({ length: 16385 }, (_, i) => {
   return 255 * (light <= 0.0031308 ? light * 12.92 : 1.055 * light ** (1 / 2.4) - 0.055);
 });
 
-export function refocus(pixels, depth, width, height, focus, strength) {
-  const longest = Math.max(width, height), largest = 0.035 * strength * longest;
+export function refocus(pixels, depth, shares, width, height, focus, strength) {
+  const largest = 0.035 * strength * Math.max(width, height), count = depth.length;
   if (largest < 0.5) return new Uint8ClampedArray(pixels);
-  depth = crisp(depth, width, height);
-  const rim = grow(depth, width, height, Math.max(1, pythonRound(longest / 500)));
 
   const sizes = [0, 1];
   while (sizes.at(-1) < largest) sizes.push(sizes.at(-1) * 1.4 + 0.3);
   const levels = [...sizes.slice(1).reverse().map((s) => -s), ...sizes];
-  const count = depth.length;
-  const position = new Float32Array(count);
   const used = new Uint8Array(levels.length + 1);
-  for (let i = 0; i < count; i++) {
-    const offset = (rim[i] > focus + 0.1 ? rim[i] : depth[i]) - focus;
-    const blur = clamp(Math.sign(offset) * Math.max(Math.abs(offset) - 0.03, 0) * largest, levels[0], levels.at(-1));
-    let k = 0;
-    while (k < levels.length - 2 && blur >= levels[k + 1]) k++;
-    position[i] = k + (blur - levels[k]) / (levels[k + 1] - levels[k]);
-    used[Math.floor(position[i])] = used[Math.ceil(position[i])] = 1;
-  }
+  const [front, behind] = sides(depth, shares, width, height).map((side) =>
+    side.map((value) => {
+      const offset = value - focus;
+      const blur = clamp(Math.sign(offset) * Math.max(Math.abs(offset) - 0.03, 0) * largest, levels[0], levels.at(-1));
+      let k = 0;
+      while (k < levels.length - 2 && blur >= levels[k + 1]) k++;
+      const at = k + (blur - levels[k]) / (levels[k + 1] - levels[k]);
+      used[Math.floor(at)] = used[Math.ceil(at)] = 1;
+      return at;
+    }),
+  );
 
-  const out = new Float32Array(count * 4); // colour and cover
+  // What is nearer than the plane in focus is added up. Behind that, a point between two levels is all there at the lower one, and
+  // the higher one covers it as far as it is near to that.
+  const inFocus = sizes.length - 1;
+  const there = (at, index) => (index > inFocus ? clamp(1 - Math.abs(at - index), 0, 1) : at < index + 1 ? clamp(at - index + 1, 0, 1) : 0);
+  const out = new Float32Array(count * 4), nearer = new Float32Array(count * 4); // colour and cover
+  let widest = 0;
   for (let index = 0; index < levels.length; index++) {
     if (!used[index]) continue;
     let layer = new Float32Array(count * 4);
     for (let i = 0; i < count; i++) {
-      const weight = 1 - Math.abs(position[i] - index);
+      const weight = there(front[i], index) * shares[i] + there(behind[i], index) * (1 - shares[i]);
       if (weight <= 0) continue;
       for (let c = 0; c < 3; c++) layer[i * 4 + c] = LINEAR[pixels[i * 4 + c]] * weight;
       layer[i * 4 + 3] = weight;
     }
     if (levels[index]) layer = discBlur(layer, width, height, Math.abs(levels[index]));
+    if (index > inFocus) {
+      for (let i = 0; i < count * 4; i++) nearer[i] += layer[i];
+      widest = levels[index];
+      continue;
+    }
     for (let i = 0; i < count * 4; i += 4) {
-      const keep = 1 - layer[i + 3];
+      // What is behind goes on behind the edge of what is in front, so where some of it shows it counts as all there.
+      const keep = Math.min(20, 1 / Math.max(out[i + 3], 1e-4)) * (1 - layer[i + 3]);
       for (let c = 0; c < 4; c++) out[i + c] = layer[i + c] + out[i + c] * keep;
+    }
+  }
+  if (widest) {
+    // Behind the blurred edge the photo shows nothing of what is there: take the mean of what can be seen of it around.
+    const around = discBlur(out, width, height, widest);
+    for (let i = 0; i < count * 4; i += 4) {
+      const hidden = Math.max(1 - out[i + 3], 0) / Math.max(around[i + 3], 1e-4), cover = nearer[i + 3];
+      // No more shows through than can be seen around: the layers of a near thing don't add up to exactly 1 inside it.
+      const through = Math.min(Math.max(1 - cover, 0), Math.max(out[i + 3], around[i + 3]));
+      for (let c = 0; c < 4; c++) out[i + c] = (out[i + c] + around[i + c] * hidden) * through + nearer[i + c] / Math.max(cover, 1);
     }
   }
   const result = new Uint8ClampedArray(count * 4);
@@ -411,17 +444,27 @@ function discBlur(layer, width, height, radius) {
       if (weight) taps.push([x, y, weight]);
       total += weight;
     }
+  // Most of a layer is empty, so only the pieces of each row with something in them are spread out.
+  const pieces = Array.from({ length: h }, (_, y) => {
+    const found = [];
+    for (let x = 0; x < w; x++) {
+      if (!layer[(y * w + x) * 4 + 3]) continue;
+      if (found.length && x - found.at(-1)[1] < 8) found.at(-1)[1] = x + 1;
+      else found.push([x, x + 1]);
+    }
+    return found;
+  });
   const out = new Float32Array(layer.length);
   for (const [dx, dy, weight] of taps) {
     const share = weight / total;
     for (let y = 0; y < h; y++) {
-      const from = clamp(y + dy, 0, h - 1) * w;
-      for (let x = 0; x < w; x++) {
-        const source = (from + clamp(x + dx, 0, w - 1)) * 4, target = (y * w + x) * 4;
-        out[target] += share * layer[source];
-        out[target + 1] += share * layer[source + 1];
-        out[target + 2] += share * layer[source + 2];
-        out[target + 3] += share * layer[source + 3];
+      const row = clamp(y + dy, 0, h - 1), from = row * w, to = y * w;
+      for (const [start, end] of pieces[row]) {
+        const last = Math.min(end, w + dx) * 4;
+        for (let k = Math.max(start, dx) * 4; k < last; k++) out[(to - dx) * 4 + k] += share * layer[from * 4 + k];
+        // Beyond the picture its last point goes on.
+        if (start === 0) for (let x = Math.min(w, -dx) - 1; x >= 0; x--) for (let c = 0; c < 4; c++) out[(to + x) * 4 + c] += share * layer[from * 4 + c];
+        if (end === w) for (let x = Math.max(0, w - dx); x < w; x++) for (let c = 0; c < 4; c++) out[(to + x) * 4 + c] += share * layer[(from + w - 1) * 4 + c];
       }
     }
   }
