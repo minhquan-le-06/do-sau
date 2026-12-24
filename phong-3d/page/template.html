@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Từ một ảnh ra phòng 3D: mô hình yếu ở đâu</title>
+<meta name="claude:search" content="Trang kết quả tiếng Việt: đo điểm yếu của mô hình độ sâu trong app Độ Sâu khi dựng phòng 3D có số đo thật từ một ảnh. Bảng xếp hạng điểm yếu, phòng 3D xoay được, biểu đồ sai số theo nguyên nhân, so với các mô hình cho mét.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600&display=swap">
+<style>
+/* layout: one column, each section a figure you can poke, explanation beside the thing it explains */
+:root{
+  --bg:#f3f6f7; --card:#ffffff; --ink:#0a1f3c; --soft:#4a5d74; --line:#d5dee5; --accent:#1f6491; --tint:#e3eef4; --sand:#fbeebb;
+  --s1:#257de0; --s2:#f47230;
+  --f:'Barlow',system-ui,sans-serif; --fh:'Barlow Semi Condensed','Barlow',system-ui,sans-serif; --fm:ui-monospace,'Cascadia Mono',Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0a1624; --card:#102134; --ink:#e8f0f6; --soft:#9db1c6; --line:#22384f; --accent:#7ab8dc; --tint:#16304a; --sand:#4a4326; --s1:#338ced; --s2:#e76624; color-scheme:dark;}}
+:root[data-theme="dark"]{--bg:#0a1624; --card:#102134; --ink:#e8f0f6; --soft:#9db1c6; --line:#22384f; --accent:#7ab8dc; --tint:#16304a; --sand:#4a4326; --s1:#338ced; --s2:#e76624; color-scheme:dark;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f)}
+main{max-width:960px;margin:0 auto;padding:28px 16px 64px;display:flex;flex-direction:column;gap:44px}
+h1{font:600 2.1rem/1.15 var(--fh);margin:0 0 8px;text-wrap:balance}
+h2{font:600 1.45rem/1.2 var(--fh);margin:0 0 6px;text-wrap:balance}
+h3{font:600 1.1rem/1.3 var(--fh);margin:22px 0 8px}
+p{margin:6px 0;max-width:66ch}
+.soft{color:var(--soft);font-size:.92rem}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+nav a{color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:3px 12px;background:var(--card)}
+a{color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.formula{font:14px/1.7 var(--fm);background:var(--tint);border-radius:8px;padding:12px 14px;overflow-x:auto;white-space:pre;margin:10px 0}
+button{font:500 .95rem var(--f);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 13px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);color:var(--card);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:620px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+figure{margin:0}
+figure img,figure canvas{width:100%;aspect-ratio:1;display:block;border-radius:6px}
+figcaption{font-size:.86rem;color:var(--soft);margin-top:4px;line-height:1.35}
+figcaption b{color:var(--ink);font-weight:600;display:block}
+.whole{position:relative;max-width:440px;margin:0 0 12px}
+.whole img{width:100%;display:block;border-radius:6px}
+.whole button{position:absolute;padding:0;background:transparent;border:2px solid #fff;box-shadow:0 0 0 1px #000a;border-radius:3px}
+.whole button[aria-pressed="true"]{border-color:#ffd83c;border-width:3px;background:transparent}
+.scroll{overflow-x:auto}
+svg{display:block}
+#net svg{width:100%;height:auto;min-width:860px}
+svg text{fill:var(--ink);font-family:var(--f);font-size:13px}
+svg .dim{fill:var(--soft);font-size:11.5px}
+.node{cursor:pointer}
+.node rect{fill:var(--tint);stroke:var(--accent);stroke-width:1.2}
+.node[aria-pressed="true"] rect{fill:var(--sand);stroke-width:2.6}
+.wire{stroke:var(--soft);stroke-width:1.4;fill:none}
+.skip{stroke-dasharray:5 4}
+table{border-collapse:collapse;width:100%;font-size:.92rem;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:5px 10px 5px 0;text-align:left}
+td.n,th.n{text-align:right}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 22px}
+label{font-size:.92rem;display:block}
+.big{font:600 2rem var(--fh);font-variant-numeric:tabular-nums}
+.meter{height:14px;border-radius:7px;background:var(--tint);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:12px 0;padding:0;list-style:none}
+.steps li{border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--card);font-size:.92rem}
+.steps li b{display:block}
+.steps li.on{background:var(--sand);border-color:var(--accent)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:.9rem;margin:6px 0}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px}
+.tip{min-height:1.5em;font-size:.9rem;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pair canvas{width:100%;aspect-ratio:4/3;border-radius:8px;background:var(--tint);touch-action:none;cursor:grab}
+@media (max-width:620px){.pair{grid-template-columns:1fr}}
+.shot{position:relative;max-width:420px}
+.shot img{width:100%;display:block;border-radius:8px}
+.shot svg{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.look{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:16px;margin-top:14px}
+@media (max-width:760px){.look{grid-template-columns:1fr}}
+select{font:500 .95rem var(--f);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;max-width:100%}
+.bar{height:22px}
+.key{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+:root{--c1:#257de0;--c2:#f47230;--c3:#0f8f6a;--c4:#8a97a6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c1:#338ced;--c2:#e76624;--c3:#1b9e78;--c4:#7d8c9d}}
+:root[data-theme="dark"]{--c1:#338ced;--c2:#e76624;--c3:#1b9e78;--c4:#7d8c9d}
+summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Từ một ảnh ra phòng 3D: mô hình yếu ở đâu</h1>
+<p>Lấy một ảnh chụp phòng, dựng thành phòng 3D rồi đo các khoảng cách trong đó. Làm theo cách đơn giản nhất, với đúng một độ dài biết trước, <b>một nửa số khoảng cách lệch quá 12%</b>: cái bàn 1,5 m có thể ra 1,3 m. Trang này cho biết 12% đó do đâu, đo trên 550 ảnh phòng thật đã có số đo bằng máy.</p>
+<nav aria-label="Mục lục"><a href="#hang">Xếp hạng</a><a href="#xem">Xem 3D</a><a href="#nguyennhan">Nguyên nhân</a><a href="#dudoan">Bốn điều đã đoán</a><a href="#mohinh">So mô hình</a><a href="#chuado">Chưa đo</a></nav>
+</header>
+
+<section id="hang"><h2>Xếp hạng điểm yếu</h2>
+<p>Xếp theo mức sai mà mỗi điểm yếu gây ra, trong ngoặc là khoảng tin cậy 95%. Hai dòng đầu bằng nhau, và thứ tự đổi theo nguồn ảnh: ở iBims-1, nguồn duy nhất app chưa từng thấy, khoảng bù đứng đầu. Hai dòng cuối dùng thước đo khác nên không cộng chung được với bốn dòng đầu.</p>
+<div class="card scroll"><table><thead><tr><th>Điểm yếu</th><th>Con số</th><th>Đào vào đây bằng cách nào</th></tr></thead><tbody>
+<tr><td><b>1. Không biết phòng to bao nhiêu</b></td><td>góp 3,7 trong 12 điểm % (3,5 đến 3,9)</td><td>Đo 3 đoạn dài thay vì 1 đoạn ngắn. Cỡ phòng do các mô hình cho ra mét đoán thì chưa đủ tin</td></tr>
+<tr><td><b>1. Hình dạng do mô hình vẽ ra</b></td><td>góp 3,7 điểm % (3,5 đến 4,0), ngang với dòng trên. Gần một nửa là cả mảng phòng bị kéo lệch từ từ</td><td>Huấn luyện thêm, hoặc nắn lại bằng các bức tường phẳng. Khó nhất, vì các mô hình khác cũng không tốt hơn</td></tr>
+<tr><td><b>3. Khoảng bù phải đoán</b></td><td>góp 3,2 điểm % (2,7 đến 3,6). Sửa riêng nó thì góc vuông bớt lệch từ 6,8° còn 4,7°</td><td><b>Nên làm trước.</b> Đổi sang Metric3D, mô hình không cần khoảng bù</td></tr>
+<tr><td><b>4. Ống kính phải đoán</b></td><td>góp 1,3 điểm % (1,0 đến 1,7), riêng ảnh góc rộng là 3,5</td><td>Đọc từ thông tin ghi sẵn trong ảnh điện thoại. Dễ sửa nhất</td></tr>
+<tr><td><b>5. Nhiều ảnh cùng phòng không khớp nhau</b></td><td>cùng một điểm lệch nhau 9% khoảng cách</td><td>Khớp các ảnh cùng lúc. Riêng khoảng bù đúng đã giảm còn 5%</td></tr>
+<tr><td><b>6. Kính</b></td><td>nhìn xuyên qua 49% số điểm trên kính</td><td>Cần một mô hình riêng nhận ra kính</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="xem"><h2>Xem tận mắt</h2>
+<p>Bên trái là phòng dựng từ máy đo độ sâu, bên phải là phòng dựng từ một ảnh. Kéo để xoay, hai bên xoay cùng nhau. Tám phòng này chọn theo quy tắc: mỗi nguồn một phòng sai ở mức giữa và một phòng thuộc nhóm 10% tệ nhất.</p>
+<div class="row"><label for="room">Phòng</label><select id="room"></select></div>
+<div class="row" id="views" role="group" aria-label="Cách dựng phòng"></div>
+<p class="soft" id="viewnote"></p>
+<div class="pair">
+<figure><canvas id="left" aria-label="Phòng đo thật, kéo để xoay"></canvas><figcaption>Đo thật</figcaption></figure>
+<figure><canvas id="right" aria-label="Phòng dựng từ ảnh, kéo để xoay"></canvas><figcaption id="rightname"></figcaption></figure>
+</div>
+<div class="row"><button id="front">Nhìn từ chỗ chụp</button><button id="top">Nhìn từ trên xuống</button><button id="side">Nhìn từ bên cạnh</button></div>
+<div class="look">
+<div><div class="shot"><img id="photo" alt="Ảnh chụp căn phòng"><svg id="draw" viewBox="0 0 1 1" preserveAspectRatio="none"></svg></div>
+<p class="soft">Bấm hai điểm trên ảnh để đo. Đoạn vàng là số đo duy nhất được cho biết trước, chọn bằng cách bốc thăm.</p></div>
+<div class="card scroll" style="align-self:start"><table id="ruler"><thead><tr><th>Cách dựng</th><th class="n">Dài</th><th class="n">Lệch</th></tr></thead><tbody></tbody></table></div>
+</div>
+</section>
+
+<section id="nguyennhan"><h2>Sai số đến từ đâu</h2>
+<p>Mình thay lần lượt từng thứ app phải đoán bằng giá trị thật, theo mọi thứ tự, rồi xem sai số giảm bao nhiêu. Phần còn lại khi đã biết đúng cả ba là lỗi của chính mô hình.</p>
+<div class="card scroll" id="stack"></div>
+<p class="tip" id="stacktip" aria-live="polite"></p>
+<details><summary>Bảng số</summary><div class="scroll"><table id="stacktable"></table></div></details>
+</section>
+
+<section id="batngo"><h2>Chỗ hỏng rõ nhất: cách app đoán khoảng bù</h2>
+<p>App đoán khoảng bù từ con số nhỏ nhất mà mô hình trả ra. Khi con số đó bằng 0, công thức hiểu là "có chỗ xa vô tận", đúng với trời và đường phố. Nhưng trong nhà, một khe cửa mở, ô cửa sổ hay cuối hành lang cũng đủ làm nó về 0. Mình đã xem 16 ảnh như vậy: đa số là ba trường hợp này, vài ảnh thì không rõ vì sao.</p>
+<div class="tiles" id="hint"></div>
+<p>Vì vậy lỗi khoảng bù nặng nhất ở một nhóm ảnh mà app nhận ra được ngay, không cần số đo thật.</p>
+<h3>Ghép hai mô hình có hơn không?</h3>
+<p>Mình thử mượn khoảng bù của Metric3D cho mô hình của app, trên 184 ảnh, khi đã biết ống kính và một độ dài:</p>
+<div class="card scroll"><table><tr><th>Cách làm</th><th class="n">Sai số giữa của mỗi ảnh</th></tr>
+<tr><td>Mô hình của app, tự đoán khoảng bù</td><td class="n">11,6%</td></tr>
+<tr><td>Mô hình của app, khoảng bù mượn từ Metric3D</td><td class="n">8,3%</td></tr>
+<tr><td><b>Chỉ dùng Metric3D</b></td><td class="n"><b>7,2%</b></td></tr></table></div>
+<p>Ghép thì hơn app hiện tại, nhưng vẫn thua dùng riêng Metric3D. Vì vậy mình đề xuất lấy <b>Metric3D làm nền cho phòng 3D</b>, rồi đào tiếp hai chỗ còn lại của nó: cỡ phòng và hình dạng. Nó cần biết ống kính và chậm hơn mô hình của app, nên app Độ Sâu hiện tại không cần đổi.</p>
+<p class="soft">Bảng này lấy sai số giữa của từng ảnh trước, bảng so mô hình bên dưới gộp mọi khoảng cách lại, nên hai bên lệch nhau chút ít.</p></section>
+
+<section id="dudoan"><h2>Bốn điều đã đoán trước khi đo</h2>
+<div class="card scroll"><table><thead><tr><th>Đã đoán</th><th>Kết quả</th></tr></thead><tbody>
+<tr><td>Mô hình không cho ra mét</td><td><b>Đúng.</b> Cần ít nhất một độ dài thật. Biết một đoạn ngắn (30 đến 60 cm) thì sai 6,5%, ba đoạn dài (1,5 đến 3 m) còn 4,5%, năm đoạn hầu như không giúp thêm. Các số này tính khi ống kính và khoảng bù đã đúng.</td></tr>
+<tr><td>Khoảng bù sai làm tường cong và góc phòng méo</td><td><b>Đúng một nửa.</b> Góc vuông lệch 6,8°, sửa khoảng bù và ống kính thì còn 3,7°. Nhưng tường <b>không</b> cong vì khoảng bù: trên một mặt phẳng, 1/khoảng cách thay đổi đều theo vị trí trong ảnh, cộng thêm một hằng số thì vẫn đều, nên mặt phẳng vẫn phẳng, chỉ xoay đi. Tường gợn khoảng 2 cm trên bức tường 4 m, và phần đó là lỗi của mô hình.</td></tr>
+<tr><td>Mô hình bị kính đánh lừa</td><td><b>Đúng.</b> <span id="glasstext"></span></td></tr>
+<tr><td>Nhiều ảnh cùng một phòng không khớp nhau</td><td><b>Đúng.</b> Cho mỗi ảnh đúng cỡ và đúng ống kính, cùng một điểm nhìn từ hai ảnh vẫn nằm cách nhau 9,3% khoảng cách tới máy. Thêm khoảng bù đúng thì còn 4,7%. Máy đo thật chỉ lệch 0,15%, sau khi đã bỏ các điểm lệch quá 2%.</td></tr>
+</tbody></table></div></section>
+
+<section id="mohinh"><h2>Đổi sang mô hình cho ra mét thì sao</h2>
+<p>Ba mô hình khác tự trả lời bằng mét. Hai điều đáng chú ý:</p>
+<ul><li><b>Metric3D</b> cho hình dạng phòng tốt ngang mô hình của app khi app đã biết khoảng bù đúng (3,8% so với 3,7%), mà không cần ai cho biết khoảng bù. Cho thêm một độ dài thì sai 6,9%, so với 11,1% của app khi cùng biết ống kính.</li>
+<li><b>MoGe-2</b> không cần số đo nào, tự đoán cả ống kính, vẫn sai 11,3%, tức là ngang cách ngây thơ của app vốn phải đo một đoạn. Nhưng giấy phép của nó chỉ cho dùng phi thương mại.</li></ul>
+<p>Cỡ phòng mà các mô hình này đoán vẫn chưa tin được: Metric3D thổi phòng DIODE to gấp rưỡi. Không mô hình nào xử lý được kính, tỉ lệ nhìn xuyên đều quanh một nửa.</p>
+<div class="card scroll"><table id="models"></table></div>
+<p class="soft" id="modelnote"></p>
+</section>
+
+<section id="chuado"><h2>Chưa đo được gì</h2>
+<ul>
+<li>Ảnh chụp bằng điện thoại của bạn, và phòng ở Việt Nam. Đây là chỗ thiếu lớn nhất.</li>
+<li>Gương. Các bộ dữ liệu này để trống chỗ có gương.</li>
+<li>Kính trong ảnh thật. Phần kính đo trên 67 ảnh dựng bằng máy tính, phần lớn là tủ kính, lọ và bình. Nhiều ảnh chung một phòng nên khoảng tin cậy có thể hẹp hơn thực tế. Ngoài ra cửa sổ nhìn ra trời không được tính.</li>
+<li>Ghép nhiều ảnh khi chưa biết máy đứng ở đâu. Ở đây vị trí máy lấy từ bộ dữ liệu, nên ngoài đời sẽ khó hơn.</li>
+<li>Metric3D và MoGe-2 chỉ chạy trên một phần ba số ảnh, và phần kính trên ít phòng hơn, vì chúng chậm trên CPU.</li>
+<li>Con số 12% phụ thuộc cách bốc khoảng cách. Ở đây một nửa số cặp điểm ứng viên nằm gần nhau trong ảnh. <span id="drawntext"></span></li>
+<li>Các độ dài được chọn ngẫu nhiên giữa hai điểm, không phải cạnh bàn hay chiều cao cửa mà người thật hay đo.</li>
+<li>Khoảng bù của app từng được chỉnh trên 300 ảnh, trong đó có ảnh từ NYUv2, DIODE và ETH3D. Chỉ iBims-1 là hoàn toàn mới với app, và ở đó kết quả cũng tương tự: sai 9,8%.</li>
+</ul>
+<details><summary>Cách đo và nguồn dữ liệu</summary>
+<p>550 ảnh: iBims-1 (100), NYUv2 (150), DIODE trong nhà (150), ETH3D trong nhà (150). Mỗi ảnh bốc 240 khoảng cách dài từ 0,3 đến 4,8 m, chia đều cho bốn khoảng độ dài. Con số chính là sai số ở giữa: một nửa số khoảng cách sai ít hơn, một nửa sai nhiều hơn. Tiêu cự ghi trong dữ liệu được kiểm tra lại bằng các góc vuông của phòng đo thật và khớp ở cả bốn nguồn. Khoảng tin cậy 95% tính bằng cách bốc lại cả cảnh, vì ảnh cùng cảnh giống nhau. NYUv2 không ghi ảnh nào chung phòng, nên khoảng tin cậy của nguồn này có thể hẹp hơn thực tế.</p>
+<p>Kính: LayeredDepth-Syn. Nhiều ảnh: 266 cặp ảnh của 7 cảnh ETH3D. Các ảnh ở đây chỉ dùng để nghiên cứu, theo giấy phép của từng bộ dữ liệu.</p></details>
+</section>
+</main>
+<script>
+const results = /*RESULTS*/null, rooms = /*ROOMS*/null;
+const $ = id => document.getElementById(id);
+const pct = (x, n = 1) => (100 * x).toFixed(n).replace('.', ',') + '%';
+const metres = x => x.toFixed(2).replace('.', ',') + ' m';
+const SOURCES = { 'iBims-1': 'iBims-1', 'NYUv2': 'NYUv2', 'DIODE': 'DIODE', 'ETH3D': 'ETH3D', all: 'Tất cả' };
+
+/* ---- rooms in 3D ---- */
+const VIEWS = {
+  naive: ['Cách ngây thơ', 'Mô hình của app, khoảng bù và ống kính do app đoán, cỡ phòng lấy từ đoạn vàng.'],
+  shift: ['Thêm khoảng bù đúng', 'Như trên, nhưng khoảng bù lấy từ máy đo thay vì để app đoán.'],
+  all: ['Đúng cả ba', 'Khoảng bù, ống kính và cỡ phòng đều lấy từ máy đo. Những gì còn sai là lỗi của chính mô hình.'],
+  metric: ['Metric3D, không cho số đo nào', 'Một mô hình khác, tự trả lời bằng mét. Nó chỉ được cho biết ống kính.'],
+};
+let room = null, view = 'naive', turn = 0.5, tilt = 0.35, marks = null;
+function unpack(room, name) {
+  const v = room.views[name];
+  if (!v.p) {
+    const raw = new Uint16Array(Uint8Array.from(atob(v.z), c => c.charCodeAt(0)).buffer), { wide, tall, aspect } = room;
+    v.p = new Float32Array(raw.length * 3);
+    for (let i = 0; i < raw.length; i++) {
+      const z = raw[i] * v.step, x = (i % wide + 0.5) / wide, y = (Math.floor(i / wide) + 0.5) / tall;
+      v.p[3 * i] = (x - v.centre[0]) * aspect / v.focal[0] * z; v.p[3 * i + 1] = (y - v.centre[1]) / v.focal[1] * z; v.p[3 * i + 2] = z;
+    }
+    const index = [];
+    const joined = (...k) => { const d = k.map(i => v.p[3 * i + 2]), low = Math.min(...d); return low > 0 && Math.max(...d) < low * 1.12; };
+    for (let y = 0; y + 1 < tall; y++) for (let x = 0; x + 1 < wide; x++) {
+      const a = y * wide + x, b = a + 1, c = a + wide, d = c + 1;
+      if (joined(a, b, c)) index.push(a, b, c);
+      if (joined(b, c, d)) index.push(b, c, d);
+    }
+    v.index = new Uint32Array(index);
+  }
+  return v;
+}
+function screen(canvas) {
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true });
+  if (!gl) return null;
+  gl.getExtension('OES_element_index_uint');
+  const make = (kind, text) => { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); return s; };
+  const program = gl.createProgram();
+  gl.attachShader(program, make(gl.VERTEX_SHADER, 'attribute vec3 p;attribute vec2 t;uniform mat4 m;varying vec2 u;void main(){u=t;gl_Position=m*vec4(p,1.);}'));
+  gl.attachShader(program, make(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec2 u;uniform sampler2D s;void main(){gl_FragColor=vec4(texture2D(s,u).rgb,1.);}'));
+  gl.linkProgram(program); gl.useProgram(program); gl.enable(gl.DEPTH_TEST);
+  const place = gl.createBuffer(), where = gl.createBuffer(), order = gl.createBuffer(), picture = gl.createTexture();
+  let count = 0;
+  return {
+    load(v, room, image) {
+      const t = new Float32Array(room.wide * room.tall * 2);
+      for (let i = 0; i < room.wide * room.tall; i++) { t[2 * i] = (i % room.wide + 0.5) / room.wide; t[2 * i + 1] = (Math.floor(i / room.wide) + 0.5) / room.tall; }
+      for (const [buffer, values, name, n] of [[place, v.p, 'p', 3], [where, t, 't', 2]]) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, values, gl.STATIC_DRAW);
+        const at = gl.getAttribLocation(program, name); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, n, gl.FLOAT, false, 0, 0);
+      }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, order); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, v.index, gl.STATIC_DRAW); count = v.index.length;
+      gl.bindTexture(gl.TEXTURE_2D, picture); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
+      for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    },
+    draw(middle, far) {
+      const size = devicePixelRatio * canvas.clientWidth | 0, high = size * 3 / 4 | 0;
+      if (canvas.width !== size) { canvas.width = size; canvas.height = high; }
+      gl.viewport(0, 0, size, high); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      // Turn about the middle of the measured room, step back, look; y points down in the photo, so it is turned over here.
+      const [c, s, e, f] = [Math.cos(turn), Math.sin(turn), Math.cos(tilt), Math.sin(tilt)], [x, y, z] = middle, zoom = 1.7, near = far / 50, deep = far * 6;
+      const r = [[c, 0, s], [s * f, e, -c * f], [-s * e, f, c * e]].map(a => [...a, -(a[0] * x + a[1] * y + a[2] * z)]);
+      r[2][3] += far;
+      const q = (deep + near) / (deep - near), w = -2 * deep * near / (deep - near), rows = [r[0].map(k => k * zoom * 3 / 4), r[1].map(k => -k * zoom), r[2].map((k, i) => k * q + (i === 3 ? w : 0)), r[2]];
+      gl.uniformMatrix4fv(gl.getUniformLocation(program, 'm'), false, [0, 1, 2, 3].flatMap(i => rows.map(k => k[i])));
+      gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
+    },
+  };
+}
+const left = screen($('left')), right = screen($('right'));
+function redraw() {
+  if (!left || !right) return;
+  const p = unpack(room, 'true').p, z = [];
+  for (let i = 2; i < p.length; i += 3) if (p[i] > 0) z.push(p[i]);
+  z.sort((a, b) => a - b);
+  const middle = [0, 0, z[z.length >> 1]], far = z[z.length * 0.9 | 0] * 1.0;
+  left.draw(middle, far); right.draw(middle, far);
+}
+function at(v, [x, y]) {
+  const i = Math.min(room.tall - 1, y * room.tall | 0) * room.wide + Math.min(room.wide - 1, x * room.wide | 0);
+  return v.p[3 * i + 2] > 0 ? v.p.subarray(3 * i, 3 * i + 3) : null;
+}
+function long(name) {
+  const v = unpack(room, name), [a, b] = marks.map(m => at(v, m));
+  return a && b ? Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) : NaN;
+}
+function ruler() {
+  const line = ([a, b], colour) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#000" stroke-opacity=".55" stroke-width="5" vector-effect="non-scaling-stroke"/><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${colour}" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
+  const dot = m => `<ellipse cx="${m[0]}" cy="${m[1]}" rx=".012" ry="${0.012 * room.aspect}" fill="#fff" stroke="#000" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+  $('draw').innerHTML = line(room.known, '#ffd83c') + (marks.length === 2 ? line(marks, '#ffffff') : '') + marks.map(dot).join('');
+  if (marks.length < 2) return;
+  const true_ = long('true'), rows = [['Đo thật', true_, null]];
+  for (const name of Object.keys(VIEWS)) if (room.views[name]) { const x = long(name); rows.push([VIEWS[name][0], x, x / true_ - 1]); }
+  $('ruler').tBodies[0].innerHTML = isNaN(true_) ? '<tr><td colspan="3">Máy đo bỏ trống một trong hai điểm này, bạn chọn điểm khác nhé.</td></tr>' :
+    rows.map(([name, x, off]) => `<tr><td>${name}</td><td class="n">${metres(x)}</td><td class="n">${off === null ? '' : (off > 0 ? '+' : '−') + pct(Math.abs(off), 0)}</td></tr>`).join('');
+}
+function show() {
+  if (!room.views[view]) view = 'naive';
+  $('views').innerHTML = '';
+  for (const name of Object.keys(VIEWS)) if (room.views[name]) {
+    const button = document.createElement('button'); button.textContent = VIEWS[name][0]; button.setAttribute('aria-pressed', name === view);
+    button.addEventListener('click', () => { view = name; show(); $('views').querySelector('[aria-pressed="true"]').focus(); }); $('views').append(button);
+  }
+  $('viewnote').textContent = VIEWS[view][1]; $('rightname').textContent = VIEWS[view][0];
+  const image = $('photo');
+  if (!left || !right) $('viewnote').textContent = 'Trình duyệt này không mở được WebGL nên không xem 3D được, phần đo trên ảnh vẫn dùng được.';
+  else { left.load(unpack(room, 'true'), room, image); right.load(unpack(room, view), room, image); redraw(); }
+  ruler();
+}
+function enter(i) {
+  room = rooms[i]; marks = room.marks;
+  $('photo').onload = show; $('photo').src = room.photo;
+}
+rooms.forEach((r, i) => $('room').add(new Option(r.title, i)));
+$('room').addEventListener('change', e => enter(+e.target.value));
+$('draw').addEventListener('click', e => {
+  const box = $('draw').getBoundingClientRect(), m = [(e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height];
+  marks = marks.length === 2 ? [m] : [...marks, m]; ruler();
+});
+for (const id of ['left', 'right']) {
+  const c = $(id); let last = null;
+  c.addEventListener('pointerdown', e => { last = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); });
+  c.addEventListener('pointermove', e => { if (!last) return; turn += (e.clientX - last[0]) / 150; tilt = Math.max(-1.55, Math.min(1.55, tilt + (e.clientY - last[1]) / 150)); last = [e.clientX, e.clientY]; redraw(); });
+  for (const end of ['pointerup', 'pointercancel']) c.addEventListener(end, () => { last = null; });
+}
+for (const [id, a, b] of [['front', 0, 0], ['top', 0, 1.5], ['side', 1.2, 0.15]]) $(id).addEventListener('click', () => { turn = a; tilt = b; redraw(); });
+addEventListener('resize', () => room && redraw());
+enter(0);
+
+/* ---- where the error comes from ---- */
+const CAUSES = [['scale', 'Cỡ phòng, vì chỉ biết một độ dài', '--c1'], ['shift', 'Khoảng bù đoán sai', '--c2'], ['focal', 'Ống kính đoán sai', '--c3'], ['rest', 'Lỗi của chính mô hình', '--c4']];
+{
+  const names = Object.keys(SOURCES).filter(s => results.app[s]), most = Math.max(...names.map(s => results.app[s].lengths[''].median[0])) * 1.12, W = 900, L = 90, H = 44;
+  let g = '';
+  names.forEach((s, i) => {
+    let x = L; const a = results.app[s], y = i * H + 8;
+    g += `<text x="0" y="${y + 19}">${SOURCES[s]}</text>`;
+    for (const [cause, name, colour] of CAUSES) {
+      const v = Math.max(0, a.shares[cause][0]), w = v / most * (W - L - 60);
+      g += `<rect x="${x}" y="${y}" width="${Math.max(0, w - 2)}" height="26" rx="3" fill="var(${colour})" tabindex="0" data-tip="${SOURCES[s]}: ${name.toLowerCase()} góp ${pct(v)} (khoảng tin cậy ${pct(a.shares[cause][1])} đến ${pct(a.shares[cause][2])})"><title>${name}: ${pct(v)}</title></rect>`;
+      x += w;
+    }
+    g += `<text x="${x + 6}" y="${y + 19}">${pct(a.lengths[''].median[0])}</text>`;
+  });
+  $('stack').innerHTML = `<div class="legend">${CAUSES.map(([, n, c]) => `<span><span class="key" style="background:var(${c})"></span>${n}</span>`).join('')}</div><svg viewBox="0 0 ${W} ${names.length * H + 4}" style="min-width:560px;width:100%" role="img" aria-label="Sai số độ dài ở giữa của từng nguồn ảnh, chia theo nguyên nhân">${g}</svg>`;
+  for (const kind of ['pointerover', 'focusin']) $('stack').addEventListener(kind, e => { if (e.target.dataset.tip) $('stacktip').textContent = e.target.dataset.tip; });
+  $('stacktable').innerHTML = `<tr><th>Nguồn</th><th class="n">Ảnh</th><th class="n">Sai số giữa</th><th class="n">9/10 độ dài sai dưới</th>${CAUSES.map(c => `<th class="n">${c[1]}</th>`).join('')}</tr>` +
+    names.map(s => { const a = results.app[s]; return `<tr><td>${SOURCES[s]}</td><td class="n">${a.photos}</td><td class="n">${pct(a.lengths[''].median[0])}</td><td class="n">${pct(a.lengths[''].p90[0], 0)}</td>${CAUSES.map(c => `<td class="n">${pct(a.shares[c[0]][0])}<br><span class="soft">${pct(a.shares[c[0]][1])} đến ${pct(a.shares[c[0]][2])}</span></td>`).join('')}</tr>`; }).join('');
+}
+
+/* ---- photos without a hint of the shift ---- */
+{
+  const h = results.app.all['no hint'];
+  $('hint').innerHTML = [[h.share, 'số ảnh trong nhà rơi vào trường hợp này', 1], [h.without.naive, 'sai số ở giữa của nhóm đó', 0], [h.with.naive, 'sai số ở giữa của các ảnh còn lại', 0], [h.without['true shift'], 'nhóm đó, nếu biết khoảng bù đúng', 0]].map(([x, name, n]) => `<div class="card"><div class="big">${pct(x, n)}</div>${name}</div>`).join('');
+}
+
+{
+  const d = results.app.all.drawn, far = d['0% close'], near = d['100% close'], say = x => pct(x.shares.scale) + ', ' + pct(x.shares.rest) + ', ' + pct(x.shares.shift) + ', ' + pct(x.shares.focal);
+  $('drawntext').textContent = `Bốc mọi cặp ở bất kỳ đâu thì sai ${pct(far.median)}, bốc toàn cặp gần nhau thì sai ${pct(near.median)} (trên ${near.photos} ảnh đủ cặp). Phần góp của cỡ phòng, hình dạng, khoảng bù và ống kính lần lượt là ${say(far)}; và ${say(near)}.`;
+}
+
+/* ---- the other models ---- */
+{
+  const same = results['same photos'], names = { app: 'Mô hình của app', 'da2-metric': 'Depth Anything V2 Metric', metric3d: 'Metric3D v2', moge2: 'MoGe-2' };
+  const cell = x => `<td class="n">${x === undefined ? '' : pct(x)}</td>`;
+  $('models').innerHTML = '<tr><th>Mô hình</th><th class="n">Không cho số đo nào</th><th class="n">Cho một độ dài</th><th class="n">Biết đúng cỡ, chỉ còn lỗi hình dạng</th><th>Giấy phép</th></tr>' + Object.entries(names).flatMap(([k, name]) => k === 'app' ? [[k, name, 'focal'], [k, name + ', khoảng bù đúng', 'focal+shift']] : [[k, name]]).map(([k, name, known]) => {
+    const l = k === 'app' ? same.all.app : same.all[k].lengths, m = x => l[x].median[0];
+    const values = k === 'app' ? [undefined, m(known), m(known === 'focal' ? 'focal+scale' : 'focal+shift+scale')] : [m('both+none'), m('both+one'), m('both+best')];
+    return `<tr><td>${name}</td>${values.map(cell).join('')}<td>${{ app: 'Apache 2.0', 'da2-metric': 'Apache 2.0', metric3d: 'BSD-2 (code gốc), CC0 (tệp đã chuyển đổi)', moge2: 'CC BY-NC-SA, chỉ phi thương mại' }[k]}</td></tr>`;
+  }).join('');
+  $('modelnote').textContent = `Cùng ${same.all.metric3d.photos} ảnh và cùng các khoảng cách cho cả bốn mô hình. Mọi mô hình đều được biết đúng ống kính. Riêng mô hình của app cần thêm khoảng bù: hàng đầu là khi app tự đoán, hàng thứ hai là khi được cho biết khoảng bù đúng, tức mức tốt nhất nó có thể đạt.`;
+  const g = results.glass.app, v = g['points put nearer to what is behind'];
+  $('glasstext').textContent = `${pct(v[0], 0)} số điểm trên kính bị đặt gần vật phía sau hơn là gần mặt kính (khoảng tin cậy ${pct(v[1], 0)} đến ${pct(v[2], 0)}). Khoảng cách tới kính sai ${pct(g['distance error on the pane'], 0)}, trong khi chỗ khác chỉ sai ${pct(g['distance error elsewhere'], 0)}.`;
+}
+</script>
+</body>
+</html>
