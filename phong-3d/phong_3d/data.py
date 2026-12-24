@@ -67,6 +67,19 @@ def find_rooms(root, most=None):
     return rooms
 
 
+def find_tablet_rooms(root, sources=("tablet-test", "tablet-tune")):
+    """The same for photos from a tablet, see tablet.py. Kept apart, so that results on the four sources stay what they were."""
+    found = [(p.parent, source, f"{source}/{p.parent.parent.name}") for source in sources for p in pathlib.Path(root).glob(f"{source}/*/*/image.jpg")]
+    return sorted(found, key=lambda job: str(job[0]))
+
+
+def answer(out, model, folder, source):
+    """Where the answer of a model for this photo is kept. Photos of a tablet have only a number, so the room is part of the name."""
+    folder = pathlib.Path(folder)
+    name = f"{folder.parent.name}-{folder.name}" if source.startswith(("tablet", "walk")) else folder.name
+    return pathlib.Path(out) / model / source / f"{name}.npz"
+
+
 def fit(values, shape):
     """A depth map at another size."""
     return cv2.resize(values.astype(np.float32), (shape[1], shape[0]), interpolation=cv2.INTER_LINEAR)

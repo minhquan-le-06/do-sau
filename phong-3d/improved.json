@@ -1,0 +1,1714 @@
+{
+ "one photo": {
+  "metric3d, t6": {
+   "errors": {
+    "app lens, 1 known": {
+     "photos": 184,
+     "median": [
+      0.0872,
+      0.0786,
+      0.0957
+     ],
+     "p90": [
+      0.3793,
+      0.3425,
+      0.4126
+     ]
+    },
+    "app lens, 3 known": {
+     "photos": 184,
+     "median": [
+      0.0706,
+      0.0643,
+      0.0773
+     ],
+     "p90": [
+      0.3062,
+      0.2813,
+      0.3351
+     ]
+    },
+    "app lens, 3 long known": {
+     "photos": 175,
+     "median": [
+      0.0722,
+      0.0661,
+      0.0802
+     ],
+     "p90": [
+      0.3429,
+      0.3105,
+      0.3979
+     ]
+    },
+    "app lens, 5 known": {
+     "photos": 184,
+     "median": [
+      0.0656,
+      0.0597,
+      0.0716
+     ],
+     "p90": [
+      0.2894,
+      0.2661,
+      0.315
+     ]
+    },
+    "app lens, size as the model says": {
+     "photos": 184,
+     "median": [
+      0.1885,
+      0.1583,
+      0.2342
+     ],
+     "p90": [
+      0.6625,
+      0.565,
+      0.7316
+     ]
+    },
+    "app lens, true size": {
+     "photos": 184,
+     "median": [
+      0.0568,
+      0.0517,
+      0.0615
+     ],
+     "p90": [
+      0.2524,
+      0.2255,
+      0.2779
+     ]
+    },
+    "bend, 3 known": {
+     "photos": 184,
+     "median": [
+      0.0502,
+      0.0453,
+      0.055
+     ],
+     "p90": [
+      0.2493,
+      0.2226,
+      0.2757
+     ]
+    },
+    "bend, 5 known": {
+     "photos": 184,
+     "median": [
+      0.044,
+      0.0396,
+      0.0482
+     ],
+     "p90": [
+      0.2254,
+      0.2024,
+      0.2498
+     ]
+    },
+    "exif lens, 1 known": {
+     "photos": 184,
+     "median": [
+      0.0676,
+      0.0609,
+      0.0739
+     ],
+     "p90": [
+      0.3319,
+      0.2963,
+      0.3655
+     ]
+    },
+    "exif lens, 3 known": {
+     "photos": 184,
+     "median": [
+      0.0528,
+      0.0476,
+      0.0583
+     ],
+     "p90": [
+      0.257,
+      0.2287,
+      0.2868
+     ]
+    },
+    "exif lens, 3 long known": {
+     "photos": 175,
+     "median": [
+      0.053,
+      0.0477,
+      0.0592
+     ],
+     "p90": [
+      0.2781,
+      0.2456,
+      0.3186
+     ]
+    },
+    "exif lens, 5 known": {
+     "photos": 184,
+     "median": [
+      0.0484,
+      0.0436,
+      0.0532
+     ],
+     "p90": [
+      0.2396,
+      0.213,
+      0.2673
+     ]
+    },
+    "exif lens, size as the model says": {
+     "photos": 184,
+     "median": [
+      0.1843,
+      0.1533,
+      0.2239
+     ],
+     "p90": [
+      0.6675,
+      0.5797,
+      0.7553
+     ]
+    },
+    "exif lens, true size": {
+     "photos": 184,
+     "median": [
+      0.0387,
+      0.0349,
+      0.0426
+     ],
+     "p90": [
+      0.2072,
+      0.1844,
+      0.2332
+     ]
+    },
+    "phone lens, 1 known": {
+     "photos": 184,
+     "median": [
+      0.0944,
+      0.0856,
+      0.1021
+     ],
+     "p90": [
+      0.3864,
+      0.3534,
+      0.4188
+     ]
+    },
+    "phone lens, 3 known": {
+     "photos": 184,
+     "median": [
+      0.0776,
+      0.0709,
+      0.0836
+     ],
+     "p90": [
+      0.3109,
+      0.287,
+      0.3377
+     ]
+    },
+    "phone lens, 3 long known": {
+     "photos": 175,
+     "median": [
+      0.0784,
+      0.0718,
+      0.0854
+     ],
+     "p90": [
+      0.3467,
+      0.3134,
+      0.4062
+     ]
+    },
+    "phone lens, 5 known": {
+     "photos": 184,
+     "median": [
+      0.0721,
+      0.0659,
+      0.0776
+     ],
+     "p90": [
+      0.2944,
+      0.2712,
+      0.3205
+     ]
+    },
+    "phone lens, size as the model says": {
+     "photos": 184,
+     "median": [
+      0.1875,
+      0.1587,
+      0.2281
+     ],
+     "p90": [
+      0.6122,
+      0.5239,
+      0.6811
+     ]
+    },
+    "phone lens, true size": {
+     "photos": 184,
+     "median": [
+      0.0617,
+      0.0562,
+      0.0659
+     ],
+     "p90": [
+      0.258,
+      0.235,
+      0.2815
+     ]
+    },
+    "right angles, 3 known": {
+     "photos": 184,
+     "median": [
+      0.0492,
+      0.0437,
+      0.0545
+     ],
+     "p90": [
+      0.2559,
+      0.2271,
+      0.2842
+     ]
+    },
+    "right angles, 5 known": {
+     "photos": 184,
+     "median": [
+      0.045,
+      0.0401,
+      0.0499
+     ],
+     "p90": [
+      0.2392,
+      0.2129,
+      0.265
+     ]
+    },
+    "right angles, bend, 3 known": {
+     "photos": 184,
+     "median": [
+      0.0484,
+      0.0432,
+      0.0536
+     ],
+     "p90": [
+      0.2483,
+      0.2227,
+      0.2756
+     ]
+    },
+    "right angles, bend, 5 known": {
+     "photos": 184,
+     "median": [
+      0.0431,
+      0.0386,
+      0.0473
+     ],
+     "p90": [
+      0.225,
+      0.2027,
+      0.25
+     ]
+    },
+    "right angles, true size": {
+     "photos": 184,
+     "median": [
+      0.0364,
+      0.0324,
+      0.0403
+     ],
+     "p90": [
+      0.2067,
+      0.1852,
+      0.2317
+     ]
+    },
+    "true lens, 1 known": {
+     "photos": 184,
+     "median": [
+      0.0668,
+      0.0601,
+      0.0734
+     ],
+     "p90": [
+      0.3318,
+      0.296,
+      0.3659
+     ]
+    },
+    "true lens, 3 known": {
+     "photos": 184,
+     "median": [
+      0.0521,
+      0.0468,
+      0.0576
+     ],
+     "p90": [
+      0.2567,
+      0.2278,
+      0.2867
+     ]
+    },
+    "true lens, 3 long known": {
+     "photos": 175,
+     "median": [
+      0.0523,
+      0.0469,
+      0.0584
+     ],
+     "p90": [
+      0.2774,
+      0.245,
+      0.3196
+     ]
+    },
+    "true lens, 5 known": {
+     "photos": 184,
+     "median": [
+      0.0476,
+      0.0429,
+      0.0526
+     ],
+     "p90": [
+      0.2389,
+      0.2122,
+      0.2667
+     ]
+    },
+    "true lens, size as the model says": {
+     "photos": 184,
+     "median": [
+      0.1821,
+      0.1519,
+      0.2199
+     ],
+     "p90": [
+      0.6649,
+      0.5764,
+      0.7507
+     ]
+    },
+    "true lens, true size": {
+     "photos": 184,
+     "median": [
+      0.0383,
+      0.0342,
+      0.0422
+     ],
+     "p90": [
+      0.2064,
+      0.1829,
+      0.2326
+     ]
+    }
+   },
+   "changes": {
+    "three known lengths and EXIF, against one and the true lens": {
+     "photos": 184,
+     "scenes": 101,
+     "before": 0.0668,
+     "after": 0.0528,
+     "difference": [
+      -0.014,
+      -0.016,
+      -0.0121
+     ]
+    },
+    "EXIF against the usual phone lens": {
+     "photos": 184,
+     "scenes": 101,
+     "before": 0.0776,
+     "after": 0.0528,
+     "difference": [
+      -0.0248,
+      -0.0272,
+      -0.0221
+     ]
+    },
+    "EXIF against the app's fixed lens": {
+     "photos": 184,
+     "scenes": 101,
+     "before": 0.0706,
+     "after": 0.0528,
+     "difference": [
+      -0.0178,
+      -0.0207,
+      -0.015
+     ]
+    },
+    "right angles": {
+     "photos": 184,
+     "scenes": 101,
+     "before": 0.0528,
+     "after": 0.0492,
+     "difference": [
+      -0.0036,
+      -0.0051,
+      -0.0023
+     ]
+    },
+    "bend from the three known lengths": {
+     "photos": 184,
+     "scenes": 101,
+     "before": 0.0528,
+     "after": 0.0502,
+     "difference": [
+      -0.0027,
+      -0.004,
+      -0.0015
+     ]
+    },
+    "bend from five known lengths": {
+     "photos": 184,
+     "scenes": 101,
+     "before": 0.0484,
+     "after": 0.044,
+     "difference": [
+      -0.0044,
+      -0.006,
+      -0.0029
+     ]
+    },
+    "both": {
+     "photos": 184,
+     "scenes": 101,
+     "before": 0.0528,
+     "after": 0.0484,
+     "difference": [
+      -0.0044,
+      -0.0062,
+      -0.0029
+     ]
+    }
+   }
+  },
+  "metric3d, tablet-test": {
+   "errors": {
+    "app lens, 1 known": {
+     "photos": 130,
+     "median": [
+      0.056,
+      0.0473,
+      0.0687
+     ],
+     "p90": [
+      0.2389,
+      0.2066,
+      0.268
+     ]
+    },
+    "app lens, 3 known": {
+     "photos": 130,
+     "median": [
+      0.0461,
+      0.0391,
+      0.0566
+     ],
+     "p90": [
+      0.2021,
+      0.1714,
+      0.2301
+     ]
+    },
+    "app lens, 3 long known": {
+     "photos": 130,
+     "median": [
+      0.0417,
+      0.0354,
+      0.0509
+     ],
+     "p90": [
+      0.1925,
+      0.1616,
+      0.2231
+     ]
+    },
+    "app lens, 5 known": {
+     "photos": 130,
+     "median": [
+      0.0427,
+      0.0362,
+      0.0524
+     ],
+     "p90": [
+      0.1928,
+      0.1631,
+      0.2206
+     ]
+    },
+    "app lens, size as the model says": {
+     "photos": 130,
+     "median": [
+      0.1117,
+      0.088,
+      0.1395
+     ],
+     "p90": [
+      0.3643,
+      0.3002,
+      0.4231
+     ]
+    },
+    "app lens, true size": {
+     "photos": 130,
+     "median": [
+      0.0362,
+      0.0304,
+      0.0445
+     ],
+     "p90": [
+      0.168,
+      0.1416,
+      0.1938
+     ]
+    },
+    "bend, 3 known": {
+     "photos": 130,
+     "median": [
+      0.0302,
+      0.0263,
+      0.0345
+     ],
+     "p90": [
+      0.1501,
+      0.1239,
+      0.1746
+     ]
+    },
+    "bend, 5 known": {
+     "photos": 130,
+     "median": [
+      0.0265,
+      0.0232,
+      0.0301
+     ],
+     "p90": [
+      0.1353,
+      0.1123,
+      0.1584
+     ]
+    },
+    "exif lens, 1 known": {
+     "photos": 130,
+     "median": [
+      0.0418,
+      0.0362,
+      0.0482
+     ],
+     "p90": [
+      0.2037,
+      0.1705,
+      0.2344
+     ]
+    },
+    "exif lens, 3 known": {
+     "photos": 130,
+     "median": [
+      0.0337,
+      0.0293,
+      0.0386
+     ],
+     "p90": [
+      0.1649,
+      0.1368,
+      0.1925
+     ]
+    },
+    "exif lens, 3 long known": {
+     "photos": 130,
+     "median": [
+      0.0308,
+      0.0274,
+      0.0352
+     ],
+     "p90": [
+      0.1584,
+      0.133,
+      0.1859
+     ]
+    },
+    "exif lens, 5 known": {
+     "photos": 130,
+     "median": [
+      0.031,
+      0.0271,
+      0.0358
+     ],
+     "p90": [
+      0.1567,
+      0.1301,
+      0.1828
+     ]
+    },
+    "exif lens, size as the model says": {
+     "photos": 130,
+     "median": [
+      0.0855,
+      0.0696,
+      0.1048
+     ],
+     "p90": [
+      0.2808,
+      0.2529,
+      0.3222
+     ]
+    },
+    "exif lens, true size": {
+     "photos": 130,
+     "median": [
+      0.0257,
+      0.0226,
+      0.0293
+     ],
+     "p90": [
+      0.1374,
+      0.1117,
+      0.1604
+     ]
+    },
+    "phone lens, 1 known": {
+     "photos": 130,
+     "median": [
+      0.0465,
+      0.0405,
+      0.0534
+     ],
+     "p90": [
+      0.214,
+      0.1812,
+      0.2453
+     ]
+    },
+    "phone lens, 3 known": {
+     "photos": 130,
+     "median": [
+      0.0377,
+      0.0329,
+      0.0431
+     ],
+     "p90": [
+      0.1747,
+      0.1463,
+      0.2019
+     ]
+    },
+    "phone lens, 3 long known": {
+     "photos": 130,
+     "median": [
+      0.0345,
+      0.0303,
+      0.0395
+     ],
+     "p90": [
+      0.1686,
+      0.1424,
+      0.1959
+     ]
+    },
+    "phone lens, 5 known": {
+     "photos": 130,
+     "median": [
+      0.0347,
+      0.0302,
+      0.0398
+     ],
+     "p90": [
+      0.166,
+      0.1389,
+      0.1919
+     ]
+    },
+    "phone lens, size as the model says": {
+     "photos": 130,
+     "median": [
+      0.0871,
+      0.0706,
+      0.1064
+     ],
+     "p90": [
+      0.2784,
+      0.2512,
+      0.3099
+     ]
+    },
+    "phone lens, true size": {
+     "photos": 130,
+     "median": [
+      0.0295,
+      0.0254,
+      0.034
+     ],
+     "p90": [
+      0.1437,
+      0.1203,
+      0.1706
+     ]
+    },
+    "right angles, 3 known": {
+     "photos": 130,
+     "median": [
+      0.0303,
+      0.0257,
+      0.0357
+     ],
+     "p90": [
+      0.1538,
+      0.1227,
+      0.1881
+     ]
+    },
+    "right angles, 5 known": {
+     "photos": 130,
+     "median": [
+      0.028,
+      0.0237,
+      0.033
+     ],
+     "p90": [
+      0.1458,
+      0.1163,
+      0.1778
+     ]
+    },
+    "right angles, bend, 3 known": {
+     "photos": 130,
+     "median": [
+      0.0282,
+      0.0245,
+      0.0326
+     ],
+     "p90": [
+      0.1439,
+      0.1166,
+      0.1732
+     ]
+    },
+    "right angles, bend, 5 known": {
+     "photos": 130,
+     "median": [
+      0.0253,
+      0.0222,
+      0.0291
+     ],
+     "p90": [
+      0.1309,
+      0.1077,
+      0.1563
+     ]
+    },
+    "right angles, true size": {
+     "photos": 130,
+     "median": [
+      0.023,
+      0.0197,
+      0.027
+     ],
+     "p90": [
+      0.1265,
+      0.1013,
+      0.1559
+     ]
+    },
+    "true lens, 1 known": {
+     "photos": 130,
+     "median": [
+      0.0418,
+      0.0362,
+      0.0483
+     ],
+     "p90": [
+      0.2043,
+      0.1711,
+      0.2349
+     ]
+    },
+    "true lens, 3 known": {
+     "photos": 130,
+     "median": [
+      0.0336,
+      0.0292,
+      0.0387
+     ],
+     "p90": [
+      0.1656,
+      0.1374,
+      0.1934
+     ]
+    },
+    "true lens, 3 long known": {
+     "photos": 130,
+     "median": [
+      0.0308,
+      0.0272,
+      0.0352
+     ],
+     "p90": [
+      0.1592,
+      0.1339,
+      0.1864
+     ]
+    },
+    "true lens, 5 known": {
+     "photos": 130,
+     "median": [
+      0.0309,
+      0.0268,
+      0.0359
+     ],
+     "p90": [
+      0.1575,
+      0.1309,
+      0.1839
+     ]
+    },
+    "true lens, size as the model says": {
+     "photos": 130,
+     "median": [
+      0.0851,
+      0.0694,
+      0.1052
+     ],
+     "p90": [
+      0.2799,
+      0.2516,
+      0.3203
+     ]
+    },
+    "true lens, true size": {
+     "photos": 130,
+     "median": [
+      0.0257,
+      0.0226,
+      0.0293
+     ],
+     "p90": [
+      0.1372,
+      0.112,
+      0.1607
+     ]
+    }
+   },
+   "changes": {
+    "three known lengths and EXIF, against one and the true lens": {
+     "photos": 130,
+     "scenes": 34,
+     "before": 0.0418,
+     "after": 0.0337,
+     "difference": [
+      -0.0081,
+      -0.0097,
+      -0.0068
+     ]
+    },
+    "EXIF against the usual phone lens": {
+     "photos": 130,
+     "scenes": 34,
+     "before": 0.0377,
+     "after": 0.0337,
+     "difference": [
+      -0.004,
+      -0.0054,
+      -0.0026
+     ]
+    },
+    "EXIF against the app's fixed lens": {
+     "photos": 130,
+     "scenes": 34,
+     "before": 0.0461,
+     "after": 0.0337,
+     "difference": [
+      -0.0124,
+      -0.021,
+      -0.0059
+     ]
+    },
+    "right angles": {
+     "photos": 130,
+     "scenes": 34,
+     "before": 0.0337,
+     "after": 0.0303,
+     "difference": [
+      -0.0034,
+      -0.0051,
+      -0.0016
+     ]
+    },
+    "bend from the three known lengths": {
+     "photos": 130,
+     "scenes": 34,
+     "before": 0.0337,
+     "after": 0.0302,
+     "difference": [
+      -0.0035,
+      -0.0049,
+      -0.0022
+     ]
+    },
+    "bend from five known lengths": {
+     "photos": 130,
+     "scenes": 34,
+     "before": 0.031,
+     "after": 0.0265,
+     "difference": [
+      -0.0045,
+      -0.0064,
+      -0.0029
+     ]
+    },
+    "both": {
+     "photos": 130,
+     "scenes": 34,
+     "before": 0.0337,
+     "after": 0.0282,
+     "difference": [
+      -0.0055,
+      -0.0077,
+      -0.0034
+     ]
+    }
+   }
+  },
+  "metric3d, tune": {
+   "errors": {
+    "app lens, 1 known": {
+     "photos": 171,
+     "median": [
+      0.0843,
+      0.0761,
+      0.0927
+     ],
+     "p90": [
+      0.3691,
+      0.3383,
+      0.4024
+     ]
+    },
+    "app lens, 3 known": {
+     "photos": 171,
+     "median": [
+      0.0674,
+      0.0608,
+      0.0741
+     ],
+     "p90": [
+      0.2946,
+      0.2701,
+      0.3178
+     ]
+    },
+    "app lens, 3 long known": {
+     "photos": 162,
+     "median": [
+      0.0672,
+      0.0607,
+      0.0753
+     ],
+     "p90": [
+      0.3165,
+      0.287,
+      0.3481
+     ]
+    },
+    "app lens, 5 known": {
+     "photos": 171,
+     "median": [
+      0.0621,
+      0.0561,
+      0.0679
+     ],
+     "p90": [
+      0.2765,
+      0.2539,
+      0.2981
+     ]
+    },
+    "app lens, size as the model says": {
+     "photos": 171,
+     "median": [
+      0.1691,
+      0.1461,
+      0.2101
+     ],
+     "p90": [
+      0.5322,
+      0.4658,
+      0.6122
+     ]
+    },
+    "app lens, true size": {
+     "photos": 171,
+     "median": [
+      0.0524,
+      0.0475,
+      0.0584
+     ],
+     "p90": [
+      0.2461,
+      0.2231,
+      0.2663
+     ]
+    },
+    "bend, 3 known": {
+     "photos": 171,
+     "median": [
+      0.0505,
+      0.046,
+      0.0555
+     ],
+     "p90": [
+      0.251,
+      0.2261,
+      0.2777
+     ]
+    },
+    "bend, 5 known": {
+     "photos": 171,
+     "median": [
+      0.0447,
+      0.0407,
+      0.0492
+     ],
+     "p90": [
+      0.2305,
+      0.2087,
+      0.2548
+     ]
+    },
+    "exif lens, 1 known": {
+     "photos": 171,
+     "median": [
+      0.0675,
+      0.0615,
+      0.0745
+     ],
+     "p90": [
+      0.3371,
+      0.2978,
+      0.3774
+     ]
+    },
+    "exif lens, 3 known": {
+     "photos": 171,
+     "median": [
+      0.0528,
+      0.0477,
+      0.058
+     ],
+     "p90": [
+      0.2581,
+      0.2284,
+      0.2883
+     ]
+    },
+    "exif lens, 3 long known": {
+     "photos": 162,
+     "median": [
+      0.0523,
+      0.048,
+      0.0585
+     ],
+     "p90": [
+      0.278,
+      0.2478,
+      0.3238
+     ]
+    },
+    "exif lens, 5 known": {
+     "photos": 171,
+     "median": [
+      0.0481,
+      0.0437,
+      0.0527
+     ],
+     "p90": [
+      0.2399,
+      0.2112,
+      0.2676
+     ]
+    },
+    "exif lens, size as the model says": {
+     "photos": 171,
+     "median": [
+      0.1734,
+      0.1426,
+      0.223
+     ],
+     "p90": [
+      0.5826,
+      0.4823,
+      0.6575
+     ]
+    },
+    "exif lens, true size": {
+     "photos": 171,
+     "median": [
+      0.0396,
+      0.0359,
+      0.0432
+     ],
+     "p90": [
+      0.2109,
+      0.1874,
+      0.236
+     ]
+    },
+    "phone lens, 1 known": {
+     "photos": 171,
+     "median": [
+      0.0912,
+      0.0828,
+      0.0996
+     ],
+     "p90": [
+      0.3777,
+      0.3469,
+      0.4104
+     ]
+    },
+    "phone lens, 3 known": {
+     "photos": 171,
+     "median": [
+      0.0735,
+      0.0671,
+      0.0797
+     ],
+     "p90": [
+      0.3009,
+      0.2766,
+      0.3239
+     ]
+    },
+    "phone lens, 3 long known": {
+     "photos": 162,
+     "median": [
+      0.0722,
+      0.0659,
+      0.0797
+     ],
+     "p90": [
+      0.3195,
+      0.2942,
+      0.3503
+     ]
+    },
+    "phone lens, 5 known": {
+     "photos": 171,
+     "median": [
+      0.0678,
+      0.0615,
+      0.0735
+     ],
+     "p90": [
+      0.2821,
+      0.2595,
+      0.3036
+     ]
+    },
+    "phone lens, size as the model says": {
+     "photos": 171,
+     "median": [
+      0.1648,
+      0.1416,
+      0.1998
+     ],
+     "p90": [
+      0.4999,
+      0.4415,
+      0.5734
+     ]
+    },
+    "phone lens, true size": {
+     "photos": 171,
+     "median": [
+      0.0572,
+      0.0515,
+      0.0628
+     ],
+     "p90": [
+      0.2495,
+      0.2273,
+      0.274
+     ]
+    },
+    "right angles, 3 known": {
+     "photos": 171,
+     "median": [
+      0.0501,
+      0.0459,
+      0.0553
+     ],
+     "p90": [
+      0.2603,
+      0.2288,
+      0.2954
+     ]
+    },
+    "right angles, 5 known": {
+     "photos": 171,
+     "median": [
+      0.0456,
+      0.0417,
+      0.0501
+     ],
+     "p90": [
+      0.2414,
+      0.2133,
+      0.2725
+     ]
+    },
+    "right angles, bend, 3 known": {
+     "photos": 171,
+     "median": [
+      0.0493,
+      0.045,
+      0.0544
+     ],
+     "p90": [
+      0.2529,
+      0.2257,
+      0.2809
+     ]
+    },
+    "right angles, bend, 5 known": {
+     "photos": 171,
+     "median": [
+      0.0439,
+      0.0398,
+      0.0484
+     ],
+     "p90": [
+      0.2313,
+      0.2081,
+      0.257
+     ]
+    },
+    "right angles, true size": {
+     "photos": 171,
+     "median": [
+      0.0373,
+      0.034,
+      0.0409
+     ],
+     "p90": [
+      0.2171,
+      0.1879,
+      0.2478
+     ]
+    },
+    "true lens, 1 known": {
+     "photos": 171,
+     "median": [
+      0.0665,
+      0.0607,
+      0.0734
+     ],
+     "p90": [
+      0.3358,
+      0.2965,
+      0.3763
+     ]
+    },
+    "true lens, 3 known": {
+     "photos": 171,
+     "median": [
+      0.0519,
+      0.0472,
+      0.057
+     ],
+     "p90": [
+      0.2571,
+      0.227,
+      0.2868
+     ]
+    },
+    "true lens, 3 long known": {
+     "photos": 162,
+     "median": [
+      0.0513,
+      0.0468,
+      0.0574
+     ],
+     "p90": [
+      0.2775,
+      0.2459,
+      0.3215
+     ]
+    },
+    "true lens, 5 known": {
+     "photos": 171,
+     "median": [
+      0.0472,
+      0.0431,
+      0.0515
+     ],
+     "p90": [
+      0.2389,
+      0.2106,
+      0.2659
+     ]
+    },
+    "true lens, size as the model says": {
+     "photos": 171,
+     "median": [
+      0.1725,
+      0.1417,
+      0.2191
+     ],
+     "p90": [
+      0.5792,
+      0.4798,
+      0.653
+     ]
+    },
+    "true lens, true size": {
+     "photos": 171,
+     "median": [
+      0.0388,
+      0.0352,
+      0.0424
+     ],
+     "p90": [
+      0.2095,
+      0.1864,
+      0.2346
+     ]
+    }
+   },
+   "changes": {
+    "three known lengths and EXIF, against one and the true lens": {
+     "photos": 171,
+     "scenes": 99,
+     "before": 0.0665,
+     "after": 0.0528,
+     "difference": [
+      -0.0137,
+      -0.0156,
+      -0.0119
+     ]
+    },
+    "EXIF against the usual phone lens": {
+     "photos": 171,
+     "scenes": 99,
+     "before": 0.0735,
+     "after": 0.0528,
+     "difference": [
+      -0.0207,
+      -0.0248,
+      -0.0165
+     ]
+    },
+    "EXIF against the app's fixed lens": {
+     "photos": 171,
+     "scenes": 99,
+     "before": 0.0674,
+     "after": 0.0528,
+     "difference": [
+      -0.0146,
+      -0.0191,
+      -0.0105
+     ]
+    },
+    "right angles": {
+     "photos": 171,
+     "scenes": 99,
+     "before": 0.0528,
+     "after": 0.0501,
+     "difference": [
+      -0.0027,
+      -0.0041,
+      -0.0015
+     ]
+    },
+    "bend from the three known lengths": {
+     "photos": 171,
+     "scenes": 99,
+     "before": 0.0528,
+     "after": 0.0505,
+     "difference": [
+      -0.0023,
+      -0.0037,
+      -0.0011
+     ]
+    },
+    "bend from five known lengths": {
+     "photos": 171,
+     "scenes": 99,
+     "before": 0.0481,
+     "after": 0.0447,
+     "difference": [
+      -0.0034,
+      -0.0048,
+      -0.0022
+     ]
+    },
+    "both": {
+     "photos": 171,
+     "scenes": 99,
+     "before": 0.0528,
+     "after": 0.0493,
+     "difference": [
+      -0.0035,
+      -0.0052,
+      -0.0021
+     ]
+    }
+   }
+  }
+ },
+ "photos joined": {
+  "metric3d, walk-test": {
+   "groups": 16,
+   "photos": 136,
+   "photos joined": 79,
+   "groups with none joined": 0,
+   "camera turned wrong by, degrees": {
+    "median": 0.66,
+    "over 10": 0.0
+   },
+   "errors": {
+    "alone, 3 known in another photo": {
+     "photos": 79,
+     "median": [
+      0.0715,
+      0.0582,
+      0.0841
+     ],
+     "p90": [
+      0.2089,
+      0.1501,
+      0.327
+     ]
+    },
+    "alone, 3 known in the photo": {
+     "photos": 79,
+     "median": [
+      0.0283,
+      0.0237,
+      0.0359
+     ],
+     "p90": [
+      0.1135,
+      0.0914,
+      0.142
+     ]
+    },
+    "alone, true size": {
+     "photos": 79,
+     "median": [
+      0.0222,
+      0.0183,
+      0.0278
+     ],
+     "p90": [
+      0.0933,
+      0.0762,
+      0.1174
+     ]
+    },
+    "joined, 3 known in another photo": {
+     "photos": 79,
+     "median": [
+      0.0336,
+      0.0276,
+      0.0441
+     ],
+     "p90": [
+      0.1188,
+      0.0945,
+      0.1495
+     ]
+    },
+    "joined, 3 known in the photo": {
+     "photos": 79,
+     "median": [
+      0.0283,
+      0.0237,
+      0.0359
+     ],
+     "p90": [
+      0.1135,
+      0.0914,
+      0.142
+     ]
+    },
+    "joined, true size": {
+     "photos": 79,
+     "median": [
+      0.0222,
+      0.0183,
+      0.0278
+     ],
+     "p90": [
+      0.0933,
+      0.0762,
+      0.1174
+     ]
+    }
+   },
+   "changes": {
+    "3 known in the photo": {
+     "photos": 79,
+     "scenes": 16,
+     "before": 0.0283,
+     "after": 0.0283,
+     "difference": [
+      -0.0,
+      -0.0,
+      0.0
+     ]
+    },
+    "3 known in another photo": {
+     "photos": 79,
+     "scenes": 16,
+     "before": 0.0715,
+     "after": 0.0336,
+     "difference": [
+      -0.0379,
+      -0.0522,
+      -0.0237
+     ]
+    },
+    "true size": {
+     "photos": 79,
+     "scenes": 16,
+     "before": 0.0222,
+     "after": 0.0222,
+     "difference": [
+      0.0,
+      -0.0,
+      0.0
+     ]
+    }
+   }
+  },
+  "metric3d, walk-tune": {
+   "groups": 15,
+   "photos": 123,
+   "photos joined": 82,
+   "groups with none joined": 0,
+   "camera turned wrong by, degrees": {
+    "median": 1.25,
+    "over 10": 0.0
+   },
+   "errors": {
+    "alone, 3 known in another photo": {
+     "photos": 82,
+     "median": [
+      0.0842,
+      0.0702,
+      0.1097
+     ],
+     "p90": [
+      0.282,
+      0.2088,
+      0.38
+     ]
+    },
+    "alone, 3 known in the photo": {
+     "photos": 82,
+     "median": [
+      0.0366,
+      0.0269,
+      0.0586
+     ],
+     "p90": [
+      0.2198,
+      0.1484,
+      0.3241
+     ]
+    },
+    "alone, true size": {
+     "photos": 82,
+     "median": [
+      0.0273,
+      0.0203,
+      0.0467
+     ],
+     "p90": [
+      0.1845,
+      0.1255,
+      0.2842
+     ]
+    },
+    "joined, 3 known in another photo": {
+     "photos": 82,
+     "median": [
+      0.05,
+      0.0381,
+      0.0785
+     ],
+     "p90": [
+      0.2564,
+      0.1645,
+      0.4057
+     ]
+    },
+    "joined, 3 known in the photo": {
+     "photos": 82,
+     "median": [
+      0.0366,
+      0.0269,
+      0.0586
+     ],
+     "p90": [
+      0.2198,
+      0.1484,
+      0.3241
+     ]
+    },
+    "joined, true size": {
+     "photos": 82,
+     "median": [
+      0.0273,
+      0.0203,
+      0.0467
+     ],
+     "p90": [
+      0.1845,
+      0.1255,
+      0.2842
+     ]
+    }
+   },
+   "changes": {
+    "3 known in the photo": {
+     "photos": 82,
+     "scenes": 15,
+     "before": 0.0366,
+     "after": 0.0366,
+     "difference": [
+      -0.0,
+      -0.0,
+      0.0
+     ]
+    },
+    "3 known in another photo": {
+     "photos": 82,
+     "scenes": 15,
+     "before": 0.0842,
+     "after": 0.05,
+     "difference": [
+      -0.0342,
+      -0.0433,
+      -0.0218
+     ]
+    },
+    "true size": {
+     "photos": 82,
+     "scenes": 15,
+     "before": 0.0273,
+     "after": 0.0273,
+     "difference": [
+      -0.0,
+      -0.0,
+      0.0
+     ]
+    }
+   }
+  }
+ }
+}
