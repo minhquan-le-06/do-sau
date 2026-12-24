@@ -4,6 +4,7 @@
 export class Problem extends Error {}
 
 const local = {
+  eager: true, // it can draw several pictures at once, so some may be drawn before they are asked for
   async status() {
     const status = await (await ask("api/status")).json();
     const cpu = (status.cpu || "CPU").replace(/\((R|TM)\)/g, "").replace(/\s+/g, " ").trim();

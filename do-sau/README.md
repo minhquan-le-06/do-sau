@@ -71,6 +71,10 @@ Thời gian mô hình chạy cho một ảnh, đo trên máy cloud 4 nhân (Xeon
 | Vừa | 0,6 giây | 2,1 giây |
 | Kỹ | 2,5 giây | 9,3 giây |
 
+Khi bạn đổi lựa chọn, bản nhỏ của bản đồ và của ảnh xóa phông hiện trước, bản nét thay vào sau. Bản nào đã vẽ rồi thì hiện lại ngay.
+Trên máy, app vẽ sẵn những gì các tab khác cần trong lúc bạn xem bản đồ. Máy vẽ chậm thì Ảnh 3D và Nghịch tự giảm nét lúc đang chuyển động
+để nút vẫn ăn ngay, dừng lại một chút là nét đủ.
+
 Xóa phông và Nghịch cần thêm một mạng nhỏ để tìm mép vật, khoảng 0,2 giây cho mỗi ảnh trên máy đó và chỉ chạy một lần.
 Trên bản web, nếu mạng nhỏ này chưa tải được thì hai phần đó báo lỗi sau tối đa 20 giây, còn bản đồ vẫn dùng bình thường.
 

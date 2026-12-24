@@ -15,6 +15,8 @@
   --muted: #4d6069;
   --line: #b4c6cf;
   --magenta: #ad1267;
+  --hover: #e8f0f4;
+  --pressed: #c9dbe4;
   font: 400 16px/1.5 Barlow, "Segoe UI", sans-serif;
 }
 
@@ -53,10 +55,15 @@ button {
   background: var(--sheet);
   cursor: pointer;
 }
-button:hover:not(:disabled) { border-color: var(--deep); }
+button, label { user-select: none; touch-action: manipulation; }
+button, fieldset label { transition: background-color 0.15s, border-color 0.15s, transform 0.15s; }
+button:hover:not(:disabled) { border-color: var(--deep); background: var(--hover); }
 button:disabled { opacity: 0.5; cursor: default; }
 button.main { background: var(--deep); border-color: var(--deep); color: #fff; }
-button.main:hover:not(:disabled) { background: #0a2b4d; }
+button.main:hover:not(:disabled) { background: #1b5288; }
+/* Pressed: at once, without the soft change that follows when it is let go. */
+button:active:not(:disabled), fieldset label:active:not(:has(:disabled)) { background: var(--pressed); border-color: var(--deep); transform: translateY(1px) scale(0.985); transition-duration: 0s; }
+button.main:active:not(:disabled) { background: #0a2b4d; }
 :focus-visible { outline: 3px solid var(--magenta); outline-offset: 2px; }
 
 /* Stage */
@@ -65,6 +72,7 @@ button.main:hover:not(:disabled) { background: #0a2b4d; }
 #start { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 400px); gap: 48px; align-items: center; }
 #sample { position: relative; padding: 0; border: 0; border-radius: 0; background: none; line-height: 0; overflow: hidden; }
 #sample:disabled { opacity: 1; }
+#sample:active:not(:disabled) span { background: var(--pressed); }
 #sample img { width: 100%; height: auto; }
 #sample .half { position: absolute; inset: 0; clip-path: inset(0 0 0 50%); transition: clip-path 0.35s ease-out; }
 #sample:hover .half, #sample:focus-visible .half { clip-path: inset(0 0 0 12%); }
@@ -89,7 +97,9 @@ button.main:hover:not(:disabled) { background: #0a2b4d; }
 #play[data-playing="lamp"] { cursor: none; }
 #play[data-playing="words"] { cursor: move; }
 body[data-view="focus"] #picture { cursor: crosshair; }
-#busy { position: absolute; left: 0; bottom: 0; padding: 8px 14px; background: var(--sheet); font-weight: 600; }
+#busy { position: absolute; left: 0; bottom: 0; padding: 8px 14px 10px; background: var(--sheet); font-weight: 600; pointer-events: none; overflow: hidden; }
+#busy::after { content: ""; position: absolute; left: 0; bottom: 0; width: 40%; height: 3px; background: var(--deep); animation: busy 1s ease-in-out infinite alternate; }
+@keyframes busy { to { transform: translateX(150%); } }
 #frame.arriving #picture { animation: sounding 0.7s ease-in-out; }
 @keyframes sounding { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
 .mark { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 2px solid #fff; outline: 2px solid var(--magenta); border-radius: 50%; pointer-events: none; }
@@ -111,16 +121,19 @@ body:not([data-view="focus"]) #handle, body[data-view="solid"] #ruler, body[data
 #panel { display: flex; flex-direction: column; gap: 14px; padding: 12px 20px 16px; background: var(--sheet); border-left: 1px solid var(--line); overflow-y: auto; }
 #panel p { color: var(--muted); font-size: 15px; line-height: 1.4; }
 .tabs { display: grid; grid-template-columns: repeat(4, auto); border-bottom: 1px solid var(--line); }
-.tabs button { min-height: 40px; padding: 0; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--muted); }
-.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--deep); }
+.tabs { margin: 0 -8px; }
+.tabs button { min-height: 44px; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; border-radius: 4px 4px 0 0; background: none; color: var(--muted); }
+.tabs button:hover:not(:disabled) { color: var(--ink); border-color: transparent; }
+.tabs button:active:not(:disabled) { border-color: transparent; transform: none; }
+.tabs button[aria-selected="true"]:not(:disabled) { color: var(--deep); border-bottom-color: var(--deep); }
 [role="tabpanel"] { display: grid; gap: 14px; }
 
 fieldset { border: 0; padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 legend { padding: 0 0 6px; font-weight: 600; font-size: 15px; }
 fieldset label { position: relative; display: block; padding: 7px 0; text-align: center; font-size: 15px; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
-fieldset label:hover { border-color: var(--deep); }
-fieldset label:has(:disabled) { opacity: 0.5; border-color: var(--line); cursor: default; }
-fieldset label:has(:checked) { border-color: var(--deep); box-shadow: inset 0 0 0 1px var(--deep); font-weight: 600; }
+fieldset label:hover { border-color: var(--deep); background: var(--hover); }
+fieldset label:has(:disabled) { opacity: 0.5; border-color: var(--line); background: none; cursor: default; }
+fieldset label:has(:checked) { border-color: var(--deep); box-shadow: inset 0 0 0 1px var(--deep); background: var(--hover); }
 fieldset label:has(:focus-visible) { outline: 3px solid var(--magenta); outline-offset: 2px; }
 fieldset input { position: absolute; opacity: 0; }
 .palettes i { display: block; height: 16px; margin: -1px 6px 6px; }
@@ -137,6 +150,8 @@ fieldset input { position: absolute; opacity: 0; }
 .toys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .toys button { min-height: 42px; padding: 0 4px; }
 .toys button[aria-pressed="true"] { background: var(--deep); border-color: var(--deep); color: #fff; }
+.toys button[aria-pressed="true"]:hover { background: #1b5288; }
+.toys button[aria-pressed="true"]:active { background: #0a2b4d; }
 .toys button.chosen { box-shadow: 0 5px 0 -1px var(--sheet), 0 7px 0 -1px var(--magenta); }
 [data-options] { display: grid; gap: 14px; }
 fieldset.colours { grid-template-columns: repeat(5, 1fr); }
@@ -168,5 +183,6 @@ fieldset.two { grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   #frame.arriving #picture { animation: none; }
-  #sample .half { transition: none; }
+  #sample .half, button, fieldset label { transition: none; }
+  #busy::after { animation: none; width: 100%; }
 }

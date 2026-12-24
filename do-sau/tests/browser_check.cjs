@@ -28,7 +28,11 @@ const [address, photo, folder] = process.argv.slice(2);
     while (underway.size) await page.waitForTimeout(100);
     await page.waitForTimeout(900);
   };
-  const source = () => page.getAttribute("#picture", "src");
+  /** The address of the picture on screen, once it is the full one and not the small one that comes first. */
+  const source = async () => {
+    await page.waitForSelector('#frame[data-draft="false"]');
+    return page.getAttribute("#picture", "src");
+  };
   /** Click the button that saves this. Returns where the file is. */
   const save = async (kind) => {
     const [file] = await Promise.all([page.waitForEvent("download"), page.click(`[data-save="${kind}"]`)]);
@@ -75,6 +79,75 @@ const [address, photo, folder] = process.argv.slice(2);
   await shot("3b-anh-goc");
   await page.keyboard.up("Enter");
   await page.waitForFunction((old) => document.getElementById("picture").src === old, before);
+
+  // Every control shows at once that it is being pressed, and that the mouse is over it.
+  const look = (target) => target.evaluate((one) => ["backgroundColor", "transform"].map((what) => getComputedStyle(one)[what]).join());
+  const changed = async (target, from) => { // the computer may be busy with a picture
+    for (let i = 0; i < 40 && from.includes(await look(target)); i++) await page.waitForTimeout(50);
+    const now = await look(target);
+    return !from.includes(now) && now;
+  };
+  for (const [view, controls] of Object.entries({
+    map: ["#open", "#tab-map", "label:has([value=xam])", '[data-save="map"]', '[data-save="depth16"]', "#original", "label:has([value=ky])"],
+    focus: ["#tab-focus", '[data-save="focus"]'],
+    solid: ['[data-save="solid"]', '[data-save="solid-video"]'],
+    play: ['[data-toy="lamp"]', '[data-toy="fog"]', "label:has([value=hong])", "#lucky", "#toys-off", '[data-save="play"]', '[data-save="play-video"]'],
+  })) {
+    await page.click(`#tab-${view}`);
+    for (const name of controls) {
+      const target = page.locator(name).first(), spot = await target.evaluate((one) => (one.scrollIntoView({ block: "nearest" }), one.getBoundingClientRect().toJSON()));
+      const middle = [spot.x + spot.width / 2, spot.y + spot.height / 2];
+      await page.mouse.move(3, 300);
+      await page.waitForTimeout(200);
+      const usual = await look(target);
+      await page.mouse.move(...middle);
+      assert(await changed(target, [usual]), `${name} shows that the mouse is over it`);
+      await page.waitForTimeout(200); // the change is a soft one
+      const pointed = await look(target);
+      await page.mouse.down();
+      assert(await changed(target, [usual, pointed]), `${name} shows that it is pressed`);
+      await page.mouse.move(3, 300); // let go beside it: that is no click, except on a tab, which opens when it is pressed
+      await page.mouse.up();
+    }
+  }
+  assert.equal(await page.getAttribute('[data-toy="fog"]', "aria-pressed"), "false");
+  console.log("pressed controls show it: OK");
+
+  // A small picture comes first and then the full one. What was already drawn is back at once, without asking for it again.
+  await page.click("#tab-map");
+  before = await source();
+  const sizes = [];
+  const measured = () => page.evaluate(() => document.getElementById("picture").decode().then(() => document.getElementById("picture").naturalWidth, () => 0));
+  await page.fill("#contours", "35");
+  await page.waitForSelector('#frame[data-draft="true"]');
+  sizes.push(await measured());
+  await source();
+  sizes.push(await measured());
+  assert(sizes[0] && sizes[0] < sizes[1], `the small picture comes first (${sizes})`);
+  await settled();
+  let asked = 0;
+  const count = (request) => /\/api\//.test(request.url()) && asked++;
+  page.on("request", count);
+  await page.fill("#contours", "20");
+  await page.waitForTimeout(100);
+  assert.equal(await page.getAttribute("#frame", "data-draft"), "false");
+  assert(asked === 0 && (await measured()) === sizes[1], "a picture that was drawn before is kept");
+  page.off("request", count);
+  // Work that takes long says so on the photo.
+  if (local) {
+    await page.route("**/focus?**", async (route) => (await page.waitForTimeout(800), route.continue()));
+    await page.click("#tab-focus");
+    await page.fill("#strength", "40");
+    await page.waitForSelector("#busy:not([hidden])");
+    assert.equal(await page.textContent("#busy"), "Đang xóa phông…");
+    await source();
+    await page.waitForSelector("#busy", { state: "hidden" });
+    await page.unroute("**/focus?**");
+    await page.fill("#strength", "50");
+    await page.click("#tab-map");
+  }
+  before = await source();
+  console.log("small picture first, kept pictures, long work: OK");
 
   await page.click("#tab-focus");
   await page.waitForFunction((old) => document.getElementById("picture").src !== old, before);
@@ -545,6 +618,50 @@ const [address, photo, folder] = process.argv.slice(2);
   await page.setInputFiles("#file", photo);
   await settled();
   assert(await page.isVisible("#picture"), "a good photo still opens after bad ones");
+
+  if (local) {
+    // A tab that couldn't be loaded says so, and pressing it again tries again.
+    const other = await context.newPage();
+    await other.goto(address);
+    await other.waitForSelector("#choose:not([disabled])");
+    let refuse = true;
+    await other.route(/\/api\/photos\/[^/]+\/(relief|deep|focus)\?/, (route) => (refuse ? route.fulfill({ status: 500, body: "{}" }) : route.continue()));
+    await other.click("#sample");
+    await other.waitForSelector('#frame[data-draft="false"]');
+    const shows = { focus: () => document.getElementById("picture").alt === "Ảnh đã xóa phông", solid: () => !document.getElementById("solid").hidden, play: () => !document.getElementById("play").hidden };
+    for (const [view, shown] of Object.entries(shows)) {
+      refuse = true;
+      await other.click(`#tab-${view}`);
+      await other.waitForSelector("#notice:not([hidden])");
+      await other.evaluate(() => (document.getElementById("notice").hidden = true));
+      refuse = false;
+      await other.click(`#tab-${view}`);
+      await other.waitForFunction(shown, null, { timeout: 10000 });
+    }
+    // The relief is drawn at its full size soon after it has come to rest, also on a slow computer.
+    await other.click("#tab-solid");
+    await other.waitForTimeout(2000);
+    await other.uncheck("#sway");
+    await other.waitForTimeout(3000);
+    assert(await other.evaluate(() => { const { width, clientWidth } = document.getElementById("solid"); return width === clientWidth * devicePixelRatio; }), "the relief at rest has its full size");
+    await other.close();
+    // A graphics driver that refuses a drawing program: that is said, and the picture stays.
+    const third = await context.newPage();
+    await third.route("**/play.js", async (route) => {
+      const reply = await route.fetch();
+      await route.fulfill({ response: reply, body: (await reply.text()).replace("vec3 colour = seen(", "vec3 colour = unknown + seen(") });
+    });
+    await third.goto(address);
+    await third.waitForSelector("#choose:not([disabled])");
+    await third.click("#sample");
+    await third.waitForSelector('#frame[data-draft="false"]');
+    await third.click("#tab-play");
+    await third.waitForSelector("#notice:not([hidden])");
+    assert((await third.textContent("#notice")).includes("không mở được phần Nghịch"));
+    assert(await third.isVisible("#picture"));
+    await third.close();
+    console.log("a tab that failed, relief at rest, refused graphics: OK");
+  }
 
   if (!local) {
     // The site fetches the edge network by itself. When the answer never comes, that has to be said, and the rest must go on.

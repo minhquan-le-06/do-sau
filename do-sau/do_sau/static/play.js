@@ -396,6 +396,14 @@ export class Play {
     this.write(null);
   }
 
+  /** Resolves when the programs are built, without holding up the page where the browser can say how far it is. */
+  async ready() {
+    const { gl } = this, asks = gl.getExtension("KHR_parallel_shader_compile");
+    const passes = [this.scene, this.front, ...this.splitter.passes];
+    while (asks && !gl.isContextLost() && passes.some(({ program }) => !gl.getProgramParameter(program, asks.COMPLETION_STATUS_KHR))) await new Promise((go) => setTimeout(go, 16));
+    if (!gl.isContextLost()) for (const pass of passes) pass.check(); // throws here, where the person can still be told
+  }
+
   /** `small`: also keep smaller copies, so that a picture drawn at a small size isn't jagged. */
   texture(name, small, fill) {
     const { gl } = this;

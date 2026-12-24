@@ -19,6 +19,7 @@ const HINTS = {
 const SAYINGS = ["Xin chào", "Đi trốn", "Mưa rồi", "Lạc trôi", "Ai đó?", "Về nhà", "Ở đây nè"];
 const WHEEL = { lamp: "lampDepth", water: "level", fog: "fogStart", sky: "amount", words: "wordsDepth" };
 const HIGHEST = 0.92; // of the way from the ground to the eye: more water than this would only be a wall
+const SLOW = 36; // milliseconds: with drawings that take longer than this, the buttons feel slow too
 const LONGEST = 1280; // of the picture while it moves; a saved picture has the photo's full size
 const STEPS = { ArrowLeft: [-0.03, 0], ArrowRight: [0.03, 0], ArrowUp: [0, -0.03], ArrowDown: [0, 0.03] };
 
@@ -28,6 +29,7 @@ const between = (low, high) => low + Math.random() * (high - low);
 
 /** How large to draw while things move, from 0.4 to 1: smaller when a drawing takes too long, larger again when there is time to spare. */
 export class Pace {
+  static pressed = -1000; // when a button was last pressed
   size = 1;
   usual = 16; // milliseconds a drawing takes, a running average
   quick = 0; // for so many milliseconds drawings have been quick
@@ -42,12 +44,19 @@ export class Pace {
     this.row = drawing ? this.row + 1 : 0;
   }
 
+  /** On a slow computer a drawing makes way for a moment after a press, so that the button can show it first. So does the `first` one. */
+  yields(now, first) {
+    return now - Pace.pressed < 60 && (first || this.usual > 22);
+  }
+
   took(passed) {
     this.usual = 0.9 * this.usual + 0.1 * passed;
+    const crawling = passed > 90 && this.crawled; // twice in a row: far too large, so don't go down in small steps
+    this.crawled = passed > 90;
     this.quick = this.usual < 22 ? this.quick + passed : 0;
-    if (this.usual > 45 && this.size > 0.4) {
+    if ((crawling || this.usual > SLOW) && this.size > 0.4) {
       this.patience = Math.min(4 * this.patience, 30000);
-      this.change(0.8);
+      this.change(crawling ? 0.55 : 0.8);
     } else if (this.size < 1 && this.quick > this.patience) {
       this.patience /= 2;
       this.change(1.25);
@@ -55,7 +64,7 @@ export class Pace {
   }
 
   change(by) {
-    Object.assign(this, { size: clamp(this.size * by, 0.4, 1), usual: 25, quick: 0 });
+    Object.assign(this, { size: clamp(this.size * by, 0.4, 1), usual: 25, quick: 0, crawled: false });
   }
 }
 
@@ -84,6 +93,12 @@ export class Toys {
     const input = document.querySelector(`[data-set="${name}"]`);
     input.value = Math.round(value);
     this.refresh();
+  }
+
+  /** Get the drawing programs ready. The page goes on meanwhile. */
+  async prepare() {
+    this.play ??= new Play(this.canvas);
+    await this.play.ready();
   }
 
   /** Put a photo on the table: its picture and { width, height, data, beyond } of its depth. `same`: only measured again, so everything stays. */
@@ -140,7 +155,9 @@ export class Toys {
     this.coming = requestAnimationFrame((next) => this.turn(next));
     const moving = ["water", "fog", "sky", "sonar"].some((toy) => this.on.has(toy)) || (this.on.has("lamp") && this.hand.still) || this.filming;
     const resting = !moving && !this.changed;
-    this.pace.turn(now, !resting && !this.filming);
+    const yields = !this.filming && this.pace.yields(now, !this.last);
+    this.pace.turn(now, !resting && !yields && !this.filming);
+    if (yields) return;
     if (resting && (this.sharp || now - this.last < 250)) return;
     const passed = this.sharp || !this.last ? 16 : now - this.last; // after a rest the time since the last drawing says nothing
     this.last = now;

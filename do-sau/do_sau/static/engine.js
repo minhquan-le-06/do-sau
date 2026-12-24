@@ -10,6 +10,7 @@ const MODEL = {
 const DETAILS = { nhanh: 252, vua: 518, ky: 770 };
 const MAX_SIDE = 2048; // smaller than in the local app: a browser has less memory, above all on a phone
 const PREVIEW = 1024;
+const DRAFT = { map: 800, focus: 480 }; // the same for the small pictures that are shown first; as in server.py
 const KEEP = 2;
 
 const status = { state: "loading", progress: 0, error: "", megabytes: Math.round(MODEL.size / 1e6), threads: 1 };
@@ -104,8 +105,8 @@ async function run(photo, short) {
 }
 
 /** For a small photo the map and the toys get more points than the photo has, or lines and edges would be a few coarse blocks. */
-function enlarged({ width, height }) {
-  const times = Math.max(1, PREVIEW / Math.max(width, height));
+function enlarged({ width, height }, side = PREVIEW) {
+  const times = Math.max(1, side / Math.max(width, height));
   return [width, height].map((side) => Math.max(1, Math.round(side * times)));
 }
 
@@ -160,9 +161,11 @@ function sceneOf(id) {
 
 async function picture({ id, view, full, options }) {
   const scene = sceneOf(id);
-  let { data, width, height } = full ? scene.photo : scene.preview;
+  const draft = options.draft && !full && DRAFT[view];
+  if (draft) scene[`draft-${view}`] ??= pixelsOf(await createImageBitmap(scene.preview), draft);
+  let { data, width, height } = full ? scene.photo : draft ? scene[`draft-${view}`] : scene.preview;
   if (view === "photo") return pack(data, width, height, "image/jpeg");
-  if (view === "map" || view === "deep") [width, height] = enlarged({ width, height });
+  if (view === "map" || view === "deep") [width, height] = enlarged({ width, height }, draft || PREVIEW);
   // The 16-bit file is for other programs, so it holds the model's own spacing.
   const small = view === "depth16" ? scene.measured : scene.shown;
   const depth = fitToPhoto({ data: small, width: scene.width, height: scene.height }, width, height);

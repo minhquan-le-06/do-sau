@@ -173,9 +173,10 @@ const tired = new Pace();
 for (let i = 0; i < 20; i++) run(tired, 200, 70), run(tired, 600, 10);
 const afterMany = run(tired, 60 * 60, 10);
 const edge = new Pace();
+const crawl = run(new Pace(), 8, 400); // three seconds of it
 let changes = 0, size = 1;
 run(edge, 60 * 600, (pace) => (pace.size !== size && ((size = pace.size), changes++), pace.size > 0.7 ? 70 : 10));
-console.log(JSON.stringify({ hidden, byHand, patience: quick.patience, heavy, recovered, afterMany, changes }));
+console.log(JSON.stringify({ crawl, hidden, byHand, patience: quick.patience, heavy, recovered, afterMany, changes }));
 """
 
 
@@ -187,6 +188,7 @@ def test_the_toys_are_drawn_as_large_as_the_computer_can():
     assert found["hidden"] == [1] * 6  # a hidden window is not a slow computer
     assert found["byHand"] == [1] * 12 and found["patience"] == 1000  # nor is a person who takes their time
     assert found["heavy"] == 0.4
+    assert found["crawl"] <= 0.55  # when every drawing holds up the page, it doesn't take long to notice
     assert found["recovered"] == 1  # a minute after a busy spell
     assert found["afterMany"] == 1  # also after twenty of them
     assert found["changes"] < 60  # in ten minutes at the edge of what the computer can do

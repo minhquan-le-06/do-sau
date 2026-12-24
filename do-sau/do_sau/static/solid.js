@@ -61,19 +61,23 @@ export class Solid {
     const layer = () => ({ textures: [gl.createTexture(), gl.createTexture()], points: gl.createBuffer(), faces: gl.createBuffer(), count: 0 });
     this.front = layer();
     this.back = layer();
+    this.coarse = { ...layer(), textures: this.front.textures }; // the front one with fewer meshes, for slow computers
   }
 
   load(photo, depth) {
     const { gl } = this;
     this.aspect = photo.width / photo.height;
-    this.keep(this.front, [photo, depth], 640);
-    this.keep(this.back, background(photo, depth, 640), 240);
+    this.keep(this.front, [photo, depth]);
+    this.keep(this.back, background(photo, depth, 640));
+    this.weave(this.front, 640);
+    this.weave(this.coarse, 240);
+    this.weave(this.back, 240);
     gl.uniform1i(this.at.photo, 0);
     gl.uniform1i(this.at.depth, 1);
   }
 
-  /** Put a layer's pictures and a net of `long` meshes along its long side on the graphics chip. */
-  keep(layer, images, long) {
+  /** Put a layer's pictures on the graphics chip. */
+  keep(layer, images) {
     const { gl } = this;
     images.forEach((image, unit) => {
       gl.activeTexture(gl.TEXTURE0 + unit);
@@ -82,6 +86,11 @@ export class Solid {
       for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
       for (const zoom of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, zoom, gl.LINEAR);
     });
+  }
+
+  /** Give a layer a net of `long` meshes along its long side. */
+  weave(layer, long) {
+    const { gl } = this;
     const columns = Math.max(2, Math.round(this.aspect >= 1 ? long : long * this.aspect));
     const rows = Math.max(2, Math.round(this.aspect >= 1 ? long / this.aspect : long));
     const points = new Float32Array((columns + 1) * (rows + 1) * 2);
@@ -105,12 +114,13 @@ export class Solid {
     layer.count = faces.length;
   }
 
-  /** `x` and `y` from -1 to 1 say where the eye is; `relief` is how deep the scene is. `size`: draw [width, height] points, not as many as are on screen. */
-  draw(x, y, relief, size) {
+  /** `x` and `y` from -1 to 1 say where the eye is; `relief` is how deep the scene is. `size`: draw [width, height] points, not as many as are on screen.
+   *  `share`: of that size; well below 1 the net is coarser too, for a computer that can't keep up. */
+  draw(x, y, relief, size, share = 1) {
     const { gl, canvas } = this;
     if (!this.front.count) return;
     const scale = Math.min(devicePixelRatio, 2);
-    const [width, height] = size ?? [canvas.clientWidth, canvas.clientHeight].map((side) => Math.round(side * scale));
+    const [width, height] = size ?? [canvas.clientWidth, canvas.clientHeight].map((side) => Math.max(1, Math.round(side * scale * share)));
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
     gl.viewport(0, 0, width, height);
     gl.clearColor(0.04, 0.12, 0.24, 1);
@@ -123,9 +133,9 @@ export class Solid {
     const shift = relief / 2 / (3 - relief / 2);
     gl.uniform1f(this.at.zoom, 1 / (1 - shift * Math.max(reachX / this.aspect, reachY)));
     gl.uniform1f(this.at.tall, height);
-    for (const layer of [this.back, this.front]) {
-      gl.uniform1i(this.at.front, layer === this.front);
-      layer === this.front ? gl.enable(gl.BLEND) : gl.disable(gl.BLEND);
+    for (const layer of [this.back, share < 0.7 ? this.coarse : this.front]) {
+      gl.uniform1i(this.at.front, layer !== this.back);
+      layer !== this.back ? gl.enable(gl.BLEND) : gl.disable(gl.BLEND);
       gl.clear(gl.DEPTH_BUFFER_BIT); // the front one always covers the back one
       layer.textures.forEach((texture, unit) => (gl.activeTexture(gl.TEXTURE0 + unit), gl.bindTexture(gl.TEXTURE_2D, texture)));
       gl.bindBuffer(gl.ARRAY_BUFFER, layer.points);

@@ -141,6 +141,15 @@ def test_options_change_the_picture(client):
     assert client.get(f"{base}/focus?focus=0").content != client.get(f"{base}/focus?focus=1").content
 
 
+def test_a_small_picture_can_be_had_first(client):
+    base = f"/api/photos/{client.post('/api/photos?detail=nhanh', content=jpeg(2000, 1000)).json()['id']}"
+    assert picture(client.get(f"{base}/map?draft=1")).size == (800, 400)
+    assert picture(client.get(f"{base}/focus?draft=1")).size == (480, 240)
+    assert picture(client.get(f"{base}/map?draft=1&full=1")).size == (2000, 1000)  # never what is saved
+    full, small = (np.asarray(picture(client.get(f"{base}/focus?focus=0.9{more}")).convert("RGB").resize((60, 30)), float) for more in ("", "&draft=1"))
+    assert np.abs(full - small).mean() < 6  # and it is the same picture
+
+
 def test_same_photo_at_another_detail(client):
     first = client.post("/api/photos", content=jpeg()).json()
     second = client.post(f"/api/photos/{first['id']}/again?detail=ky").json()

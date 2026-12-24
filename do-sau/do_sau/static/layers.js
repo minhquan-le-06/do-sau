@@ -244,11 +244,19 @@ export class Pass {
       const shader = gl.createShader(type);
       gl.shaderSource(shader, text);
       gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(shader));
       gl.attachShader(this.program, shader);
     }
-    gl.linkProgram(this.program);
-    if (!gl.getProgramParameter(this.program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(this.program) || "webgl2 link");
+    gl.linkProgram(this.program); // goes on beside the page; asking how it went would wait for it, so that is left to the first drawing
+  }
+
+  /** Throws if the program couldn't be built. */
+  check() {
+    if (this.places) return;
+    const { gl } = this;
+    if (!gl.getProgramParameter(this.program, gl.LINK_STATUS)) {
+      const faults = gl.getAttachedShaders(this.program)?.map((shader) => gl.getShaderInfoLog(shader)).join("");
+      throw new Error(faults || gl.getProgramInfoLog(this.program) || "webgl2 link");
+    }
     this.places = {};
     for (let i = 0; i < gl.getProgramParameter(this.program, gl.ACTIVE_UNIFORMS); i++) {
       const { name, type } = gl.getActiveUniform(this.program, i);
@@ -259,6 +267,7 @@ export class Pass {
   /** `target` is a framebuffer, or null for the screen. A texture, a number or an array of numbers for each name. */
   draw(target, width, height, values) {
     const { gl } = this;
+    this.check();
     gl.bindFramebuffer(gl.FRAMEBUFFER, target);
     gl.viewport(0, 0, width, height);
     gl.useProgram(this.program);

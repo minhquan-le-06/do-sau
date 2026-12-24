@@ -1,7 +1,7 @@
 import { Problem, connect } from "./backend.js";
 import { PALETTES, subjectDepth } from "./imaging.js";
 import { Solid } from "./solid.js";
-import { Toys, film } from "./toys.js";
+import { Pace, Toys, film } from "./toys.js";
 
 const $ = (id) => document.getElementById(id);
 const seconds = (value) => value.toLocaleString("vi-VN", { maximumFractionDigits: value < 10 ? 2 : 1 });
@@ -26,6 +26,29 @@ function tell(error) {
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => ($("notice").hidden = true), 8000);
 }
+
+/** Say on the photo that work is under way, unless it is over within `after` milliseconds. Call what this returns when it is. */
+const jobs = [];
+function working(text, after = 300) {
+  const job = { text, due: false };
+  const update = () => {
+    const last = jobs.findLast(({ due }) => due);
+    $("busy").hidden = !last;
+    if (last) $("busy").textContent = last.text;
+  };
+  jobs.push(job);
+  const timer = setTimeout(() => ((job.due = true), update()), after);
+  if (!after) (job.due = true), update();
+  return () => {
+    clearTimeout(timer);
+    if (jobs.includes(job)) jobs.splice(jobs.indexOf(job), 1);
+    update();
+  };
+}
+
+const pause = (time) => new Promise((go) => setTimeout(go, time));
+/** The screen has shown what was changed until now. Long work waits for it, so that a pressed button answers first. */
+const painted = () => Promise.race([new Promise((go) => requestAnimationFrame(() => setTimeout(go))), pause(100)]);
 
 // Getting the model ready
 
@@ -99,7 +122,8 @@ async function measure(newest) {
   if (newest) files.push(newest);
   if (measuring) return;
   measuring = true;
-  $("busy").hidden = $("opening").hidden = false; // only one of them is on screen
+  $("opening").hidden = false; // the page shows either this or what working() says
+  const done = working("Đang đo độ sâu…", 0);
   do {
     const job = files.pop() ?? {}, older = files;
     files = []; // from here on: what comes in while this one is being measured
@@ -119,7 +143,8 @@ async function measure(newest) {
   } while (files.length || (state.photo && state.photo.detail !== detail())); // the detail may have been changed in the meantime
   measuring = false;
   state.waiting = false;
-  $("busy").hidden = $("opening").hidden = true;
+  done();
+  $("opening").hidden = true;
   const { photo } = state;
   if (!photo) return leaveWork();
   $("timing").textContent = `Mô hình chạy ${seconds(photo.seconds)} giây trên CPU này, ảnh ${photo.width} × ${photo.height}.`;
@@ -127,6 +152,7 @@ async function measure(newest) {
   $("frame").classList.add("arriving");
   enterWork(photo.width, photo.height);
   await show();
+  warm(photo);
 }
 
 /** A plain ASCII base for the names of saved files, whatever the photo was called. */
@@ -177,10 +203,46 @@ new ResizeObserver(layout).observe($("stage"));
 
 let drawing = false;
 let wanted = null;
+let interrupt = () => {}; // tells the drawing that is under way that something else is wanted now
 let shownUrl = null;
+const KEEP = 24; // finished pictures of one photo, so that going back to one takes no time
+const drawnFor = new WeakMap(); // photo: what is asked for, and the promise of its picture
 
-function options() {
-  return state.view === "map"
+/** A picture of the photo at its usual size. The same one is drawn only once. */
+function picture(photo, view, options = {}) {
+  if (!drawnFor.has(photo)) drawnFor.set(photo, new Map());
+  const pictures = drawnFor.get(photo), key = view + JSON.stringify(options);
+  let made = pictures.get(key);
+  if (!made) {
+    made = backend.picture(photo, view, options);
+    made.then(() => (made.ready = true), () => pictures.delete(key));
+  }
+  pictures.delete(key); // and at the end again: the first in the map is the one that wasn't used for longest
+  pictures.set(key, made);
+  if (pictures.size > KEEP) pictures.delete(pictures.keys().next().value);
+  return made;
+}
+
+/** With nothing else to do, draw what the other tabs begin with. One after the other, and never while the person waits for something. */
+async function warm(photo) {
+  const steps = [() => preparePlay()];
+  if (backend.eager) steps.push(
+    () => picture(photo, "photo"),
+    () => picture(photo, "focus", optionsOf("focus")),
+    () => picture(photo, "deep"),
+    () => picture(photo, "relief"),
+  );
+  for (const step of steps) {
+    do await pause(150);
+    while (jobs.length || drawing);
+    if (photo !== current()) return;
+    await Promise.resolve(step()).catch(() => {}); // whoever opens that tab is told
+  }
+}
+
+const options = () => optionsOf(state.view);
+function optionsOf(view) {
+  return view === "map"
     ? { palette: document.querySelector("[name=palette]:checked").value, contours: Number($("contours").value) }
     : { focus: Number(state.focus.toFixed(3)), strength: $("strength").value / 100 };
 }
@@ -188,9 +250,10 @@ function options() {
 /** The views the page draws by itself, all the time, instead of asking for a picture. */
 const live = () => state.view === "solid" || state.view === "play";
 
-/** Ask for the picture that matches the controls. While one is on its way, only the latest wish is remembered. */
+/** Show the picture that matches the controls: first a small one, which is quick, and the full one once the controls rest. */
 async function show() {
   updateOutputs();
+  interrupt();
   if (!current()) return;
   $("original").hidden = live();
   // Until this photo's relief is ready, the last flat picture stays, never another photo's relief.
@@ -204,16 +267,28 @@ async function show() {
   while (wanted) {
     const { photo, view, options } = wanted;
     wanted = null;
-    try {
-      const blob = await backend.picture(photo, view, options);
-      if (photo !== current() || view !== state.view) continue;
+    const other = new Promise((go) => (interrupt = go));
+    const put = (blob, draft) => {
+      if (!blob || photo !== current() || view !== state.view) return;
       const old = shownUrl;
       shownUrl = URL.createObjectURL(blob);
+      $("frame").dataset.draft = draft;
       if (!holding) $("picture").src = shownUrl;
-      $("picture").alt = state.view === "map" ? "Bản đồ độ sâu của ảnh" : "Ảnh đã xóa phông";
+      $("picture").alt = view === "map" ? "Bản đồ độ sâu của ảnh" : "Ảnh đã xóa phông";
       if (old) setTimeout(() => URL.revokeObjectURL(old), 1000);
+    };
+    const done = working(view === "map" ? "Đang vẽ bản đồ…" : "Đang xóa phông…");
+    try {
+      if (!drawnFor.get(photo)?.get(view + JSON.stringify(options))?.ready) {
+        put(await backend.picture(photo, view, { ...options, draft: 1 }), true);
+        await Promise.race([other, pause(120)]); // while a slider moves, one small picture follows the other
+        if (wanted) continue;
+      }
+      put(await Promise.race([other, picture(photo, view, options)]), false);
     } catch (error) {
       if (!wanted) tell(error);
+    } finally {
+      done();
     }
   }
   drawing = false;
@@ -247,7 +322,13 @@ function choose(view) {
 }
 
 for (const tab of document.querySelectorAll("[role=tab]")) {
-  tab.onclick = () => choose(tab.dataset.view);
+  let opened = false; // by the press that the next click belongs to
+  tab.onpointerdown = (event) => {
+    opened = event.pointerType === "mouse" && event.button === 0 && tab.dataset.view !== state.view; // a mouse needn't be let go first
+    if (opened) choose(tab.dataset.view);
+  };
+  // Also for the tab that is open: after a failure that tries again. A click by keyboard has no press before it (detail 0).
+  tab.onclick = (event) => (!opened || !event.detail) && choose(tab.dataset.view);
   tab.onkeydown = (event) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
     if (!step) return;
@@ -257,7 +338,12 @@ for (const tab of document.querySelectorAll("[role=tab]")) {
     choose(next.dataset.view);
   };
 }
-for (const input of document.querySelectorAll("[name=palette]")) input.onchange = () => (drawRuler(), show());
+for (const input of document.querySelectorAll("[name=palette]")) {
+  input.onchange = () => (drawRuler(), show());
+  // Whoever points at a palette will probably press it.
+  input.parentElement.onpointerenter = () =>
+    backend?.eager && current() && state.view === "map" && picture(current(), "map", { ...options(), palette: input.value }).catch(() => {});
+}
 for (const id of ["contours", "strength", "relief"]) $(id).oninput = show;
 for (const input of document.querySelectorAll("[name=detail]"))
   input.onchange = () => {
@@ -273,7 +359,7 @@ async function compare(on) {
   if (holding === on || (on && !photo)) return;
   holding = on;
   if (on && original?.photo !== photo) {
-    const blob = await backend.picture(photo, "photo").catch(tell);
+    const blob = await picture(photo, "photo").catch(tell);
     if (!blob) return (holding = false);
     if (original) URL.revokeObjectURL(original.url);
     original = { photo, url: URL.createObjectURL(blob) };
@@ -402,11 +488,13 @@ $("sway").checked = !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 async function showSolid() {
   const photo = current();
+  const done = working("Đang dựng ảnh 3D…");
   try {
+    if (solidLoaded !== photo) await painted();
     solid ??= new Solid($("solid"));
     if (solidLoaded !== photo) {
       const [colour, relief] = await Promise.all(
-        ["photo", "relief"].map(async (view) => createImageBitmap(await backend.picture(photo, view))),
+        ["photo", "relief"].map(async (view) => createImageBitmap(await picture(photo, view))),
       );
       if (current() !== photo || state.view !== "solid") return;
       solid.load(colour, relief);
@@ -416,36 +504,63 @@ async function showSolid() {
     reveal("solid");
   } catch (error) {
     return tell(error instanceof Problem ? error : new Problem("Trình duyệt này không mở được ảnh 3D (cần WebGL 2). Hai kiểu xem kia vẫn dùng được."));
+  } finally {
+    done();
   }
   if (!running) {
     running = true;
-    requestAnimationFrame(turn);
+    setTimeout(() => requestAnimationFrame(turn), 60); // the pressed tab shows first, also without a graphics card
   }
 }
 
 let drawn = ""; // what the relief on the canvas was drawn from
 
-function drawSolid() {
-  const { clientWidth, clientHeight } = $("solid");
-  const wanted = [solidLoaded.id, tilt.x.toFixed(4), tilt.y.toFixed(4), $("relief").value, clientWidth, clientHeight, devicePixelRatio, tilt.size].join();
-  if (wanted === drawn) return; // nothing moves: leave the graphics chip alone
-  solid.draw(tilt.x, tilt.y, ($("relief").value / 100) * 1.6, tilt.size);
+let solidPace = new Pace();
+let solidSize = 1; // of the picture on the canvas; less than 1 while things move on a slow computer
+let solidLast = 0; // when it last moved
+let solidTurn = 0; // the turn of the screen before this one
+for (const type of ["pointerdown", "click"]) $("panel").addEventListener(type, () => (Pace.pressed = performance.now()), true);
+
+const whatSolidShows = () => [solidLoaded.id, tilt.x.toFixed(4), tilt.y.toFixed(4), $("relief").value, $("solid").clientWidth, $("solid").clientHeight, devicePixelRatio, tilt.size].join();
+
+/** `share`: draw at this part of the full size. */
+function drawSolid(share = 1) {
+  const wanted = whatSolidShows();
+  if (wanted === drawn && share === solidSize) return; // nothing moves: leave the graphics chip alone
+  solid.draw(tilt.x, tilt.y, ($("relief").value / 100) * 1.6, tilt.size, share);
   drawn = wanted;
+  solidSize = share;
 }
 
 function turn(now) {
-  if (state.view !== "solid" || !current() || solidLoaded !== current()) return (running = false);
+  if (state.view !== "solid" || !current() || solidLoaded !== current()) {
+    solidPace.row = 0;
+    return (running = false);
+  }
+  requestAnimationFrame(turn);
+  const passed = clamp(now - solidTurn, 0, 100);
+  solidTurn = now;
+  const first = !drawn, yields = !tilt.filming && solidPace.yields(now, first);
+  if (yields) return solidPace.turn(now, false);
   if (tilt.filming) Object.assign(tilt, around(Math.min(1, (performance.now() - tilt.filming) / 1000 / FILM)));
   else {
     if ($("sway").checked && now - tilt.held > 1500) {
       tilt.toX = Math.sin(now / 1100) * 0.8;
       tilt.toY = Math.cos(now / 1700) * 0.5;
     }
-    tilt.x += (tilt.toX - tilt.x) * 0.12;
-    tilt.y += (tilt.toY - tilt.y) * 0.12;
+    const share = 1 - 0.88 ** (passed / 16.7); // equally fast on every computer
+    for (const [at, to] of [["x", "toX"], ["y", "toY"]]) tilt[at] = Math.abs(tilt[to] - tilt[at]) < 0.002 ? tilt[to] : tilt[at] + (tilt[to] - tilt[at]) * share;
   }
-  drawSolid();
-  requestAnimationFrame(turn);
+  if (tilt.filming) {
+    solidPace.row = 0;
+    return drawSolid();
+  }
+  const moving = whatSolidShows() !== drawn;
+  solidPace.turn(now, moving);
+  if (moving) {
+    solidLast = now;
+    drawSolid(solidPace.size);
+  } else if (solidSize < 1 && now - solidLast > 250) drawSolid(); // at rest once more, at the full size
 }
 
 /** A video that can be played in a loop. Afterwards the eye is back where the person had left it. */
@@ -481,21 +596,32 @@ $("solid").addEventListener("pointermove", (event) => {
 let toys = null;
 let playLoaded = null; // the photo whose depth the toys use
 
+/** Building the drawing programs takes some graphics drivers seconds. It goes on beside the page, so it can start early. */
+async function preparePlay() {
+  toys ??= new Toys();
+  await toys.prepare();
+}
+
 async function showPlay() {
   const photo = current();
+  const done = working("Đang dựng cảnh…");
   try {
-    toys ??= new Toys();
     if (playLoaded !== photo) {
-      const [colour, deep] = await Promise.all(["photo", "deep"].map(async (view) => createImageBitmap(await backend.picture(photo, view))));
-      if (current() !== photo || state.view !== "play") return;
+      await painted();
+      await preparePlay();
+      const [colour, deep] = await Promise.all(["photo", "deep"].map(async (view) => createImageBitmap(await picture(photo, view))));
+      if (current() !== photo || state.view !== "play" || playLoaded === photo) return;
       toys.load(colour, { ...unpack(deep), beyond: photo.beyond }, playLoaded?.file === photo.file);
       playLoaded = photo;
     }
+    if (state.view !== "play") return;
     reveal("play");
     toys.start();
   } catch (error) {
     if (!(error instanceof Problem)) console.warn(error);
     tell(error instanceof Problem ? error : new Problem("Trình duyệt này không mở được phần Nghịch (cần WebGL 2). Bản đồ và Xóa phông vẫn dùng được."));
+  } finally {
+    done();
   }
 }
 

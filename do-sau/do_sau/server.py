@@ -22,6 +22,7 @@ STATIC = pathlib.Path(__file__).parent / "static"
 MAX_UPLOAD = 60 * 1024 * 1024
 KEEP = 4  # photos held in memory
 PREVIEW = 1280  # long side of what the page shows; downloads use the full size
+DRAFT = {"map": 800, "focus": 480}  # the same for the small pictures that are shown first
 
 
 def code_version():
@@ -168,6 +169,7 @@ def create_app(loader=None, hosts=("127.0.0.1", "localhost")):
             "contours": round(number(request, "contours", 0, 0, 60)),
             "focus": number(request, "focus", 0.8, 0, 1),
             "strength": number(request, "strength", 0.5, 0, 1),
+            "draft": request.query_params.get("draft") == "1",
         }
         if view not in VIEWS:
             raise HTTPException(404, "Không có kiểu xem này.")
@@ -200,10 +202,11 @@ def create_app(loader=None, hosts=("127.0.0.1", "localhost")):
 
 def render(scene, view, full, options):
     kind, draw = VIEWS[view]
-    photo = scene.photo if full else scene.preview
+    side = DRAFT.get(view, PREVIEW) if options["draft"] and not full else PREVIEW
+    photo = scene.photo if full else scene.preview if side == PREVIEW else imaging.shrink(scene.preview, side)
     # The 16-bit file is for other programs, so it holds the model's own spacing.
     # For a small photo the map and the toys get more points than the photo has, or lines and edges would be a few coarse blocks.
-    depth = imaging.fit_to_photo(scene.measured if view == "depth16" else scene.shown, photo, PREVIEW if view in ("map", "deep") else 0)
+    depth = imaging.fit_to_photo(scene.measured if view == "depth16" else scene.shown, photo, side if view in ("map", "deep") else 0)
     pixels, profile = draw(scene, photo, depth, options)
     return imaging.encode(pixels, kind, profile)
 
