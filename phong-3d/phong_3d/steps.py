@@ -121,9 +121,11 @@ def main():
     ask.add_argument("target", type=pathlib.Path)
     ask.add_argument("--photos", choices=("t6", "tune", "tablet-test", "tablet-tune"), default="t6")
     ask.add_argument("--model", default="metric3d")
+    ask.add_argument("--against", help="another model, to compare with on the same photos")
     given = ask.parse_args()
     with concurrent.futures.ProcessPoolExecutor() as pool:
-        rows = [row for row in pool.map(one_photo, choose(given.data, given.out, given.model, given.photos), chunksize=4) if row]
+        measured = lambda model: [row for row in pool.map(one_photo, choose(given.data, given.out, model, given.photos), chunksize=4) if row]
+        rows, others = measured(given.model), measured(given.against) if given.against else []
     results = json.loads(given.target.read_text()) if given.target.exists() else {}
     changes = {"three known lengths and EXIF, against one and the true lens": ("true lens, 1 known", "exif lens, 3 known"),
                "EXIF against the usual phone lens": ("phone lens, 3 known", "exif lens, 3 known"),
@@ -133,6 +135,14 @@ def main():
                "bend from five known lengths": ("exif lens, 5 known", "bend, 5 known"),
                "both": ("exif lens, 3 known", "right angles, bend, 3 known")}
     results[f"{given.model}, {given.photos}"] = {"errors": table(rows), "changes": {name: compare(rows, *pair) for name, pair in changes.items()}}
+    if others:
+        if [scene for scene, _ in rows] != [scene for scene, _ in others]:
+            raise SystemExit("The two models have not seen the same photos.")
+        both = [(scene, {"after": now, "before": then}) for (scene, now), (_, then) in zip(rows, others)]
+        results[f"{given.model}, {given.photos}"]["changes"] |= {
+            f"{given.model} against {given.against}, {name}": compare([(scene, {way: r[way][name] for way in r if name in r[way]}) for scene, r in both], "before", "after")
+            for name in ("exif lens, size as the model says", "exif lens, 3 known", "exif lens, true size", "right angles, bend, 3 known")
+        }
     given.target.write_text(json.dumps(results, indent=1) + "\n")
     print(json.dumps(results[f"{given.model}, {given.photos}"], indent=1))
 

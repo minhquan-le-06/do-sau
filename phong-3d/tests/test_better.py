@@ -75,7 +75,7 @@ def three():
 def test_three_photos_find_their_places_and_get_one_size(three):
     cameras, seen = three
     wrong = [z * k * np.exp(np.tensordot(x, straight.terms(z), 1)).astype(np.float32) for (_, z), k, x in zip(seen, (0.8, 1.0, 1.3), ((0.06, 0, 0.08), (-0.05, 0.04, -0.1), (0, -0.05, 0.1)))]
-    joined = join.join([join.View(photo, z, (0.9, 0.9)) for (photo, _), z in zip(seen, wrong)])
+    (joined,) = join.join([join.View(photo, z, (0.9, 0.9)) for (photo, _), z in zip(seen, wrong)])
     assert sorted(joined) == [0, 1, 2]
     sizes = [np.median(joined[i][2] / seen[i][1]) for i in range(3)]
     assert max(sizes) / min(sizes) < 1.05  # they were 1.6 apart; the rest is the bend of each photo, which stays
@@ -89,17 +89,30 @@ def test_three_photos_find_their_places_and_get_one_size(three):
 def test_photos_of_different_rooms_are_not_joined(three):
     photo, z = three[1][0]
     other = cv2.GaussianBlur(np.random.default_rng(5).integers(0, 255, photo.shape).astype(np.uint8), (0, 0), 2)
-    assert join.join([join.View(photo, z, (0.9, 0.9)), join.View(other, z, (0.9, 0.9))]) == {}
+    assert join.join([join.View(photo, z, (0.9, 0.9)), join.View(other, z, (0.9, 0.9))]) == []
+
+
+def test_two_groups_that_share_nothing_stay_two(three):
+    (a, za), (b, zb), _ = three[1]
+    c, d = (np.flipud(np.fliplr(255 - x)).copy() for x in (a, b))  # another room, as far as the looks of points go
+    groups = join.join([join.View(p, z, (0.9, 0.9)) for p, z in ((a, za), (c, np.rot90(za, 2).copy()), (b, zb), (d, np.rot90(zb, 2).copy()))])
+    assert sorted(map(sorted, groups)) == [[0, 2], [1, 3]]
 
 
 def test_no_photo_and_one_photo_are_no_room(three):
     photo, z = three[1][0]
-    assert join.join([]) == {} and join.join([join.View(photo, z, (0.9, 0.9))]) == {}
+    assert join.join([]) == [] and join.join([join.View(photo, z, (0.9, 0.9))]) == []
 
 
 def test_a_depth_with_holes_is_refused():
     with pytest.raises(ValueError):
         straight.straighten(np.zeros((240, 320), np.float32), FOCAL, CENTRE)
+    holed = box()
+    holed[0, 0] = np.nan
+    with pytest.raises(ValueError):
+        straight.from_lengths(holed, FOCAL, CENTRE, [[[9, 9], [99, 99]]], [1.0])
+    with pytest.raises(ValueError):
+        straight.from_lengths(box(), FOCAL, CENTRE, [], [])
 
 
 def test_a_pane_goes_back_into_its_frame():

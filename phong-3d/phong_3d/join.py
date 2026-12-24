@@ -103,7 +103,8 @@ def connect(views):
 
 
 def chain(count, links):
-    """Cameras of the largest group of connected photos, by going along the best links first: photo -> (turn, shift, size), room to camera."""
+    """Cameras of each group of connected photos, by going along the best links first: photo -> (turn, shift, size), room to camera.
+    A list with the largest group first. How two groups lie to each other is not known, so they stay apart."""
     group = list(range(count))
     root = lambda i: i if group[i] == i else root(group[i])
     best = []
@@ -112,12 +113,15 @@ def chain(count, links):
             group[root(i)] = root(j)
             best.append((i, j, link))
     roots = [root(i) for i in range(count)]
-    largest = max(set(roots), key=lambda r: (roots.count(r), -r))
-    if roots.count(largest) < 2:
-        return {}
-    score = {i: sum(len(link[3]) for pair, link in links.items() if i in pair) for i in range(count) if roots[i] == largest}
+    whole = sorted({r for r in roots if roots.count(r) > 1}, key=lambda r: (-roots.count(r), r))
+    return [place([i for i in range(count) if roots[i] == r], links, best) for r in whole]
+
+
+def place(members, links, best):
+    """Cameras of one group."""
+    score = {i: sum(len(link[3]) for pair, link in links.items() if i in pair) for i in members}
     placed = {max(score, key=score.get): (np.eye(3), np.zeros(3), 1.0)}
-    while len(placed) < roots.count(largest):
+    while len(placed) < len(members):
         for i, j, (turn, shift, size, _) in best:
             # In the room of photo i: camera j at (turn, shift), its own depths `size` times too large.
             if i in placed and j not in placed:
@@ -208,8 +212,7 @@ def to_first(x, n):
 
 
 def join(views):
-    """The whole way: photo -> (turn, shift, depth) for the largest group of photos that hang together. Empty if none do."""
+    """The whole way: for each group of photos that hang together photo -> (turn, shift, depth), the largest group first. Empty if none do."""
     views = [view.prepare() for view in views]
     links = connect(views)
-    placed = chain(len(views), links) if links else {}
-    return adjust(views, placed, links) if placed else {}
+    return [adjust(views, placed, links) for placed in chain(len(views), links)]

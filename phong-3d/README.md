@@ -27,27 +27,38 @@ Bốc mọi cặp điểm ở bất kỳ đâu trong ảnh thì sai khoảng 10%
 
 ## Cải thiện, đêm 24/12/2026
 
-Lấy Metric3D v2 Small làm nền, mỗi lần đổi một thứ rồi đo lại trên cùng ảnh và cùng các độ dài. Số liệu ở [`improved.json`](improved.json).
-Các lựa chọn được chốt trên 171 ảnh khác của cùng bốn nguồn, rồi mới đo trên hai cột dưới đây. Gần một nửa của 184 ảnh cũ chụp cùng cảnh với
-các ảnh dùng để chốt, nên cột iPad (phòng hoàn toàn khác) là phép thử độc lập hơn.
+Lấy Metric3D v2 làm nền, thêm từng cách một rồi đo lại trên cùng ảnh và cùng các độ dài. Không huấn luyện gì. Số liệu ở [`improved.json`](improved.json).
 
 | Sai số ở giữa | 184 ảnh cũ | 130 ảnh iPad, 34 phòng |
 | --- | --- | --- |
-| Biết đúng ống kính, 1 độ dài biết trước | 6,7% | 4,2% |
+| Bản Small, biết đúng ống kính, 1 độ dài biết trước | 6,7% | 4,2% |
 | Ống kính theo EXIF, 3 độ dài | 5,3% | 3,4% |
-| thêm: tường gần vuông góc thì nắn cho vuông | 4,9% | 3,0% |
-| thêm: 3 độ dài đó cũng dùng để nắn độ cong | **4,8%** | **2,8%** |
-| như trên với 5 độ dài | 4,3% | 2,5% |
+| thêm: nắn hình bằng góc vuông và bằng chính 3 độ dài đó | 4,8% | 2,8% |
+| thêm: đổi sang bản Large | **3,8%** | **2,3%** |
+| như trên với 5 độ dài | 3,3% | 2,1% |
 
-- **Mất EXIF:** phải đoán ống kính điện thoại thường gặp thì 184 ảnh cũ sai 7,8% thay vì 5,3%, thiệt hơn nhiều so với phần nắn hình gỡ lại được.
-  Ảnh iPad thì chỉ sai 3,8% thay vì 3,4%, ít hơn phần nắn hình gỡ được (0,55 điểm), vì ống kính iPad gần với ống kính được đoán.
-- **Không đo gì cả:** ảnh iPad sai 8,6%, 184 ảnh cũ sai 18%.
-- **Nhiều ảnh một phòng** ([`join.py`](phong_3d/join.py)), không cần biết máy đứng đâu: nếu chỉ đo ở một ảnh rồi tính độ dài ở ảnh khác, sai số giảm từ 7,2% xuống 3,4%
-  (16 phòng iPad). Con số này chỉ tính 79 ảnh ghép được trong 136 ảnh; 57 ảnh còn lại không đủ chỗ chung nên không được lợi gì. Ghép không làm hình dạng trong từng ảnh đúng hơn.
-- **Kính** ([`glass.py`](phong_3d/glass.py)): chưa giải được. Có người chỉ chỗ có kính thì dựng lại được một phần theo khung, mới thử trên ảnh dựng bằng máy tính; tự tìm kính thì chưa.
+- **Bản Large** cùng giấy phép mở, tệp 1,6 GB, mất khoảng 20 giây một ảnh trên CPU 4 nhân (bản Small khoảng 5 giây). Riêng hình dạng, khi biết đúng cỡ phòng:
+  sai 2,9% thay vì 3,9% trên ảnh cũ, 2,1% thay vì 2,6% trên ảnh iPad.
+- **Nắn hình** với bản Large chỉ còn giúp ít trên ảnh cũ (3,9% xuống 3,8%), rõ hơn trên ảnh iPad (2,7% xuống 2,3%).
+- **Mất EXIF** thì phải đoán ống kính điện thoại thường gặp. Trước khi nắn hình, bản Large sai 6,8% thay vì 3,9% trên 184 ảnh cũ, 3,0% thay vì 2,7% trên ảnh iPad;
+  bản Small 7,8% thay vì 5,3% và 3,8% thay vì 3,4%. Ảnh iPad mất ít hơn vì ống kính iPad gần với ống kính được đoán.
+- **Không đo gì cả:** ảnh iPad sai khoảng 8%, 184 ảnh cũ sai 15%. Muốn chính xác thì vẫn phải đo vài đoạn.
+- **Nhiều ảnh một phòng** ([`join.py`](phong_3d/join.py)), không cần biết máy đứng đâu: nếu chỉ đo ở một ảnh rồi tính độ dài ở ảnh khác, sai số giảm từ 4,9% xuống 3,2%
+  với bản Large, từ 7,3% xuống 3,7% với bản Small (16 phòng iPad). Con số này chỉ tính 111 ảnh ghép được trong 136 ảnh. Ảnh của một phòng có thể ghép thành vài nhóm rời;
+  chỉ các ảnh trong cùng một nhóm mới dùng chung số đo. Ghép không làm hình dạng trong từng ảnh đúng hơn.
+- **Kính** ([`glass.py`](phong_3d/glass.py)), trên 33 ảnh dựng bằng máy tính: bản Small nhìn xuyên 57% số điểm trên kính. Dựng lại tấm kính theo khung thì còn 34% nếu có người
+  chỉ chỗ có kính, 42% nếu để một mô hình mở (CLIPSeg) tự tìm. Mô hình đó tìm còn kém, nên chỗ khác trong phòng sai thêm một chút (4,1% thành 4,5%).
 
-Cần biết khi đọc các số này: EXIF ở đây là giả lập (tiêu cự thật làm tròn đến mm), vì ảnh của các bộ dữ liệu không có EXIF. Ảnh iPad là khung hình cắt từ video,
-chọn theo quét laser là nhìn ngang và thấy được phòng. Người dùng được coi là đo và bấm điểm chính xác. Chưa có phòng ở Việt Nam.
+Đã thử mà không giữ: soi gương ảnh rồi lấy trung bình (tốt hơn khoảng 0,1 điểm trên ảnh để chốt, tốn gấp đôi thời gian), khung vừa khít ảnh (kém hơn với bản Large),
+để từng ảnh tự cong thêm khi ghép (hình dạng xấu đi).
+
+Cần biết khi đọc các số này:
+
+- Cách nắn hình được chốt trên 171 ảnh khác của bốn nguồn cũ; bản mô hình được chốt trên 366 ảnh khác của bốn nguồn đó và 133 ảnh iPad của các phòng khác.
+  Khoảng một nửa của 184 ảnh cũ chụp cùng cảnh với các ảnh dùng để chốt, nên cột iPad (phòng hoàn toàn khác) là phép thử độc lập hơn.
+- EXIF ở đây là giả lập (tiêu cự thật làm tròn đến mm), vì ảnh của các bộ dữ liệu không có EXIF.
+- Ảnh iPad là khung hình cắt từ video, chọn theo quét laser là nhìn ngang và thấy được phòng. Người dùng được coi là đo và bấm điểm chính xác.
+- Chưa có phòng ở Việt Nam, chưa thử kính trong ảnh thật.
 
 ## Vì sao cần ba thứ đó
 
@@ -89,7 +100,16 @@ Trong thư mục `projects/phong-3d`, với thư viện của `../do-sau` đã c
    python -m phong_3d.predict metric3d DATA OUT --tablet tablet-test walk-test walk-tune
    python -m phong_3d.steps DATA OUT lens.json --photos t6          # rồi tune, tablet-test
    python -m phong_3d.rooms DATA OUT join.json --photos walk-test   # rồi walk-tune
+   python -m phong_3d.predict metric3d DATA OUT --glass
+   python -m phong_3d.glass_check DATA OUT glass.json               # cần tokenizers
    ```
+   Bản Large chạy trên GPU của Kaggle trong khoảng 3 giờ (gồm cả bản Small và các cách hỏi khác):
+   ```
+   python kernel/build.py THU_MUC tai-khoan/ten-kernel              # rồi kaggle kernels push -p THU_MUC --accelerator NvidiaTeslaT4
+   python -m phong_3d.unpack large.zip OUT                          # tệp kernel trả về
+   python -m phong_3d.steps DATA OUT large.json --photos t6 --model large-base --against metric3d
+   ```
+   Không có GPU thì `python -m phong_3d.predict large-base DATA OUT` cho cùng kết quả, 20 giây một ảnh.
 
 `python -m phong_3d.borrow DATA OUT` thử ghép hai mô hình trên 184 ảnh: mô hình của app sai 11,6%, thêm khoảng bù mượn từ Metric3D còn 8,3%,
 nhưng chỉ dùng Metric3D thì còn 7,2%. Ở đây lấy sai số giữa của từng ảnh trước, nên khác bảng so mô hình một chút.

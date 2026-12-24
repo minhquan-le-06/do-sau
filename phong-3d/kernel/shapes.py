@@ -13,11 +13,16 @@ import zipfile
 
 PACKAGE = "@PACKAGE@"
 PLAN = "@PLAN@"
-WALK = "@WALK@" == "yes"  # the photos for joining instead of the bench
+TRY = "@TRY@" == "yes"  # a few photos on the GPU, to see that it works and how fast it is
+LONGEST = 3 * 3600  # seconds after which no further model is started
 QUICK = "@QUICK@" == "yes"
 here = pathlib.Path(os.environ.get("SHAPES_HERE", "/kaggle/working"))
 work = pathlib.Path(os.environ.get("SHAPES_TMP", "/tmp/shapes"))
 began = time.time()
+
+
+# With the newest versions the GPU of this kernel (T4) found no way to run a convolution, and everything went on, 100 times slower, on the CPU.
+GPU = "onnxruntime-gpu[cuda,cudnn]==1.22.0", "nvidia-cudnn-cu12==9.5.0.50"
 
 
 def say(*words):
@@ -25,7 +30,7 @@ def say(*words):
 
 
 if not QUICK:
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "onnxruntime-gpu", "rerun-sdk==0.47.0", "av"], check=True)
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", *GPU, "rerun-sdk==0.47.0", "av"], check=True)
 work.mkdir(parents=True, exist_ok=True)
 tarfile.open(fileobj=io.BytesIO(base64.b64decode(PACKAGE))).extractall(work / "code", filter="data")
 sys.path.insert(0, str(work / "code"))
@@ -38,17 +43,16 @@ from phong_3d import data, predict  # noqa: E402
 
 DATA = pathlib.Path(os.environ.get("SHAPES_DATA", work / "data"))
 if not QUICK:
-    import torch  # noqa: F401  its CUDA libraries are the ones onnxruntime finds
-
-    onnxruntime.preload_dlls()
-    for name in () if WALK else ("iBims-1", "NYUv2", "DIODE", "ETH3D"):
+    onnxruntime.preload_dlls(directory="")  # the CUDA libraries installed with it, not those of torch
+    for name in ("iBims-1",) if TRY else ("iBims-1", "NYUv2", "DIODE", "ETH3D"):
         zipfile.ZipFile(hf_hub_download("Ruicheng/monocular-geometry-evaluation", f"{name}.zip", repo_type="dataset")).extractall(DATA)
     say("bench photos there")
-    subprocess.run([sys.executable, "-m", "phong_3d.tablet", str(DATA), "--side-by-side", "4", *(("--rooms", "30", "--photos", "10", "--walk") if WALK else ("--rooms", "60", "--photos", "5"))], cwd=work / "code", check=True)
+    for more in () if TRY else (("--rooms", "60", "--photos", "5"), ("--rooms", "30", "--photos", "10", "--walk")):
+        subprocess.run([sys.executable, "-m", "phong_3d.tablet", str(DATA), "--side-by-side", "4", *more], cwd=work / "code", check=True)
     say("tablet photos there")
-jobs = data.find_tablet_rooms(DATA, ("walk-test", "walk-tune")) if WALK else data.find_rooms(DATA, 150) + data.find_tablet_rooms(DATA)
-if QUICK:
-    jobs = jobs[:: max(1, len(jobs) // 3)][:3]
+jobs = data.find_rooms(DATA, 150) + data.find_tablet_rooms(DATA, ("tablet-test", "tablet-tune", "walk-test", "walk-tune"))
+if QUICK or TRY:
+    jobs = jobs[:: max(1, len(jobs) // 3)][: 3 if QUICK else 20]
 say(len(jobs), "photos")
 
 
@@ -64,10 +68,13 @@ def keep(archive, name, z, faces):
 
 for entry in PLAN.split(","):
     model, file, frames = entry.split(":")
-    if file.startswith("onnx/model_fp16") and model == "giant2":
-        hf_hub_download(f"onnx-community/metric3d-vit-{model}", f"{file}_data")
+    if time.time() - began > LONGEST:
+        say("no time left for", model)
+        break
+    started = time.time()
     path = hf_hub_download(f"onnx-community/metric3d-vit-{model}", file)
     net = onnxruntime.InferenceSession(path, providers=["CPUExecutionProvider"] if QUICK else ["CUDAExecutionProvider", "CPUExecutionProvider"])
+    net.disable_fallback()  # better no answer than one from the CPU after hours
     if not QUICK and net.get_providers()[0] != "CUDAExecutionProvider":
         sys.exit("The GPU is not used")
     half = "float16" in net.get_inputs()[0].type
@@ -82,7 +89,8 @@ for entry in PLAN.split(","):
                 if not np.isfinite(z).all():
                     sys.exit(f"{model} {way} {folder}: not a number")
                 keep(archive, f"{way}/{source}/{data.answer('', '', folder, source).stem}.npz", z, faces)
-            if number % 100 == 0:
+            if number % (5 if TRY else 100) == 0:
                 say(model, number)
     del net
+    say(model, f"{(time.time() - started) / len(jobs):.2f} s a photo")
 say("METRIC=0 done")

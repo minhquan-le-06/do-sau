@@ -22,7 +22,7 @@ def from_exif(photo):
     width, height = photo.size
     if tags.get(ExifTags.Base.Orientation, 1) in (5, 6, 7, 8):  # kept lying on its side
         width, height = height, width
-    taken = tags.get(ExifTags.Base.ExifImageWidth), tags.get(ExifTags.Base.ExifImageHeight)
+    taken = number(tags.get(ExifTags.Base.ExifImageWidth)), number(tags.get(ExifTags.Base.ExifImageHeight))
     if all(taken):
         # Some programs turn the photo but not these two numbers, so both ways round are fine.
         shapes = [taken[0] / taken[1], taken[1] / taken[0]]

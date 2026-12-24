@@ -42,7 +42,7 @@ def test_the_sensor_is_used_when_there_is_no_equivalent(tmp_path):
     assert lens.from_exif(photo(tmp_path, (400, 300), {}, inside))[0] == pytest.approx(5000 / 3000)
 
 
-@pytest.mark.parametrize("inside", [{}, {Tag.FocalLengthIn35mmFilm: 0}, {Tag.FocalLength: 4.2}])
+@pytest.mark.parametrize("inside", [{}, {Tag.ExifImageWidth: "x", Tag.ExifImageHeight: 3000}, {Tag.FocalLengthIn35mmFilm: 0}, {Tag.FocalLength: 4.2}])
 def test_without_a_focal_length_the_usual_phone_is_taken_and_said_so(tmp_path, inside):
     found, read = lens.focal(photo(tmp_path, (300, 400), {}, inside))
     assert not read and found == pytest.approx(lens.equivalent(lens.USUAL, 300, 400))

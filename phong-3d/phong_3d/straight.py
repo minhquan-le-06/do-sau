@@ -53,10 +53,14 @@ def numbers(z, focal, centre, usual=USUAL, nearly=NEARLY, unsure=UNSURE):
     return least_squares(cost, np.zeros(3), loss="soft_l1").x, len(square) + len(beside)
 
 
-def straighten(z, focal, centre=(0.5, 0.5), **given):
-    """The depth after the repair. Every point of `z` must have a depth above 0, as a model gives it."""
+def whole(z):
     if not (np.isfinite(z) & (z > 0)).all():
         raise ValueError("a point without depth")
+
+
+def straighten(z, focal, centre=(0.5, 0.5), **given):
+    """The depth after the repair. Every point of `z` must have a depth above 0, as a model gives it."""
+    whole(z)
     x, _ = numbers(z, focal, centre, **given)
     return z * np.exp(np.tensordot(x, terms(z), 1)).astype(np.float32)
 
@@ -84,7 +88,10 @@ def best_bend(ratios, usual=0.1, weight=0.05):
 def from_lengths(z, focal, centre, ends, metres):
     """The depth in metres, its size and its bend (the third number of `terms`) taken from a few lengths that a person measured.
     `ends`: for each length the row and column of both of its ends in z."""
+    whole(z)
     ends = np.asarray(ends)
+    if not len(ends):
+        raise ValueError("no known length")
     ratios = lengths_bent(z, focal, centre, ends[:, 0], ends[:, 1]) / np.asarray(metres, float)
     k = best_bend(ratios)
     return (z * np.exp(BENDS[k] * np.log(z / np.nanmedian(z))) / np.median(ratios[k])).astype(np.float32)

@@ -3,6 +3,7 @@
     python -m phong_3d.predict app DATA OUT        the model of the Độ Sâu app, through the app's own code
     python -m phong_3d.predict da2-metric DATA OUT Depth Anything V2 Metric Indoor Small, Apache 2.0
     python -m phong_3d.predict metric3d DATA OUT   Metric3D v2 Small, BSD 2-Clause. It is told the true focal length
+    python -m phong_3d.predict large-base DATA OUT The large one of Metric3D, named as in unpack.py
     python -m phong_3d.predict moge2 DATA OUT      MoGe-2 Small. Its weights may not be used commercially (CC BY-NC-SA 4.0)
 
 The last three need torch, transformers, onnxruntime or the code of github.com/microsoft/MoGe; the app's model only needs what the app needs."""
@@ -69,11 +70,11 @@ def snug(width, height, area=TRAINED[0] * TRAINED[1]):
     return max(28, round(side / 28) * 28), max(28, round(area / side / 28) * 28)
 
 
-def metric3d():
+def metric3d(size="small"):
     import onnxruntime
     from huggingface_hub import hf_hub_download
 
-    net = onnxruntime.InferenceSession(hf_hub_download("onnx-community/metric3d-vit-small", "onnx/model.onnx"), providers=["CPUExecutionProvider"])
+    net = onnxruntime.InferenceSession(hf_hub_download(f"onnx-community/metric3d-vit-{size}", "onnx/model.onnx"), providers=["CPUExecutionProvider"])
     return lambda room: {"z": ask_metric3d(net, np.asarray(room.photo), room.focal[1])[0]}
 
 
@@ -91,7 +92,7 @@ def moge2():
     return run
 
 
-MODELS = {"app": app, "da2-metric": da2_metric, "metric3d": metric3d, "moge2": moge2}
+MODELS = {"app": app, "da2-metric": da2_metric, "metric3d": metric3d, "large-base": functools.partial(metric3d, "large"), "moge2": moge2}
 
 
 def photos(root, most, glass, tablet=()):

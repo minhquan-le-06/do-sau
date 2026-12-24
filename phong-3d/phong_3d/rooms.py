@@ -61,8 +61,15 @@ def one_room(job):
     if len(rooms) < 2:
         return None
     joined = join.join(views)
-    result = {"scene": jobs[0][2], "photos": len(rooms), "joined": len(joined), "alone": {}, "turn": [], "sizes": []}
-    order, errors = sorted(joined), {}
+    result = {"scene": jobs[0][2], "photos": len(rooms), "groups": [len(group) for group in joined], "turn": [], "errors": {}}
+    for group in joined:
+        judge(group, rooms, views, places, result)
+    return result
+
+
+def judge(joined, rooms, views, places, result):
+    """Adds the errors of one group of joined photos to the result."""
+    order, errors = sorted(joined), result["errors"]
     picked = {i: measure.pick_lengths(rooms[i]) for i in order}
     found = {way: {i: measure.lengths(geometry.points(z[i], views[i].focal), picked[i]) for i in order if picked[i]} for way, z in (("alone", {i: views[i].z for i in order}), ("joined", {i: joined[i][2] for i in order}))}
     for i in found["alone"]:
@@ -73,7 +80,7 @@ def one_room(job):
             if off is not None:
                 errors.setdefault(f"{way}, 3 known in the photo", []).append(bench.spread(off))
             errors.setdefault(f"{way}, true size", []).append(bench.spread(measure.errors(found[way][i], picked[i], "best")))
-            # With three lengths known in another photo of the room, and none here.
+            # With three lengths known in another photo of the group, and none here.
             rng, rows = np.random.default_rng(4), []
             for other in found[way]:
                 fit = np.flatnonzero((picked[other][2] > steps.KNOWN["3"][1]) & (picked[other][2] < steps.KNOWN["3"][2]))
@@ -84,12 +91,10 @@ def one_room(job):
                     rows.append(np.abs(found[way][i] / true / np.median(found[way][other][known] / picked[other][2][known]) - 1))
             if rows:
                 errors.setdefault(f"{way}, 3 known in another photo", []).append(bench.spread(np.concatenate(rows)))
-    result["errors"] = errors
-    first = order[0] if order else None
+    first = order[0]
     for i in order[1:]:
         turn = joined[i][0] @ joined[first][0].T
         result["turn"].append(float(np.degrees(Rotation.from_matrix(turn @ (places[i][0] @ places[first][0].T).T).magnitude())))
-    return result
 
 
 def main():
@@ -112,7 +117,7 @@ def main():
 def report(found):
     rows = [(r["scene"], {name: values[k] for name, values in r["errors"].items() if k < len(values)}) for r in found for k in range(max(map(len, r["errors"].values()), default=0))]
     turns = [t for r in found for t in r["turn"]]
-    some = {"groups": len(found), "photos": sum(r["photos"] for r in found), "photos joined": sum(r["joined"] for r in found), "groups with none joined": sum(not r["joined"] for r in found)}
+    some = {"rooms": len(found), "photos": sum(r["photos"] for r in found), "photos joined": sum(sum(r["groups"]) for r in found), "of them in the largest group of the room": sum(max(r["groups"], default=0) for r in found), "rooms with none joined": sum(not r["groups"] for r in found)}
     if turns:
         some["camera turned wrong by, degrees"] = {"median": round(float(np.median(turns)), 2), "over 10": round(float(np.mean(np.array(turns) > 10)), 3)}
     if rows:
