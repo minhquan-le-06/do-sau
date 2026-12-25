@@ -166,6 +166,7 @@ async function realPhone() {
   await settled();
   note("sample measured:", await page.textContent("#timing"));
   await words("Bản đồ");
+  assert(!(await page.locator("#tab-room").isVisible()), "rooms work only on a computer");
   await shot("ban-do");
 
   // The depth under a finger, by a tap and while it moves; the number stays when the finger is gone

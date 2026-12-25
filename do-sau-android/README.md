@@ -20,7 +20,7 @@ Bản sau cài đè lên bản trước được, miễn là ký cùng một kh�
 - Ngón tay thay cho chuột: kéo để rọi đèn, chạm để treo đèn, chụm hoặc xòe hai ngón để đẩy đèn và chữ ra sau hay lên trước.
 - Ảnh 3D nghiêng theo điện thoại nếu bật **Nghiêng theo điện thoại**.
 - Dùng mô hình 27 MB như bản web, thay cho bản 99 MB trên máy tính. Ảnh lớn được thu về cạnh dài 2048 pixel.
-- Chưa có phòng 3D.
+- Chưa có tab **Phòng**: nó cần mô hình lớn của bản máy tính.
 
 ## Dựng từ mã nguồn
 

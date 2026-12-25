@@ -22,6 +22,7 @@ say("#focus-options > p", "Chạm vào chỗ bạn muốn rõ nét, hoặc kéo 
 say("#solid-options > p", "Kéo trên ảnh để nghiêng. Viền vật thể bị kéo giãn là bình thường, vì app chỉ có một góc chụp.");
 $("play")?.setAttribute("aria-label", "Ảnh để nghịch");
 document.querySelector(".hint")?.remove();
+$("room-none")?.replaceChildren(); // the tab is hidden, see android.css, and this speaks of run.bat
 
 /** A button beside this one. */
 function button(id, text, beside, kind = "quiet") {
