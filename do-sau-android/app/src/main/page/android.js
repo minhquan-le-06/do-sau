@@ -36,12 +36,14 @@ $("file").addEventListener("click", (event) => (event.preventDefault(), order("p
 const shoot = button("shoot", "Chụp ảnh", $("choose"));
 const shootAgain = button("shoot-again", "Chụp ảnh", $("open"));
 shoot.onclick = shootAgain.onclick = () => order("camera");
-const follow = () => {
-  shoot.disabled = $("choose").disabled;
-  shootAgain.hidden = $("open").hidden;
-};
-new MutationObserver(follow).observe(document.body, { subtree: true, attributeFilter: ["disabled", "hidden"] });
-follow();
+/** Keep a property of one element the same as another's. */
+function follow(one, other, what) {
+  const copy = () => (one[what] = other[what]);
+  new MutationObserver(copy).observe(other, { attributeFilter: [what] });
+  copy();
+}
+follow(shoot, $("choose"), "disabled");
+follow(shootAgain, $("open"), "hidden");
 
 /** The model is there, so app.js takes photos. */
 const ready = () =>
