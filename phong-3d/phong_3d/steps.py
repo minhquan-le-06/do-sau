@@ -91,12 +91,14 @@ def one_photo(job):
     return scene, result
 
 
-def choose(root, out, model, which):
+def photos(root, which):
     if which.startswith("tablet"):
-        jobs = [job for job in data.find_tablet_rooms(root) if job[1] == which]
-    else:
-        jobs = [job for i, job in enumerate(data.find_rooms(root, 150)) if (i % 3 == 0) == (which == "t6")]
-    return [(*job, out, model) for job in jobs if data.answer(out, model, job[0], job[1]).exists()]
+        return [job for job in data.find_tablet_rooms(root) if job[1] == which]
+    return [job for i, job in enumerate(data.find_rooms(root, 150)) if (i % 3 == 0) == (which == "t6")]
+
+
+def choose(root, out, model, which):
+    return [(*job, out, model) for job in photos(root, which) if data.answer(out, model, job[0], job[1]).exists()]
 
 
 def compare(rows, before, after, repeats=1000):

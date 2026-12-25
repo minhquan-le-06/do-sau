@@ -41,6 +41,9 @@
       <img id="picture" alt="">
       <canvas id="solid" aria-label="Ảnh 3D, kéo để nghiêng" hidden></canvas>
       <canvas id="play" tabindex="0" aria-label="Ảnh để nghịch. Phím mũi tên để di chuyển hoặc đổi gió, Enter thay cho bấm chuột, Page Up và Page Down thay cho lăn chuột." hidden></canvas>
+      <canvas id="space" tabindex="0" aria-label="Căn phòng. Kéo hoặc dùng phím mũi tên để xoay, lăn chuột hoặc Page Up và Page Down để lại gần, ra xa." hidden></canvas>
+      <svg id="lines" tabindex="0" role="group" aria-label="Các đường đo trên ảnh. Enter để thêm một đường." hidden></svg>
+      <canvas id="loupe" aria-hidden="true" hidden></canvas>
       <div id="toy-aim" class="mark" hidden></div>
       <div id="aim" class="mark" hidden></div>
       <p id="busy" role="status" hidden>Đang đo độ sâu…</p>
@@ -59,6 +62,7 @@
     <button role="tab" id="tab-focus" data-view="focus" aria-controls="focus-options">Xóa phông</button>
     <button role="tab" id="tab-solid" data-view="solid" aria-controls="solid-options">Ảnh 3D</button>
     <button role="tab" id="tab-play" data-view="play" aria-controls="play-options">Nghịch</button>
+    <button role="tab" id="tab-room" data-view="room" aria-controls="room-options">Phòng</button>
   </div>
 
   <section id="map-options" role="tabpanel" aria-labelledby="tab-map">
@@ -164,6 +168,49 @@
     </div>
   </section>
 
+  <section id="room-options" role="tabpanel" aria-labelledby="tab-room" hidden>
+    <p id="room-none" hidden>Phần này đo khoảng cách bằng mét trong ảnh chụp phòng và dựng lại căn phòng. Nó cần thêm một mô hình lớn chạy ngoài trình duyệt, nên chỉ có khi mở app trên máy tính bằng run.bat, ở bản này chưa có.</p>
+    <div id="room-get" hidden>
+      <p class="offer">Đo khoảng cách bằng mét trong ảnh chụp phòng, và dựng lại căn phòng để xoay xem. Cần tải thêm một mô hình, chỉ một lần. Ảnh vẫn không rời khỏi máy bạn.</p>
+      <div class="actions offer">
+        <button type="button" class="main" data-get="nho">Bản Nhỏ <small></small></button>
+        <button type="button" class="quiet" data-get="lon">Bản Lớn <small></small></button>
+      </div>
+      <p class="offer">Bản Lớn đo sát hơn, nhưng mỗi ảnh mất khoảng 20 giây thay vì 5 giây và cần nhiều bộ nhớ hơn.</p>
+      <div id="room-loading" role="status" hidden>
+        <p id="room-loading-text"></p>
+        <progress id="room-bar" max="1" hidden></progress>
+      </div>
+    </div>
+    <div id="room-work" hidden>
+      <fieldset class="two">
+        <legend>Cách xem</legend>
+        <label><input type="radio" name="room-way" value="photo" checked>Đo trên ảnh</label>
+        <label><input type="radio" name="room-way" value="space">Phòng 3D</label>
+      </fieldset>
+      <div id="room-views" class="three" hidden>
+        <button type="button" class="quiet" data-look="photo">Góc chụp</button>
+        <button type="button" class="quiet" data-look="middle">Nhìn chéo</button>
+        <button type="button" class="quiet" data-look="above">Từ trên</button>
+      </div>
+      <p id="room-hint"></p>
+      <ol id="lengths" hidden></ol>
+      <p id="room-off"></p>
+      <label class="slide">Ống kính (mm) <input type="text" id="lens" inputmode="decimal" autocomplete="off" aria-describedby="lens-from"></label>
+      <p id="lens-from"></p>
+      <fieldset class="two models">
+        <legend>Mô hình đo</legend>
+        <label><input type="radio" name="room-model" value="nho" checked>Nhỏ<small></small></label>
+        <label><input type="radio" name="room-model" value="lon">Lớn<small></small></label>
+      </fieldset>
+      <p id="room-time"></p>
+      <div class="actions">
+        <button class="main" data-save="room-photo" type="button">Lưu ảnh có số đo (PNG)</button>
+        <button class="quiet" data-save="room-glb" type="button">Lưu phòng 3D (GLB)</button>
+      </div>
+    </div>
+  </section>
+
   <button id="original" class="quiet" type="button">Giữ để xem ảnh gốc</button>
 
   <fieldset class="details">
@@ -175,6 +222,7 @@
   <p id="timing"></p>
 </aside>
 
+<template id="length-row"><li><b></b><output></output><input type="text" inputmode="decimal" autocomplete="off" placeholder="số thật"><button type="button" title="Xóa">×</button></li></template>
 <div id="drop" hidden>Thả để mở ảnh</div>
 <p id="notice" role="alert" hidden></p>
 <input type="file" id="file" accept="image/*,.heic,.heif,.avif,.jfif,.jp2,.tif,.tiff" hidden>

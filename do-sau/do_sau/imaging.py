@@ -5,6 +5,8 @@ import cv2
 import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from . import lens
+
 try:
     from pi_heif import register_heif_opener  # photos from iPhones
 
@@ -63,6 +65,15 @@ def open_photo(data):
     image = image.convert("RGB")
     image.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)
     return image, profile
+
+
+def lens_of(data):
+    """Focal length in heights of the photo, and whether the file told it. For the bytes of a file that open_photo() has read."""
+    image = Image.open(io.BytesIO(data), formats=FORMATS)
+    try:
+        return lens.focal(image)
+    except Exception:  # what cameras and programs write there is often broken, and the photo is fine all the same
+        return lens.equivalent(lens.USUAL, *image.size), False
 
 
 def _to_bytes(values):

@@ -1,4 +1,4 @@
-"""Kaggle kernel: Metric3D in three sizes over the bench photos and the tablet photos. Built by kernel/build.py, which puts the package in PACKAGE.
+"""Kaggle kernel: Metric3D in two sizes over the bench photos and the tablet photos. Built by kernel/build.py, which puts the package in PACKAGE.
 
 No photo leaves the kernel: only what the models say is kept, as whole numbers of a logarithmic scale."""
 import base64

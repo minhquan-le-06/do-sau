@@ -1,7 +1,7 @@
 # Phòng 3D
 
 Bàn thử cho câu hỏi: từ **một ảnh** chụp phòng, dựng lại phòng 3D có số đo thật được đến đâu, và sai ở chỗ nào?
-Đây chưa phải app. Nó đo mô hình độ sâu của app [Độ Sâu](../do-sau) để biết nên cải thiện chỗ nào, rồi đo từng cải thiện.
+Đây là bàn đo, không phải app. Phần đã đo tốt nay nằm trong tab **Phòng** của app [Độ Sâu](../do-sau); thư mục này lấy code đo phòng từ chính app để thử tiếp.
 
 Kết quả đo ngày 24/12/2026 nằm trong [`results.json`](results.json).
 
@@ -51,6 +51,20 @@ Lấy Metric3D v2 làm nền, thêm từng cách một rồi đo lại trên cù
 
 Đã thử mà không giữ: soi gương ảnh rồi lấy trung bình (tốt hơn khoảng 0,1 điểm trên ảnh để chốt, tốn gấp đôi thời gian), khung vừa khít ảnh (kém hơn với bản Large),
 để từng ảnh tự cong thêm khi ghép (hình dạng xấu đi).
+
+## Trong app, 25/12/2026
+
+Đo lại qua chính máy chủ và mã trang của app ([`app.json`](app.json), [`phong_3d/app.py`](phong_3d/app.py)): mở tệp ảnh có ghi ống kính, biết 3 độ dài.
+
+| Sai số ở giữa | 184 ảnh cũ | 130 ảnh iPad |
+| --- | --- | --- |
+| Bản Small: bàn đo / trong app | 4,8% / 4,9% | 2,8% / 2,9% |
+| Bản Large: bàn đo / trong app | 3,8% / 3,8% | 2,3% / 2,4% |
+
+- Độ sâu lấy từ lần chạy trước (`--kept`). So với mô hình chạy thật trong app: 6 ảnh bản Small giống hệt, 8 ảnh bản Large lệch 0,02%.
+- App kém bàn đo một chút là do cách xử lý mép vật dưới đây. Tắt nó đi thì hai bên bằng nhau (thử trên 46 ảnh, bản Small).
+- **Bấm sát mép vật** ([`corners.py`](phong_3d/corners.py)): ở mép, độ sâu trượt dần từ vật ra nền, nên app lấy phía gần hơn. Người bấm lệch tối đa 2 điểm trên ảnh rộng 640 thì
+  độ sâu ở mép sai 5,9% thay vì 8,1% (ảnh cũ, bản Large), 3,1% thay vì 4,5% (ảnh iPad). Ba ngưỡng được chốt trên các ảnh chỉnh thử.
 
 Cần biết khi đọc các số này:
 
@@ -105,11 +119,18 @@ Trong thư mục `projects/phong-3d`, với thư viện của `../do-sau` đã c
    ```
    Bản Large chạy trên GPU của Kaggle trong khoảng 3 giờ (gồm cả bản Small và các cách hỏi khác):
    ```
-   python kernel/build.py THU_MUC tai-khoan/ten-kernel              # rồi kaggle kernels push -p THU_MUC --accelerator NvidiaTeslaT4
+   python kernel/build.py shapes THU_MUC tai-khoan/ten-kernel       # rồi kaggle kernels push -p THU_MUC --accelerator NvidiaTeslaT4
    python -m phong_3d.unpack large.zip OUT                          # tệp kernel trả về
    python -m phong_3d.steps DATA OUT large.json --photos t6 --model large-base --against metric3d
    ```
    Không có GPU thì `python -m phong_3d.predict large-base DATA OUT` cho cùng kết quả, 20 giây một ảnh.
+
+5. Qua app:
+   ```
+   python -m phong_3d.app DATA app.json --model nho                         # chạy thật, khoảng 4 giây một ảnh
+   python -m phong_3d.app DATA app.json --model lon --kept OUT large-base   # dùng độ sâu đã có ở bước 4
+   python -m phong_3d.corners DATA OUT --model large-base --photos t6
+   ```
 
 `python -m phong_3d.borrow DATA OUT` thử ghép hai mô hình trên 184 ảnh: mô hình của app sai 11,6%, thêm khoảng bù mượn từ Metric3D còn 8,3%,
 nhưng chỉ dùng Metric3D thì còn 7,2%. Ở đây lấy sai số giữa của từng ảnh trước, nên khác bảng so mô hình một chút.

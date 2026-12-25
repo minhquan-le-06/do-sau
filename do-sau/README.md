@@ -6,6 +6,7 @@ App xem chiều sâu của một bức ảnh bằng Depth Anything V2, chạy ho
 - **Xóa phông**: bấm vào chỗ muốn rõ nét, phần còn lại mờ dần như chụp bằng ống kính khẩu lớn.
 - **Ảnh 3D**: nghiêng bức ảnh để thấy vật gần và vật xa tách ra. Lưu được cả video lặp.
 - **Nghịch**: thả đồ chơi vào trong ảnh. Vật gần che đồ ở sau, bật nhiều trò cùng lúc được.
+- **Phòng**: đo khoảng cách bằng mét trong ảnh chụp phòng, rồi xoay căn phòng trong không gian. Chỉ có khi mở app trên máy.
 
 | Trò | Làm gì trên ảnh |
 | --- | --- |
@@ -20,6 +21,39 @@ Nút **Bốc thăm** trộn ngẫu nhiên vài trò. Lưu được ảnh cỡ g�
 Thay cho chuột: Tab tới bức ảnh, rồi dùng phím mũi tên, Enter, Page Up và Page Down.
 
 ![Chữ nằm sau miệng tách cà phê, đèn rọi từ hai phía](nghich.jpg)
+
+### Đo phòng
+
+![Căn phòng dựng lại từ một ảnh, nhìn chéo từ trên, với hai đường đo](phong.jpg)
+
+1. Mở ảnh chụp phòng, vào tab **Phòng**. Lần đầu app hỏi bạn muốn tải mô hình nào, chưa bấm thì chưa tải gì.
+2. Kéo từ điểm này sang điểm kia trên ảnh, hoặc bấm hai lần, để đo. Kéo hai chấm tròn để chỉnh lại, có kính lúp đi kèm.
+3. Biết độ dài thật của đường nào thì gõ vào ô **số thật** (gõ `2,43`, `2m43` hay `243 cm` đều được). Các số khác tự chỉnh theo.
+4. **Phòng 3D** để xoay, lại gần, hoặc nhìn từ trên xuống như mặt bằng, mỗi ô trên sàn rộng 1 m.
+
+Lưu được ảnh có số đo (PNG) và căn phòng (GLB, đơn vị là mét, mở bằng Blender hay phần mềm xem GLB khác).
+
+Để số đo sát nhất:
+
+- Mở **tệp gốc** từ điện thoại. Ảnh gửi qua Zalo hay Messenger đã mất thông tin ống kính, app phải đoán và sẽ báo cho bạn biết. Biết tiêu cự thì gõ vào ô **Ống kính**.
+- Đo thật ba đoạn **dài** rồi nhập vào. Không nhập gì thì cả căn phòng có thể to hoặc nhỏ hơn thật khá nhiều.
+
+| Sai số ở giữa (một nửa số lần đo lệch ít hơn) | không nhập số nào | 1 số thật | 2 số | 3 số |
+| --- | --- | --- | --- | --- |
+| Nhỏ, biết ống kính | 17,5% / 8,3% | 6,4% / 3,8% | 5,8% / 3,2% | 4,9% / 2,9% |
+| Nhỏ, phải đoán ống kính | 18,1% / 8,3% | 8,8% / 4,0% | 7,7% / 3,3% | 6,7% / 3,0% |
+| Lớn, biết ống kính | 14,9% / 7,4% | 5,0% / 3,0% | 4,5% / 2,6% | 3,8% / 2,4% |
+| Lớn, phải đoán ống kính | 15,1% / 7,5% | 7,9% / 3,2% | 7,0% / 2,8% | 6,0% / 2,5% |
+
+Số trước là trên 184 ảnh phòng từ bốn bộ dữ liệu, số sau là trên 130 ảnh iPad của 34 phòng khác. Độ dài thật ở đây lấy từ máy quét, bấm đúng điểm;
+ngoài đời còn thêm phần bấm lệch.
+
+| Mô hình | Tải | Chạy một ảnh trên máy cloud 4 nhân | Bộ nhớ thêm |
+| --- | --- | --- | --- |
+| Nhỏ | 151 MB | khoảng 4 giây | 0,8 GB |
+| Lớn | 1,65 GB | khoảng 20 giây | 3,8 GB |
+
+Mỗi lúc chỉ một mô hình đo phòng nằm trong bộ nhớ. Đổi ống kính hay nhập số thật thì không phải chạy lại mô hình.
 
 Mọi kiểu xem đều lưu được thành tệp. Ảnh không rời khỏi máy bạn.
 
@@ -109,7 +143,10 @@ Chạy lại: `python tests/score_edges.py`.
 
 ## Giới hạn
 
-- Độ sâu là tương đối trong từng ảnh (0 là xa nhất, 100 là gần nhất), không phải mét.
+- Độ sâu là tương đối trong từng ảnh (0 là xa nhất, 100 là gần nhất), không phải mét. Chỉ tab Phòng có mét.
+- Tab Phòng chỉ thấy những gì ảnh thấy: sau lưng đồ vật là khoảng trống. Bản trên web chưa có tab này, vì mô hình và phần nắn hình chạy ngoài trình duyệt.
+- Đo lên kính cửa sổ và gương dễ sai, vì mô hình thường nhìn xuyên qua. Hãy bấm vào khung thay vì vào mặt kính.
+- Ảnh đã cắt bớt mà vẫn còn ghi ống kính thì app dùng nhầm ống kính, trừ khi tệp cũng ghi cỡ ảnh gốc.
 - Ảnh lớn được thu về cạnh dài 3072 pixel trên máy, 2048 trong trình duyệt.
 - Với cửa kính và gương, app thấy cảnh ở phía sau hoặc trong gương chứ không thấy mặt kính. Đây là kiểu sai nặng nhất trong bài đo.
 - Ảnh 3D và Nghịch vẽ bằng WebGL 2, trình duyệt nào mới cũng có. Máy không có card đồ họa vẫn chạy nhưng giật, app tự giảm nét cho đỡ.
@@ -126,6 +163,9 @@ Chạy lại: `python tests/score_edges.py`.
 | --- | --- |
 | `do_sau/model.py` | tải và chạy mô hình, chạy mạng tìm mép |
 | `do_sau/imaging.py` | đọc ảnh, vẽ bản đồ, xóa phông |
+| `do_sau/lens.py` | đọc tiêu cự ống kính từ thông tin trong tệp ảnh |
+| `do_sau/metric.py`, `room.py` | tab Phòng: mô hình cho ra mét; tìm tường, nắn góc vuông, tìm hướng lên trên |
+| `do_sau/static/measure.js`, `room.js`, `space.js` | tab Phòng: thao tác; độ dài theo các số đã biết; dựng phòng 3D và tệp GLB |
 | `do_sau/server.py` | máy chủ chỉ nghe trên máy này, giữ ảnh trong bộ nhớ |
 | `do_sau/static/` | giao diện; `engine.js` và `imaging.js` thay cho Python khi chạy trên Vercel |
 | `do_sau/static/mep.onnx` | mạng nhỏ tìm mép vật (1,2 MB); `tests/train_edges.py` là cách dạy ra nó |
@@ -138,14 +178,18 @@ Chạy test (lần đầu tải mô hình; phần so JavaScript với Python c�
 pip install -r requirements-dev.txt
 python -m pytest -q
 ```
-`tests/browser_check.cjs` dùng app như người thật trong Chromium. Cách gọi ghi ở đầu tệp.
+`tests/browser_check.cjs` và `tests/room_check.cjs` (tab Phòng) dùng app như người thật trong Chromium. Cách gọi ghi ở đầu tệp.
+Sai số của tab Phòng được đo ở [`../phong-3d`](../phong-3d), qua chính máy chủ và mã của trang này.
 
 ## Nguồn
 
 - Mô hình: [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small), Apache 2.0, bản ONNX của
   [onnx-community](https://huggingface.co/onnx-community/depth-anything-v2-small).
+- Đo phòng: [Metric3D v2](https://github.com/YvanYin/Metric3D) (Hu và cộng sự, 2024), BSD 2-Clause, bản ONNX
+  [Small](https://huggingface.co/onnx-community/metric3d-vit-small) và [Large](https://huggingface.co/onnx-community/metric3d-vit-large) của onnx-community.
 - Mạng tìm mép do dự án này tự dạy, từ ảnh và đường viền tách tay của hai bộ phát hành theo giấy phép MIT:
   [P3M-10k](https://github.com/JizhiziLi/P3M) (Li, Ma, Zhang, Tao, "Privacy-Preserving Portrait Matting", ACM MM 2021) và
   [AM-2k](https://github.com/JizhiziLi/GFM) (Li, Zhang, Maybank, Tao, "Bridging Composite and Real", IJCV 2022). Bản quyền từng ảnh vẫn
   thuộc người chụp; repo này không chứa ảnh nào trong đó.
+- Ảnh phòng ngủ ở mục Đo phòng do máy tính dựng, lấy từ [LayeredDepth-Syn](https://huggingface.co/datasets/princeton-vl/LayeredDepth-Syn) (Princeton Vision & Learning Lab), BSD 3-Clause.
 - Ảnh mẫu: Rachel Michetti, CC0, lấy từ scikit-image. Phông chữ Barlow: SIL Open Font License.

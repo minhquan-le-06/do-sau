@@ -36,10 +36,10 @@ class ModelError(Exception):
     """A problem with the model that the person can read and act on."""
 
 
-def fetch(folder=FOLDER, url=URL, sha256=SHA256, size=SIZE, progress=lambda share: None, tries=3):
+def fetch(folder=FOLDER, url=URL, sha256=SHA256, size=SIZE, progress=lambda share: None, tries=3, name="depth-anything-v2-small"):
     """Return the path of the model file, downloading it once. An interrupted download continues where it stopped."""
     folder = pathlib.Path(folder)
-    target = folder / f"depth-anything-v2-small-{sha256[:8]}.onnx"
+    target = folder / f"{name}-{sha256[:8]}.onnx"
     if target.exists() and target.stat().st_size == size:
         return target
     folder.mkdir(parents=True, exist_ok=True)
@@ -97,22 +97,26 @@ def input_size(width, height, short_side):
     return tuple(max(PATCH, round(side * scale / PATCH) * PATCH) for side in (width, height))
 
 
+def open_session(path):
+    try:
+        import onnxruntime
+    except ImportError as error:
+        raise ModelError(
+            "Máy thiếu thư viện để chạy mô hình. Trên Windows, cài Microsoft Visual C++ Redistributable (x64) "
+            "từ https://aka.ms/vs/17/release/vc_redist.x64.exe rồi mở lại app. "
+            f"Chi tiết: {error}"
+        ) from error
+    options = onnxruntime.SessionOptions()
+    options.log_severity_level = 3
+    # Named explicitly, so a GPU build of the library would still run on the CPU here.
+    return onnxruntime.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+
+
 class DepthModel:
     """Loaded once. `predict` may be called from several threads and runs one photo at a time."""
 
     def __init__(self, path):
-        try:
-            import onnxruntime
-        except ImportError as error:
-            raise ModelError(
-                "Máy thiếu thư viện để chạy mô hình. Trên Windows, cài Microsoft Visual C++ Redistributable (x64) "
-                "từ https://aka.ms/vs/17/release/vc_redist.x64.exe rồi mở lại app. "
-                f"Chi tiết: {error}"
-            ) from error
-        options = onnxruntime.SessionOptions()
-        options.log_severity_level = 3
-        # Named explicitly, so a GPU build of the library would still run on the CPU here.
-        self.session = onnxruntime.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+        self.session = open_session(path)
         self.input_name = self.session.get_inputs()[0].name
         self.lock = threading.Lock()
 
