@@ -222,6 +222,17 @@ const [address, photo, folder, kind = "nho"] = process.argv.slice(2);
   await page.keyboard.type(usual);
   await page.keyboard.press("Enter");
   assert.match(await text("#lens-from"), /Do bạn nhập/);
+  await page.keyboard.press("Tab");
+  assert.notEqual(await page.evaluate(() => document.activeElement.id), "lens");
+  // What was typed for one photo is not taken for the next one.
+  await page.fill("#lens", "50");
+  await page.setInputFiles("#file", photo);
+  await page.waitForFunction(() => /Đọc được từ ảnh/.test(document.querySelector("#lens-from").innerText));
+  await page.evaluate(() => document.activeElement.blur());
+  await page.waitForTimeout(300);
+  assert.match(await text("#lens-from"), /Đọc được từ ảnh/);
+  await page.waitForSelector("[data-save=room-photo]:not([disabled])");
+  await idle();
 
   // On a narrow screen everything is still there.
   await page.setViewportSize({ width: 390, height: 800 });
