@@ -197,7 +197,7 @@ Sai số của tab Phòng được đo ở [`../phong-3d`](../phong-3d), qua ch�
   [AM-2k](https://github.com/JizhiziLi/GFM) (Li, Zhang, Maybank, Tao, "Bridging Composite and Real", IJCV 2022). Bản quyền từng ảnh vẫn
   thuộc người chụp; repo này không chứa ảnh nào trong đó.
 - Mạng tìm kính (`do_sau/kinh.onnx`) do dự án này tự dạy, xem [phong-3d](../phong-3d). Một phần ảnh để dạy là
-  [GSD](https://huggingface.co/datasets/garrying/GSD) (CC BY-NC 4.0) và [GSD-S](https://huggingface.co/datasets/garrying/GSD-S) (chỉ cho nghiên cứu, phi thương mại),
+  [GSD](https://huggingface.co/datasets/garrying/GSD) (CC BY-NC 4.0) và [GSD-S](https://huggingface.co/datasets/garrying/GSD-S) (BSD 3-Clause bản phi thương mại),
   phần còn lại là LayeredDepth-Syn (BSD 3-Clause). **Vì vậy đừng dùng mạng này trong sản phẩm bán ra tiền.** Phần còn lại của app không vướng điều này.
 - Ảnh phòng ngủ ở mục Đo phòng do máy tính dựng, lấy từ [LayeredDepth-Syn](https://huggingface.co/datasets/princeton-vl/LayeredDepth-Syn) (Princeton Vision & Learning Lab), BSD 3-Clause.
 - Ảnh mẫu: Rachel Michetti, CC0, lấy từ scikit-image. Phông chữ Barlow: SIL Open Font License.

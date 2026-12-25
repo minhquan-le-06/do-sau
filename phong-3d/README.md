@@ -46,7 +46,7 @@ Lấy Metric3D v2 làm nền, thêm từng cách một rồi đo lại trên cù
 - **Nhiều ảnh một phòng** ([`join.py`](phong_3d/join.py)), không cần biết máy đứng đâu: nếu chỉ đo ở một ảnh rồi tính độ dài ở ảnh khác, sai số giảm từ 4,9% xuống 3,2%
   với bản Large, từ 7,3% xuống 3,7% với bản Small (16 phòng iPad). Con số này chỉ tính 111 ảnh ghép được trong 136 ảnh. Ảnh của một phòng có thể ghép thành vài nhóm rời;
   chỉ các ảnh trong cùng một nhóm mới dùng chung số đo. Ghép không làm hình dạng trong từng ảnh đúng hơn.
-- **Kính** ([`glass.py`](phong_3d/glass.py)), trên 33 ảnh dựng bằng máy tính: bản Small nhìn xuyên 57% số điểm trên kính. Dựng lại tấm kính theo khung thì còn 34% nếu có người
+- **Kính** ([`glass.py`](../do-sau/do_sau/glass.py)), trên 33 ảnh dựng bằng máy tính: bản Small nhìn xuyên 57% số điểm trên kính. Dựng lại tấm kính theo khung thì còn 34% nếu có người
   chỉ chỗ có kính, 42% nếu để một mô hình mở (CLIPSeg) tự tìm. Mô hình đó tìm còn kém, nên chỗ khác trong phòng sai thêm một chút (4,1% thành 4,5%).
 
 Đã thử mà không giữ: soi gương ảnh rồi lấy trung bình (tốt hơn khoảng 0,1 điểm trên ảnh để chốt, tốn gấp đôi thời gian), khung vừa khít ảnh (kém hơn với bản Large),
@@ -61,7 +61,7 @@ Lấy Metric3D v2 làm nền, thêm từng cách một rồi đo lại trên cù
 | Bản Small: bàn đo / trong app | 4,8% / 4,9% | 2,8% / 2,9% |
 | Bản Large: bàn đo / trong app | 3,8% / 3,8% | 2,3% / 2,4% |
 
-- Độ sâu lấy từ lần chạy trước (`--kept`). So với mô hình chạy thật trong app: 6 ảnh bản Small giống hệt, 8 ảnh bản Large lệch 0,02%.
+- Độ sâu lấy từ lần chạy trước (`--kept`). So với mô hình chạy thật trong app: 6 ảnh bản Small lệch không đáng kể, 8 ảnh bản Large lệch 0,02%.
 - App kém bàn đo một chút là do cách xử lý mép vật dưới đây. Tắt nó đi thì hai bên bằng nhau (thử trên 46 ảnh, bản Small).
 - **Bấm sát mép vật** ([`corners.py`](phong_3d/corners.py)): ở mép, độ sâu trượt dần từ vật ra nền, nên app lấy phía gần hơn. Người bấm lệch tối đa 2 điểm trên ảnh rộng 640 thì
   độ sâu ở mép sai 5,9% thay vì 8,1% (ảnh cũ, bản Large), 3,1% thay vì 4,5% (ảnh iPad). Ba ngưỡng được chốt trên các ảnh chỉnh thử.
@@ -72,7 +72,33 @@ Cần biết khi đọc các số này:
   Khoảng một nửa của 184 ảnh cũ chụp cùng cảnh với các ảnh dùng để chốt, nên cột iPad (phòng hoàn toàn khác) là phép thử độc lập hơn.
 - EXIF ở đây là giả lập (tiêu cự thật làm tròn đến mm), vì ảnh của các bộ dữ liệu không có EXIF.
 - Ảnh iPad là khung hình cắt từ video, chọn theo quét laser là nhìn ngang và thấy được phòng. Người dùng được coi là đo và bấm điểm chính xác.
-- Chưa có phòng ở Việt Nam, chưa thử kính trong ảnh thật.
+- Chưa có phòng ở Việt Nam. Kính trong ảnh thật mới thử được phần tìm kính, chưa thử được khoảng cách tới mặt kính.
+
+## Ghép mô hình và tìm kính, 25/12/2026
+
+**So các mô hình mở khác** ([`models.json`](models.json), chạy trên GPU của Kaggle). Các ảnh này chỉ để chọn: 366 ảnh cũ / 133 ảnh iPad, biết đúng ống kính.
+
+| Mô hình | biết 3 độ dài | không đo gì | Giấy phép |
+| --- | --- | --- | --- |
+| Metric3D Small (bản Nhỏ trong app) | 4,9% / 2,9% | 18,3% / 11,6% | BSD-2 |
+| Metric3D Large | 3,8% / 2,5% | 15,6% / 8,6% | BSD-2 |
+| Depth Anything 3, loại cho ra mét | 4,1% / 2,6% | 8,3% / 6,1% | Apache 2.0 |
+| **Depth Anything 3 + Metric3D Small (bản Vừa)** | 3,9% / 2,3% | 8,6% / 6,3% | mở |
+| **Depth Anything 3 + Metric3D Large (bản Lớn)** | 3,4% / 2,2% | 7,9% / 6,1% | mở |
+| Pi3 | 3,1% / 1,8% | không cho ra mét | BSD-2, chưa có bản chạy được trong app |
+| MoGe-2 | 3,2% / 1,6% | 7,5% / 3,8% | phi thương mại |
+| MoGe-3 | 3,3% / 1,6% | 7,8% / 4,0% | phi thương mại |
+
+- Ghép là lấy trung bình của log khoảng cách sau khi đưa về cùng cỡ ([`mean`](../do-sau/do_sau/metric.py)). Depth Anything 3 biết cỡ phòng tốt hơn, Metric3D bù thêm về hình dạng.
+- MoGe-2 tốt nhất trong các mô hình có sẵn bản ONNX, nhưng trọng số chỉ cho dùng phi thương mại, nên không đưa vào app.
+
+@RESULT@
+**Mạng tìm kính** ([`glass_train.py`](phong_3d/glass_train.py), [`glass.json`](glass.json)): MobileNetV4 cỡ vừa, dạy 45 phút trên một GPU T4 bằng 6.352 phòng dựng bằng máy tính
+(LayeredDepth-Syn) và 6.621 ảnh thật có người khoanh kính (GSD, GSD-S). Tệp 15,7 MB, 0,1 giây một ảnh.
+
+@GLASS@
+- Trên ảnh phòng thật, đặt lại mặt kính làm độ dài lệch hơn một chút: 4,3% thay vì 4,2% trên 92 ảnh cũ, 2,37% thay vì 2,34% trên 34 ảnh iPad (ảnh chỉnh thử, bản Vừa, 3 độ dài).
+  Một phần vì máy quét laser cũng nhìn xuyên kính nên "độ dài thật" nằm sau mặt kính, một phần vì mạng nhầm cửa đang mở là kính. Vì vậy trong app nó là một nút, mặc định tắt.
 
 ## Vì sao cần ba thứ đó
 
@@ -115,7 +141,7 @@ Trong thư mục `projects/phong-3d`, với thư viện của `../do-sau` đã c
    python -m phong_3d.steps DATA OUT lens.json --photos t6          # rồi tune, tablet-test
    python -m phong_3d.rooms DATA OUT join.json --photos walk-test   # rồi walk-tune
    python -m phong_3d.predict metric3d DATA OUT --glass
-   python -m phong_3d.glass_check DATA OUT glass.json               # cần tokenizers
+   python -m phong_3d.glass_check DATA OUT glass.json               # cần tokenizers; ảnh thật: GSD, tệp test thành DATA/glass/gsd-test.parquet
    ```
    Bản Large chạy trên GPU của Kaggle trong khoảng 3 giờ (gồm cả bản Small và các cách hỏi khác):
    ```
@@ -128,8 +154,18 @@ Trong thư mục `projects/phong-3d`, với thư viện của `../do-sau` đã c
 5. Qua app:
    ```
    python -m phong_3d.app DATA app.json --model nho                         # chạy thật, khoảng 4 giây một ảnh
-   python -m phong_3d.app DATA app.json --model lon --kept OUT large-base   # dùng độ sâu đã có ở bước 4
+   python -m phong_3d.blend OUT da3-onnx ../do-sau/models/depth-anything-3-metric-aa3cd58f.onnx --data DATA --photos t6 tablet-test
+   python -m phong_3d.app DATA app.json --model lon --kept OUT da3-onnx large-base   # dùng độ sâu đã có; bản Vừa: --model vua --kept OUT da3-onnx small-base
    python -m phong_3d.corners DATA OUT --model large-base --photos t6
+   ```
+
+6. Mô hình khác và mạng tìm kính, trên GPU của Kaggle (kernel để riêng tư):
+   ```
+   python kernel/build.py photos THU_MUC tai-khoan/anh
+   python kernel/build.py others THU_MUC tai-khoan/ten-kernel from=tai-khoan/anh   # rồi unpack từng tệp zip như ở bước 4
+   python -m phong_3d.blend OUT ghep da3-metric small-base --data DATA             # rồi steps.py với --model ghep
+   python kernel/build.py glass_train THU_MUC tai-khoan/ten-kernel
+   python -m phong_3d.glass_train shrink glass-made-photos.onnx ../do-sau/do_sau/kinh.onnx
    ```
 
 `python -m phong_3d.borrow DATA OUT` thử ghép hai mô hình trên 184 ảnh: mô hình của app sai 11,6%, thêm khoảng bù mượn từ Metric3D còn 8,3%,
@@ -143,7 +179,10 @@ Bài thử chạy trên phòng tự dựng đã biết đáp án: `python -m pyt
 | --- | --- |
 | Depth Anything V2 Small, bản của app và bản cho ra mét | Apache 2.0 |
 | Metric3D v2 | BSD-2 cho code gốc; tệp ONNX ghi CC0 |
-| MoGe-2 | CC BY-NC-SA 4.0 cho trọng số, nên chỉ để so sánh |
+| Depth Anything 3 (mono, metric, large 1.1) | Apache 2.0 |
+| Pi3 | BSD-2 |
+| MoGe-2, MoGe-3 | CC BY-NC-SA 4.0 cho trọng số, nên chỉ để so sánh |
+| Mạng tìm kính `kinh.onnx` | dạy một phần từ GSD (CC BY-NC 4.0) và GSD-S (BSD-3 bản phi thương mại): chỉ dùng phi thương mại |
 
 ARKitScenes (Apple) cho dùng cá nhân, phi thương mại. ScanNet++ cũng có ảnh iPhone kèm quét laser nhưng phải nộp đơn, nên không dùng.
 

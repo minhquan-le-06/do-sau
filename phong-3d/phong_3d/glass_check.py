@@ -72,7 +72,8 @@ def photos(path, finders):
 
 def main():
     root, out, target, *others = map(pathlib.Path, sys.argv[1:])
-    finders = {"the app": glass.Finder().look, **{path.stem: glass.Finder(path).look for path in others}, "CLIPSeg": clipseg()}
+    own = {"the app": glass.Finder().look, **{path.stem: glass.Finder(path).look for path in others}}
+    finders = {**own, "CLIPSeg": clipseg()}
     rows = {"as the model says": [], "told where the glass is": [], **{f"glass found by {name}": [] for name in finders}}
     overlaps = {name: [] for name in finders}
     for number, (key, photo, first, last) in enumerate(together.read_glass(root / "glass" / "validation-0.parquet", bench.GLASS)):
@@ -98,7 +99,7 @@ def main():
     for name, values in overlaps.items():
         result[f"glass found by {name}"]["overlap"] = round(float(np.mean(values)), 3)
     if (root / "glass" / "gsd-test.parquet").exists():
-        result["real photos"] = photos(root / "glass" / "gsd-test.parquet", finders)
+        result["real photos"] = photos(root / "glass" / "gsd-test.parquet", own)
     target.write_text(json.dumps(result, indent=1) + "\n")
     print(json.dumps(result, indent=1))
 
