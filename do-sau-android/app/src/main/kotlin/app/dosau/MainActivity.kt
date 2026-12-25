@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
     private val errands = Executors.newSingleThreadExecutor() // reading and writing files
     private var web: WebView? = null
     private var page: JavaScriptReplyProxy? = null // there once the page listens
-    private var waiting: Photo? = null // for the page to listen
+    private val unsaid = mutableListOf<String>() // for the page, until it listens
     private var latest: Photo? = null // from another app; opened again when the page has to be made anew
     private var shot: File? = null // where the camera puts its photo
 
@@ -55,8 +55,8 @@ class MainActivity : ComponentActivity() {
         val state = savedInstanceState
         shot = state?.getString("shot")?.let(::File)
         latest = state?.getString("photo")?.let(::File)?.takeIf(File::exists)?.let { Photo(it, state.getString("name", "anh")) }
-        waiting = latest
         showPage()
+        latest?.let(::hand)
         // An app that comes back from the list of recent apps gets its old intent once more.
         if (state == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) bringFrom(intent)
     }
@@ -74,6 +74,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        page = null
         web?.destroy()
         errands.shutdown()
         super.onDestroy()
@@ -138,17 +139,17 @@ class MainActivity : ComponentActivity() {
         /** Android stops the page's process when memory is short, most of all in the background. Begin anew, with the same photo. */
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             Log.w("DoSau", "the page's process is gone, crashed: ${detail.didCrash()}")
-            web = null
             page = null
-            view.destroy()
-            waiting = latest.takeUnless { detail.didCrash() } // not a photo that may have caused it
             showPage()
+            view.destroy()
+            if (!detail.didCrash()) latest?.let(::hand) // not a photo that may have caused it
             return true
         }
     }
 
-    private fun tell(what: String, value: Any) {
-        runOnUiThread { runCatching { page?.postMessage(JSONObject().put(what, value).toString()) } }
+    private fun tell(what: String, value: Any) = runOnUiThread {
+        val text = JSONObject().put(what, value).toString()
+        page?.postMessage(text) ?: unsaid.add(text)
     }
 
     /** What the buttons of the page ask for. See src/main/page/android.js. */
@@ -157,7 +158,8 @@ class MainActivity : ComponentActivity() {
             when (order.getString("do")) {
                 "listen" -> {
                     page = reply
-                    waiting?.let(::hand)
+                    unsaid.forEach(reply::postMessage)
+                    unsaid.clear()
                 }
                 "pick" -> gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
                 "camera" -> {
@@ -202,11 +204,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Give the page this photo, or keep it until the page listens. */
     private fun hand(photo: Photo) {
         latest = photo
-        waiting = photo.takeIf { page == null }
-        if (page != null) tell("photo", JSONObject().put("url", "photo/${photo.file.name}").put("name", photo.name))
+        tell("photo", JSONObject().put("url", "photo/${photo.file.name}").put("name", photo.name))
     }
 
     private fun keep(bytes: ByteArray) = errands.execute {

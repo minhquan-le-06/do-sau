@@ -59,6 +59,7 @@ async function openPhoto({ url, name }) {
   await ready();
   if (url !== newest) return; // another photo came in the meantime
   const reply = await fetch(url);
+  if (url !== newest) return;
   if (!reply.ok) return tell("Không đọc được ảnh này. Hãy thử một ảnh khác.");
   const files = new DataTransfer();
   files.items.add(new File([await reply.blob()], name));
@@ -78,16 +79,19 @@ function tell(text) {
 // Saving: app.js clicks a link to the finished file, which means nothing here, so the file goes to the app
 
 const press = HTMLAnchorElement.prototype.click;
-HTMLAnchorElement.prototype.click = async function () {
+HTMLAnchorElement.prototype.click = function () {
   if (!this.download) return press.call(this);
-  const name = new TextEncoder().encode(JSON.stringify({ name: this.download }));
-  const file = new Uint8Array(await (await fetch(this.href)).arrayBuffer());
+  save(this.href, this.download).catch((error) => (console.warn(error), tell("Không lưu được. Hãy thử lại.")));
+};
+async function save(address, called) {
+  const name = new TextEncoder().encode(JSON.stringify({ name: called }));
+  const file = new Uint8Array(await (await fetch(address)).arrayBuffer());
   const message = new Uint8Array(4 + name.length + file.length);
   new DataView(message.buffer).setUint32(0, name.length, true);
   message.set(name, 4);
   message.set(file, 4 + name.length);
   phone.postMessage(message.buffer);
-};
+}
 
 document.body.insertAdjacentHTML("beforeend", `<div id="saved" role="status" hidden>
   <span>Đã lưu vào album Độ Sâu</span><button type="button" data-do="look">Xem</button><button type="button" data-do="share">Chia sẻ</button>
