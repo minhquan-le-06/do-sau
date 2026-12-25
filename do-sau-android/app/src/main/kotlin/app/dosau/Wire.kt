@@ -11,7 +11,6 @@ private const val HEAD = 16
 
 /** A question of networks.js: four whole numbers, then the numbers a network reads. */
 class Request(bytes: ByteArray) {
-    val ticket: Int
     val job: Int
     val width: Int
     val height: Int
@@ -19,7 +18,6 @@ class Request(bytes: ByteArray) {
 
     init {
         val all = ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).put(bytes).rewind() as ByteBuffer
-        ticket = all.getInt(0)
         job = all.getInt(4)
         width = all.getInt(8)
         height = all.getInt(12)
@@ -32,6 +30,9 @@ class Request(bytes: ByteArray) {
         const val SHARES = 2
     }
 }
+
+/** The first number of a question. Its answer carries it too. */
+fun ticketOf(question: ByteArray): Int = ByteBuffer.wrap(question).order(ByteOrder.nativeOrder()).getInt()
 
 /** One number per point of a picture, or for [Request.GET_READY] only a width that says how many threads there are. */
 class Grid(val values: FloatBuffer, val width: Int, val height: Int)

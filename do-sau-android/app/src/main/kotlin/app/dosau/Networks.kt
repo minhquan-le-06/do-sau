@@ -20,16 +20,16 @@ class Networks(private val assets: AssetManager) {
 
     /** Answers on another thread. */
     fun ask(bytes: ByteArray, reply: (ByteArray) -> Unit) = line.execute {
-        val request = Request(bytes)
+        val ticket = ticketOf(bytes)
         reply(
             try {
-                answer(request.ticket, run(request))
-            } catch (error: Exception) {
-                Log.e("DoSau", "job ${request.job} at ${request.width} x ${request.height}", error)
-                refusal(request.ticket, error.message ?: error.toString())
+                answer(ticket, run(Request(bytes)))
             } catch (error: OutOfMemoryError) {
-                Log.e("DoSau", "job ${request.job} at ${request.width} x ${request.height}", error)
-                refusal(request.ticket, "điện thoại thiếu bộ nhớ")
+                Log.e("DoSau", "no memory for a question of ${bytes.size} bytes", error)
+                refusal(ticket, "điện thoại thiếu bộ nhớ")
+            } catch (error: Throwable) { // also what a native library throws when it doesn't load
+                Log.e("DoSau", "no answer to a question of ${bytes.size} bytes", error)
+                refusal(ticket, error.message ?: error.toString())
             },
         )
     }

@@ -3,8 +3,10 @@ package app.dosau
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
+import java.time.LocalDateTime
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -13,11 +15,12 @@ class WireTest {
 
     @Test
     fun `a question of the page is read as it was written`() {
-        val request = Request(bytes(16 + 4 * 6) {
+        val question = bytes(16 + 4 * 6) {
             putInt(7).putInt(Request.DEPTH).putInt(2).putInt(1)
             for (i in 0 until 6) putFloat(i / 2f)
-        })
-        assertEquals(listOf(7, Request.DEPTH, 2, 1), listOf(request.ticket, request.job, request.width, request.height))
+        }
+        val request = Request(question)
+        assertEquals(listOf(7, Request.DEPTH, 2, 1), listOf(ticketOf(question), request.job, request.width, request.height))
         val values = FloatArray(request.values.remaining()).also { request.values.get(it) }
         assertArrayEquals(floatArrayOf(0f, .5f, 1f, 1.5f, 2f, 2.5f), values, 0f)
         assertEquals(true, request.values.isDirect)
@@ -44,6 +47,13 @@ class WireTest {
         assertEquals("image/jpeg", kindOf("a.b-xoa-phong.JPG"))
         assertEquals("video/webm", kindOf("anh-3d.webm"))
         assertThrows(java.io.IOException::class.java) { kindOf("anh.apk") }
+    }
+
+    @Test
+    fun `a second photo of the camera gets another name`() {
+        val noon = LocalDateTime.of(2026, 12, 25, 12, 0, 5)
+        assertEquals("anh-chup.1-ban-do-20261225-120005.png", stamped("anh-chup.1-ban-do.png", noon))
+        assertNotEquals(stamped("anh-chup-3d.mp4", noon), stamped("anh-chup-3d.mp4", noon.plusSeconds(1)))
     }
 
     @Test

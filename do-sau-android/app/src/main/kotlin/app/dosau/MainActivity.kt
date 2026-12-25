@@ -171,7 +171,10 @@ class MainActivity : ComponentActivity() {
                 "share" -> {
                     val uri = Uri.parse(order.getString("uri"))
                     val send = Intent(Intent.ACTION_SEND).setType(contentResolver.getType(uri)).putExtra(Intent.EXTRA_STREAM, uri)
-                    startActivity(Intent.createChooser(send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
+                    startActivity(
+                        Intent.createChooser(send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null)
+                            .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(componentName)), // not back to this app
+                    )
                 }
                 "look" -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(order.getString("uri"))).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
             }
@@ -186,11 +189,8 @@ class MainActivity : ComponentActivity() {
     private fun addressOf(file: File): Uri = FileProvider.getUriForFile(this, "$packageName.files", file)
 
     private fun bringFrom(intent: Intent) {
-        val uri = when (intent.action) {
-            Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-            Intent.ACTION_VIEW -> intent.data
-            else -> return
-        }
+        if (intent.action != Intent.ACTION_SEND) return
+        val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
         if (uri != null) bring(uri) else tell("problem", "App kia không gửi kèm ảnh nào.")
     }
 
@@ -198,7 +198,7 @@ class MainActivity : ComponentActivity() {
         try {
             val photo = photos.take(uri)
             runOnUiThread { hand(photo) }
-        } catch (error: Exception) {
+        } catch (error: Throwable) { // a huge photo may need more memory than there is
             Log.w("DoSau", "cannot take $uri", error)
             tell("problem", "Không đọc được ảnh này. Hãy thử một ảnh khác.")
         }
@@ -213,7 +213,7 @@ class MainActivity : ComponentActivity() {
         try {
             val finished = Finished(bytes)
             tell("saved", contentResolver.keep(finished.name, finished.file).toString())
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
             Log.w("DoSau", "cannot save", error)
             tell("problem", "Không lưu được vào thư viện ảnh. Có thể máy đã đầy.")
         }
