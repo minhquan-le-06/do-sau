@@ -1,11 +1,33 @@
 """Puts panes back into a room. Depth models often look through glass; its frame they do see, and a pane is flat and lies in its frame.
 
-Where the glass is has to be told: by a person who marks it, or by another model."""
+Where the glass is says a small network that this project taught, see projects/phong-3d/phong_3d/glass_train.py."""
+import pathlib
+
 import cv2
 import numpy as np
 
+from . import model
+
+FILE = pathlib.Path(__file__).with_name("kinh.onnx")
+SEEN = 512  # points along the long side of what the network sees
 SMALLEST = 0.001  # share of the photo; smaller pieces are bottles and gaps
 RIM = 0.012  # how wide a strip around the glass counts as its frame, in shares of the photo's width
+
+
+class Finder:
+    def __init__(self, path=FILE):
+        self.session = model.open_session(path)
+
+    def look(self, photo, shape):
+        """Where there is glass, as a mask of this shape."""
+        pixels = np.asarray(photo)
+        scale = SEEN / max(pixels.shape[:2])
+        height, width = (max(1, round(side * scale)) for side in pixels.shape[:2])
+        frame = np.zeros((-(-height // 32) * 32, -(-width // 32) * 32, 3), np.float32)  # it halves the sides five times
+        frame[:height, :width] = cv2.resize(pixels, (width, height), interpolation=cv2.INTER_AREA)
+        said = self.session.run(["glass"], {"photo": frame.transpose(2, 0, 1)[None]})[0][0, 0]
+        said = cv2.resize(said, frame.shape[1::-1], interpolation=cv2.INTER_LINEAR)[:height, :width]
+        return cv2.resize(said, shape[::-1], interpolation=cv2.INTER_LINEAR) > 0
 
 
 def pane(z, mask, seed=0, tries=200, close=0.03):

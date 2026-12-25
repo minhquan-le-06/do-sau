@@ -3,6 +3,7 @@
     python -m phong_3d.glass_train gather FOLDER --shards 24        fetches the pictures and keeps them small
     python -m phong_3d.glass_train learn FOLDER made OUT.onnx       from rooms made by computer alone (LayeredDepth-Syn, BSD 3-Clause)
     python -m phong_3d.glass_train learn FOLDER made+photos OUT.onnx  and from photos marked by people (GSD CC BY-NC 4.0, GSD-S non-commercial)
+    python -m phong_3d.glass_train shrink OUT.onnx kinh.onnx        half the size, for the app; needs onnx
 
 What it is measured on while it learns are pictures that neither the learning nor the final test sees."""
 import argparse
@@ -221,6 +222,28 @@ def learn(folder, kind, target, minutes, batch, device):
     print(kind, "kept", target.stat().st_size, "bytes", flush=True)
 
 
+def shrink(source, target):
+    """Keeps the numbers with 16 bits. The network turns them back into 32 when it is opened, so it runs as fast as before."""
+    import onnx
+    from onnx import numpy_helper
+
+    network = onnx.load(source)
+    graph, kept, back = network.graph, [], []
+    for numbers in graph.initializer:
+        values = numpy_helper.to_array(numbers)
+        if values.dtype == np.float32 and values.size > 64:
+            kept.append(numpy_helper.from_array(values.astype(np.float16), f"{numbers.name}_16"))
+            back.append(onnx.helper.make_node("Cast", [f"{numbers.name}_16"], [numbers.name], to=onnx.TensorProto.FLOAT))
+        else:
+            kept.append(numbers)
+    nodes = back + list(graph.node)
+    del graph.initializer[:], graph.node[:]
+    graph.initializer.extend(kept)
+    graph.node.extend(nodes)
+    onnx.checker.check_model(network)
+    onnx.save(network, target)
+
+
 def main():
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ways = ask.add_subparsers(dest="way", required=True)
@@ -235,8 +258,13 @@ def main():
     two.add_argument("--minutes", type=float, default=40)
     two.add_argument("--batch", type=int, default=24)
     two.add_argument("--device", default="cuda")
+    three = ways.add_parser("shrink")
+    three.add_argument("source", type=pathlib.Path)
+    three.add_argument("target", type=pathlib.Path)
     given = ask.parse_args()
-    if given.way == "gather":
+    if given.way == "shrink":
+        shrink(given.source, given.target)
+    elif given.way == "gather":
         gather(given.folder, given.shards, given.few)
     else:
         learn(given.folder, given.kind, given.target, given.minutes, given.batch, given.device)

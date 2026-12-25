@@ -23,7 +23,7 @@ export class Measure {
   /** `app`: what this tab needs from the page, see app.js. */
   constructor(app) {
     this.app = app;
-    this.kind = localStorage.getItem("do-sau-room") === "lon" ? "lon" : "nho";
+    this.kind = ["nho", "vua", "lon"].find((kind) => kind === localStorage.getItem("do-sau-room")) ?? "vua";
     this.notes = new WeakMap(); // by file: its lines, its lens if the person changed it, and the rooms made so far
     this.models = null; // what the app says about them
     this.space = null;
@@ -88,7 +88,7 @@ export class Measure {
   }
 
   sayModels() {
-    const { state, here, progress, error, megabytes } = this.models[this.kind];
+    const { state, here, progress, error } = this.models[this.kind];
     const ready = state === "ready", loading = state === "loading";
     for (const input of document.querySelectorAll("[name=room-model]")) {
       input.checked = input.value === this.kind;
@@ -108,7 +108,7 @@ export class Measure {
     $("room-bar").value = progress;
     $("room-loading-text").textContent =
       state === "error" ? `${error} Bấm nút tải để thử lại, phần đã tải được giữ nguyên.`
-      : loading && !here ? `Đang tải ${size(megabytes)}, chỉ lần đầu: ${Math.round(progress * 100)}%. Bạn cứ dùng các kiểu xem khác.`
+      : loading && !here ? `Đang tải mô hình, chỉ lần đầu: ${Math.round(progress * 100)}%. Bạn cứ dùng các kiểu xem khác.`
       : "Đang mở mô hình đo phòng…";
   }
 
@@ -511,7 +511,7 @@ export class Measure {
         this.sayLens(photo);
         return this.app.tell(new Problem("Tiêu cự phải từ 8 đến 400 mm."));
       }
-      this.noteOf(photo).mm = mm && mm !== photo.lens.mm ? mm : null;
+      this.noteOf(photo).mm = mm && !(photo.lens.read && mm === photo.lens.mm) ? mm : null; // the usual lens, typed in, isn't a guess any more
       this.sayLens(photo);
       this.build();
     };

@@ -42,6 +42,10 @@ class PageFiles(StaticFiles):
         return reply
 
 
+class Forgotten(Exception):
+    """The person chose another model before this one was open."""
+
+
 class Loader:
     """Fetches and loads the model in the background, so the page opens at once and can show progress."""
 
@@ -49,20 +53,23 @@ class Loader:
         self.build = build
         self.lock = threading.Lock()
         self.model = None
+        self.wanted = False
         self.state = "idle"
         self.progress = 0.0
         self.error = ""
 
     def start(self):
         with self.lock:
+            self.wanted = True
             if self.state in ("loading", "ready"):
                 return
             self.state, self.progress, self.error = "loading", 0.0, ""
         threading.Thread(target=self._run, daemon=True).start()
 
     def forget(self):
-        """Give the memory of a model back that isn't used now. One that is still being fetched goes on."""
+        """Give the memory of a model back that isn't used now. A file that is still being fetched is fetched to its end."""
         with self.lock:
+            self.wanted = False
             if self.state == "ready":
                 self.state, self.model = "idle", None
 
@@ -70,38 +77,65 @@ class Loader:
         def progress(share):
             self.progress = share
 
-        try:
-            self.model = self.build(progress)
-            self.state = "ready"
-        except model.ModelError as error:
-            self.error, self.state = str(error), "error"
-        except Exception as error:
-            self.error, self.state = f"Không mở được mô hình: {error}", "error"
+        while True:
+            made, state, error = None, "idle", ""
+            try:
+                made, state = self.build(progress), "ready"
+            except Forgotten:
+                pass
+            except model.ModelError as problem:
+                state, error = "error", str(problem)
+            except Exception as problem:
+                state, error = "error", f"Không mở được mô hình: {problem}"
+            with self.lock:
+                if state == "idle" and self.wanted:
+                    continue  # forgotten, and then chosen once more
+                if state == "ready" and not self.wanted:
+                    made, state = None, "idle"
+                self.model, self.state, self.error = made, state, error
+                return
 
 
 class Rooms:
-    """The models that measure rooms. A file is fetched only when the person asks for it, and one model at a time is in memory."""
+    """The models that measure rooms. A file is fetched only when the person asks for it, and one kind at a time is in memory."""
 
-    def __init__(self, files=metric.FILES, build=lambda path: metric.MetricModel(path)):
-        fetch = lambda file, progress: model.fetch(url=file.url, sha256=file.sha256, size=file.size, name=file.name, progress=progress)
-        self.files = files
-        self.loaders = {kind: Loader(lambda progress, file=file: build(fetch(file, progress))) for kind, file in files.items()}
+    def __init__(self, kinds=metric.KINDS, build=metric.open_kind):
+        self.kinds, self.build = kinds, build
+        self.loaders = {kind: Loader(lambda progress, kind=kind: self._load(kind, progress)) for kind in kinds}
+        self.asked = ""
+        self.opening = threading.Lock()
+        self.fetching = {file: threading.Lock() for kind in kinds.values() for file in kind.files}  # two kinds may need the same file
 
     def start(self, kind):
+        self.asked = kind
         for other, loader in self.loaders.items():
             if other != kind:
                 loader.forget()
         self.loaders[kind].start()
 
+    def _load(self, kind, progress):
+        missing, paths, done = [file for file in self.kinds[kind].files if not file.here()], [], 0
+        total = sum(file.size for file in missing)
+        for file in self.kinds[kind].files:
+            with self.fetching[file]:
+                paths.append(model.fetch(url=file.url, sha256=file.sha256, size=file.size, name=file.name, progress=lambda share: progress((done + share * file.size) / total)))
+            if file in missing:
+                done += file.size
+                progress(done / total)
+        with self.opening:
+            if self.asked != kind:
+                raise Forgotten
+            return self.build(self.kinds[kind], paths)
+
     def status(self):
         return {
             kind: {
                 "state": loader.state,
-                "here": self.files[kind].here(),
+                "here": all(file.here() for file in self.kinds[kind].files),
                 "progress": loader.progress,
                 "error": loader.error,
-                "megabytes": round(self.files[kind].size / 1e6),
-                "off": self.files[kind].off,
+                "megabytes": round(sum(file.size for file in self.kinds[kind].files if not file.here()) / 1e6),  # that are still missing
+                "off": self.kinds[kind].off,
             }
             for kind, loader in self.loaders.items()
         }
@@ -209,7 +243,7 @@ def create_app(loader=None, hosts=("127.0.0.1", "localhost"), rooms=None):
 
     async def room_start(request):
         kind = request.path_params["kind"]
-        if kind not in rooms.files:
+        if kind not in rooms.kinds:
             raise HTTPException(404, "Không có mô hình này.")
         rooms.start(kind)
         return Response(status_code=204)
@@ -217,7 +251,7 @@ def create_app(loader=None, hosts=("127.0.0.1", "localhost"), rooms=None):
     async def room(request):
         """The room of a photo in metres. The model looks at a photo once; for another lens only the walls are done again."""
         scene = scene_of(request)
-        kind = choice(request, "model", rooms.files, "nho")
+        kind = choice(request, "model", rooms.kinds, "nho")
         focal = lens.equivalent(number(request, "mm", 0, 8, 400), *scene.photo.size) if "mm" in request.query_params else scene.focal[0]
         if kind not in scene.metric:
             scene.metric[kind] = await run_in_threadpool(rooms.model(kind).look, scene.photo)

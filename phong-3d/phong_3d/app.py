@@ -5,9 +5,10 @@
 Each photo is handed over as a file with the lens written into it, rounded to whole mm like a phone does. "guessed" is the same photo without that.
 The model files are fetched by the app itself. The same lengths and the same known ones as in steps.py.
 
-    python -m phong_3d.app DATA app.json --model lon --kept OUT large-base
+    python -m phong_3d.app DATA app.json --model lon --kept OUT da3-onnx large-base
 
-takes the depth that predict.py or the kernel kept instead of running the model again, which for the large one takes hours. All else is as before."""
+takes the depth that predict.py or the kernel kept for each file of that kind instead of running the networks again, which takes hours. All else is as
+before, the small network that finds glass too."""
 import argparse
 import io
 import json
@@ -18,7 +19,7 @@ import numpy as np
 from PIL import ExifTags, Image
 from starlette.testclient import TestClient
 
-from do_sau import lens, server
+from do_sau import glass, lens, metric, server
 
 from . import bench, data, measure, steps
 
@@ -38,10 +39,10 @@ class Flat:
 
 
 class Kept:
-    """In place of a model for rooms: depth that was worked out before, for a lens of 1 photo height as MetricModel says it."""
+    """In place of a network for rooms: depth that was worked out before, for a lens of 1 photo height as the networks say it."""
 
     def look(self, photo):
-        return self.depth, 0.0
+        return self.depth
 
 
 def as_file(room):
@@ -68,14 +69,20 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("data", type=pathlib.Path)
     parser.add_argument("result", type=pathlib.Path)
-    parser.add_argument("--model", default="nho", choices=("nho", "lon"))
+    parser.add_argument("--model", default="nho", choices=tuple(metric.KINDS))
     parser.add_argument("--photos", nargs="+", default=["t6", "tablet-test"])
     parser.add_argument("--every", type=int, default=1, help="only every so many photos, for a try")
-    parser.add_argument("--kept", nargs=2, metavar=("OUT", "NAME"))
+    parser.add_argument("--kept", nargs="+", metavar=("OUT", "NAME"))
+    parser.add_argument("--through-glass", action="store_true", help="leave the depth in panes of glass as it is, to compare")
     options = parser.parse_args()
-    rooms, kept = server.Rooms(), Kept()
+    finder = None if options.through_glass else glass.Finder()
+    build = lambda kind, paths: metric.RoomModel([file.opens(path) for file, path in zip(kind.files, paths)], finder)
+    rooms, kept, names = server.Rooms(build=build), [], []
     if options.kept:
-        rooms.loaders[options.model] = server.Loader(lambda progress: kept)
+        folder, *names = options.kept
+        kept = [Kept() for _ in names]
+        assert len(kept) == len(metric.KINDS[options.model].files), "one name for each file"
+        rooms.loaders[options.model] = server.Loader(lambda progress: metric.RoomModel(kept, finder))
     client = TestClient(server.create_app(Flat(), rooms=rooms), base_url="http://127.0.0.1")
     client.post(f"/api/room/{options.model}")
     while (status := client.get("/api/room").json()[options.model])["state"] == "loading":
@@ -90,8 +97,8 @@ def main():
             pairs = measure.pick_lengths(room)
             if pairs is None:
                 continue
-            if options.kept:
-                kept.depth = np.load(data.answer(*options.kept, *job[:2]))["z"].astype(np.float32) / room.focal[1]
+            for one, name in zip(kept, names):
+                one.depth = np.load(data.answer(folder, name, *job[:2]))["z"].astype(np.float32) / room.focal[1]
             height, width = room.z.shape
             ends = [[[(x + 0.5) / width, (y + 0.5) / height] for y, x in both] for both in zip(*(p.tolist() for p in pairs[:2]))]
             fit, rng = np.flatnonzero((pairs[2] >= measure.REFERENCE[0]) & (pairs[2] < measure.REFERENCE[1])), np.random.default_rng(3)

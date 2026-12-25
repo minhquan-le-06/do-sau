@@ -173,10 +173,11 @@
     <div id="room-get" hidden>
       <p class="offer">Đo khoảng cách bằng mét trong ảnh chụp phòng, và dựng lại căn phòng để xoay xem. Cần tải thêm một mô hình, chỉ một lần. Ảnh vẫn không rời khỏi máy bạn.</p>
       <div class="actions offer">
-        <button type="button" class="main" data-get="nho">Bản Nhỏ <small></small></button>
+        <button type="button" class="main" data-get="vua">Bản Vừa <small></small></button>
+        <button type="button" class="quiet" data-get="nho">Bản Nhỏ <small></small></button>
         <button type="button" class="quiet" data-get="lon">Bản Lớn <small></small></button>
       </div>
-      <p class="offer">Bản Lớn đo sát hơn, nhưng mỗi ảnh mất khoảng 20 giây thay vì 5 giây và cần nhiều bộ nhớ hơn.</p>
+      <p class="offer">Bản Vừa hợp với hầu hết mọi máy, mỗi ảnh khoảng 10 giây. Bản Nhỏ nhanh hơn và nhẹ hơn nhưng đo kém hơn, nhất là khi bạn chưa biết độ dài thật nào. Bản Lớn đo sát thêm một chút, mỗi ảnh khoảng nửa phút.</p>
       <div id="room-loading" role="status" hidden>
         <p id="room-loading-text"></p>
         <progress id="room-bar" max="1" hidden></progress>
@@ -198,9 +199,10 @@
       <p id="room-off"></p>
       <label class="slide">Ống kính (mm) <input type="text" id="lens" inputmode="decimal" autocomplete="off" aria-describedby="lens-from"></label>
       <p id="lens-from"></p>
-      <fieldset class="two models">
+      <fieldset class="models">
         <legend>Mô hình đo</legend>
-        <label><input type="radio" name="room-model" value="nho" checked>Nhỏ<small></small></label>
+        <label><input type="radio" name="room-model" value="nho">Nhỏ<small></small></label>
+        <label><input type="radio" name="room-model" value="vua" checked>Vừa<small></small></label>
         <label><input type="radio" name="room-model" value="lon">Lớn<small></small></label>
       </fieldset>
       <p id="room-time"></p>

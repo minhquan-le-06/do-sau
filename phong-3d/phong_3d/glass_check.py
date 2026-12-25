@@ -1,23 +1,27 @@
-"""How much of the glass is still seen through after its pane was put back: told where the glass is, and with a model that looks for it.
-`python -m phong_3d.glass_check DATA OUT results.json`, after `predict metric3d DATA OUT --glass`. Needs tokenizers.
+"""How much of the glass is still seen through after its pane was put back: told where the glass is, and with networks that look for it.
+`python -m phong_3d.glass_check DATA OUT results.json [other.onnx ...]`, after `predict metric3d DATA OUT --glass`. Needs tokenizers and pyarrow.
 
-The pictures are rooms made by computer (LayeredDepth-Syn), the only ones here in which both the pane and what is behind it are known.
-The finder is CLIPSeg (Apache 2.0), a small open model that marks what a few words name."""
+The finders are the app's own network, others from glass_train.py if named, and CLIPSeg (Apache 2.0), a small open model that marks what a few words name.
+Whether a pane is seen through is told on rooms made by computer (LayeredDepth-Syn), the only ones here in which both the pane and what is behind it are
+known. How well glass is found is told on real photos, too: the test part of GSD, in which people marked it. None of the networks learnt from either."""
+import io
 import json
 import pathlib
 import sys
 
 import cv2
 import numpy as np
+from do_sau import glass
+from PIL import Image
 
-from . import bench, data, geometry, glass, together
+from . import bench, data, geometry, together
 
 WORDS = ("glass", "a window pane", "a glass cabinet")
 SURE = 0.2  # picked from 0.1 to 0.5 on every second picture, from the first on, where they do about equally badly; the result is over the others
 BEHIND = 0.15  # a pane counts when what is behind it is this much farther, as in together.through_glass
 
 
-def finder():
+def clipseg():
     import onnxruntime
     from huggingface_hub import hf_hub_download
     from tokenizers import Tokenizer
@@ -47,9 +51,30 @@ def seen_through(z, first, last, pane):
     return float((where > 0.5).mean()), float(np.nanmedian(np.abs(z / known - 1)))
 
 
+def photos(path, finders):
+    """Overlap of the glass found with what people marked, the mean over photos and over all their points, and the share of points wrongly marked."""
+    import pyarrow.parquet
+
+    counts = {name: [] for name in finders}
+    for batch in pyarrow.parquet.ParquetFile(path).iter_batches(20, columns=["image", "mask"]):
+        for row in batch.to_pylist():
+            photo, true = (Image.open(io.BytesIO(row[key]["bytes"])) for key in ("image", "mask"))
+            photo, true = photo.convert("RGB"), np.asarray(true.convert("L")) > 127
+            for name, find in finders.items():
+                found = find(photo, true.shape)
+                counts[name].append([(found & true).sum(), (found | true).sum(), (found & ~true).sum(), (~true).sum()])
+    result = {}
+    for name, rows in counts.items():
+        both, either, wrong, clear = np.array(rows, float).T
+        result[name] = {"photos": len(rows), "overlap": round((both / np.maximum(either, 1)).mean(), 3), "overlap of all points": round(both.sum() / either.sum(), 3), "wrongly marked": round(wrong.sum() / clear.sum(), 3)}
+    return result
+
+
 def main():
-    root, out, target = map(pathlib.Path, sys.argv[1:4])
-    find, rows, overlap = finder(), {"as the model says": [], "told where the glass is": [], "glass found by CLIPSeg": []}, []
+    root, out, target, *others = map(pathlib.Path, sys.argv[1:])
+    finders = {"the app": glass.Finder().look, **{path.stem: glass.Finder(path).look for path in others}, "CLIPSeg": clipseg()}
+    rows = {"as the model says": [], "told where the glass is": [], **{f"glass found by {name}": [] for name in finders}}
+    overlaps = {name: [] for name in finders}
     for number, (key, photo, first, last) in enumerate(together.read_glass(root / "glass" / "validation-0.parquet", bench.GLASS)):
         if number % 2 == 0:
             continue
@@ -59,15 +84,21 @@ def main():
         if not path.exists() or pane.sum() < 500 or clear.sum() < 5000:
             continue
         z = data.fit(np.load(path)["z"], first.shape)
-        found = find(photo, first.shape)
-        overlap.append((found & pane).sum() / (found | pane).sum())
-        for name, shape in zip(rows, (z, glass.put_back(z, pane), glass.put_back(z, found))):
-            rows[name].append(seen_through(shape, first, last, pane))
-    rng, result = np.random.default_rng(0), {"pictures": len(overlap), "overlap of the glass found with the true glass": round(float(np.mean(overlap)), 3)}
+        rows["as the model says"].append(seen_through(z, first, last, pane))
+        rows["told where the glass is"].append(seen_through(glass.put_back(z, pane), first, last, pane))
+        for name, find in finders.items():
+            found = find(photo, first.shape)
+            overlaps[name].append((found & pane).sum() / (found | pane).sum())
+            rows[f"glass found by {name}"].append(seen_through(glass.put_back(z, found), first, last, pane))
+    rng, result = np.random.default_rng(0), {"pictures": len(rows["as the model says"])}
     for name, values in rows.items():
         through, elsewhere = np.array(values).T
         again = [through[rng.integers(0, len(through), len(through))].mean() for _ in range(1000)]
         result[name] = {"points seen through": bench.with_range(through.mean(), again), "distance error elsewhere": round(float(np.median(elsewhere)), 4)}
+    for name, values in overlaps.items():
+        result[f"glass found by {name}"]["overlap"] = round(float(np.mean(values)), 3)
+    if (root / "glass" / "gsd-test.parquet").exists():
+        result["real photos"] = photos(root / "glass" / "gsd-test.parquet", finders)
     target.write_text(json.dumps(result, indent=1) + "\n")
     print(json.dumps(result, indent=1))
 
