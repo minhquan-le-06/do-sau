@@ -4,7 +4,7 @@
 itself takes the lens for}. Either can be missing. Depth is in metres only where the model promises that. Models that take several photos of a room
 have `.together(photos)`: for each photo also how its camera stood (turn, shift: room to camera, in the unit of z). The code is expected on the path:
 
-    da3-*         github.com/ByteDance-Seed/Depth-Anything-3     Apache 2.0 (mono, metric, large-1.1, base, small)
+    da3-*         github.com/ByteDance-Seed/Depth-Anything-3     Apache 2.0 (mono, metric, base, small; for large-1.1 their GitHub page says CC BY-NC 4.0)
     moge2, moge3  github.com/microsoft/MoGe                      code MIT, weights CC BY-NC-SA 4.0
     map-anything  github.com/facebookresearch/map-anything       Apache 2.0 (the "apache" weights)
     pi3           github.com/yyfz/Pi3                            BSD 2-Clause

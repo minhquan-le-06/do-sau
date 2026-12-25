@@ -14,7 +14,7 @@ LONGEST = 640  # points along the long side of what the page gets
 def framed(pixels, high, wide, colour, way=cv2.INTER_LINEAR):
     """The photo as large as it fits, in the middle of an empty frame, and where in it: top, left, height, width."""
     scale = min(high / pixels.shape[0], wide / pixels.shape[1])
-    size = round(pixels.shape[1] * scale), round(pixels.shape[0] * scale)
+    size = max(1, round(pixels.shape[1] * scale)), max(1, round(pixels.shape[0] * scale))
     top, left = (high - size[1]) // 2, (wide - size[0]) // 2
     frame = np.broadcast_to(np.float32(colour), (high, wide, 3)).copy()
     frame[top : top + size[1], left : left + size[0]] = cv2.resize(pixels, size, interpolation=way)

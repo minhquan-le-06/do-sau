@@ -56,7 +56,7 @@ ngoài đời còn thêm phần bấm lệch.
 | Nhỏ | 151 MB | khoảng 4 giây | 0,8 GB |
 | Lớn | 1,65 GB | khoảng 20 giây | 3,8 GB |
 
-Mỗi lúc chỉ một bản đo phòng nằm trong bộ nhớ; đổi sang bản khác thì phần lớn bộ nhớ của bản cũ được trả lại. Đổi ống kính hay nhập số thật thì không phải chạy lại mô hình.
+Mỗi lúc chỉ một bản đo phòng nằm trong bộ nhớ; đổi sang bản khác thì bộ nhớ của bản cũ được trả lại (đã đo trên Linux, chưa đo trên Windows). Đổi ống kính hay nhập số thật thì không phải chạy lại mô hình.
 
 Mọi kiểu xem đều lưu được thành tệp. Ảnh không rời khỏi máy bạn.
 
@@ -198,6 +198,6 @@ Sai số của tab Phòng được đo ở [`../phong-3d`](../phong-3d), qua ch�
   thuộc người chụp; repo này không chứa ảnh nào trong đó.
 - Mạng tìm kính (`do_sau/kinh.onnx`) do dự án này tự dạy, xem [phong-3d](../phong-3d). Một phần ảnh để dạy là
   [GSD](https://huggingface.co/datasets/garrying/GSD) (CC BY-NC 4.0) và [GSD-S](https://huggingface.co/datasets/garrying/GSD-S) (BSD 3-Clause bản phi thương mại),
-  phần còn lại là LayeredDepth-Syn (BSD 3-Clause). **Vì vậy đừng dùng mạng này trong sản phẩm bán ra tiền.** Phần còn lại của app không vướng điều này.
+  phần còn lại là LayeredDepth-Syn (BSD 3-Clause). Mạng bắt đầu từ [MobileNetV4](https://huggingface.co/timm/mobilenetv4_conv_medium.e500_r256_in1k) của timm (Apache 2.0, học trên ImageNet). **Vì vậy đừng dùng mạng này trong sản phẩm bán ra tiền.** Phần còn lại của app không vướng điều này.
 - Ảnh phòng ngủ ở mục Đo phòng do máy tính dựng, lấy từ [LayeredDepth-Syn](https://huggingface.co/datasets/princeton-vl/LayeredDepth-Syn) (Princeton Vision & Learning Lab), BSD 3-Clause.
 - Ảnh mẫu: Rachel Michetti, CC0, lấy từ scikit-image. Phông chữ Barlow: SIL Open Font License.

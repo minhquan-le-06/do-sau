@@ -505,7 +505,11 @@ export class Measure {
         this.refresh();
       };
     for (const button of $("room-views").querySelectorAll("button")) button.onclick = () => this.goal && this.look(button.dataset.look);
-    $("lens").onchange = () => {
+    // Not `onchange`: that says nothing when a person types the very number that was guessed.
+    let typed = false;
+    const told = () => {
+      if (!typed) return;
+      typed = false;
       const photo = this.app.current(), mm = Number($("lens").value.replace(",", "."));
       if (!photo) return;
       if ($("lens").value.trim() && !(mm >= 8 && mm <= 400)) {
@@ -516,6 +520,9 @@ export class Measure {
       this.sayLens(photo);
       this.build();
     };
+    $("lens").oninput = () => (typed = true);
+    $("lens").onblur = told;
+    $("lens").onkeydown = (event) => event.key === "Enter" && told();
     $("glass").onchange = () => {
       const photo = this.app.current();
       if (!photo) return;

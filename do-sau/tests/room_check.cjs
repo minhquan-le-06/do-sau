@@ -59,7 +59,10 @@ const [address, photo, folder, kind = "nho"] = process.argv.slice(2);
     // Nothing is fetched before the person agrees, the size is said, and the other tabs go on meanwhile.
     await page.waitForTimeout(1500);
     assert.equal((await (await fetch(new URL("api/room", address))).json())[kind].state, "idle");
-    for (const [one, size] of [["nho", /151 MB/], ["vua", /820 MB/], ["lon", /2,32 GB/]]) assert.match(await text(`[data-get=${one}]`), size);
+    for (const [one, { here, megabytes }] of Object.entries(await (await fetch(new URL("api/room", address))).json())) {
+      const size = megabytes < 1000 ? `${megabytes} MB` : `${(megabytes / 1000).toFixed(2).replace(".", ",")} GB`;
+      assert((await text(`[data-get=${one}]`)).includes(here ? "đã tải" : size), one);
+    }
     await shot("phong-1-tai");
     await page.click(`[data-get=${kind}]`);
     await page.click("#tab-map");
@@ -212,6 +215,13 @@ const [address, photo, folder, kind = "nho"] = process.argv.slice(2);
   await page.waitForSelector("[data-save=room-photo]:not([disabled])");
   await idle();
   await shot("phong-6-anh-khac");
+  // The usual lens, typed in over the same number, is no guess any more.
+  const usual = await page.inputValue("#lens");
+  await page.click("#lens");
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type(usual);
+  await page.keyboard.press("Enter");
+  assert.match(await text("#lens-from"), /Do bạn nhập/);
 
   // On a narrow screen everything is still there.
   await page.setViewportSize({ width: 390, height: 800 });

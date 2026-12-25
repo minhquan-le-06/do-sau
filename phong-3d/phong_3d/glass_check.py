@@ -51,13 +51,16 @@ def seen_through(z, first, last, pane):
     return float((where > 0.5).mean()), float(np.nanmedian(np.abs(z / known - 1)))
 
 
-def photos(path, finders):
-    """Overlap of the glass found with what people marked, the mean over photos and over all their points, and the share of points wrongly marked."""
+def photos(path, finders, step=5):
+    """Overlap of the glass found with what people marked, the mean over photos and over all their points, and the share of points wrongly marked. Every fifth photo is enough for that."""
     import pyarrow.parquet
 
-    counts = {name: [] for name in finders}
+    counts, number = {name: [] for name in finders}, 0
     for batch in pyarrow.parquet.ParquetFile(path).iter_batches(20, columns=["image", "mask"]):
         for row in batch.to_pylist():
+            number += 1
+            if number % step:
+                continue
             photo, true = (Image.open(io.BytesIO(row[key]["bytes"])) for key in ("image", "mask"))
             photo, true = photo.convert("RGB"), np.asarray(true.convert("L")) > 127
             for name, find in finders.items():

@@ -1,5 +1,8 @@
 """Depth Anything V2 Small on the CPU: get the file, load it, run it. And the small network for the edges of things."""
+import contextlib
+import ctypes
 import functools
+import gc
 import hashlib
 import os
 import pathlib
@@ -110,6 +113,14 @@ def open_session(path):
     options.log_severity_level = 3
     # Named explicitly, so a GPU build of the library would still run on the CPU here.
     return onnxruntime.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+
+
+def give_back():
+    """Hand memory that is free again to the system. On Linux it would otherwise stay with the app after a large model was dropped."""
+    gc.collect()
+    if platform.system() == "Linux":
+        with contextlib.suppress(OSError, AttributeError):  # not every Linux has this call
+            ctypes.CDLL(None).malloc_trim(0)
 
 
 class DepthModel:

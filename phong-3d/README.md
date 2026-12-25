@@ -179,7 +179,8 @@ Bài thử chạy trên phòng tự dựng đã biết đáp án: `python -m pyt
 | --- | --- |
 | Depth Anything V2 Small, bản của app và bản cho ra mét | Apache 2.0 |
 | Metric3D v2 | BSD-2 cho code gốc; tệp ONNX ghi CC0 |
-| Depth Anything 3 (mono, metric, large 1.1) | Apache 2.0 |
+| Depth Anything 3, loại mono và metric | Apache 2.0 |
+| Depth Anything 3, loại large 1.1 | trang Hugging Face ghi Apache 2.0, bảng trên GitHub ghi CC BY-NC 4.0; chỉ để so sánh |
 | Pi3 | BSD-2 |
 | MoGe-2, MoGe-3 | CC BY-NC-SA 4.0 cho trọng số, nên chỉ để so sánh |
 | Mạng tìm kính `kinh.onnx` | dạy một phần từ GSD (CC BY-NC 4.0) và GSD-S (BSD-3 bản phi thương mại): chỉ dùng phi thương mại |

@@ -70,8 +70,10 @@ class Loader:
         """Give the memory of a model back that isn't used now. A file that is still being fetched is fetched to its end."""
         with self.lock:
             self.wanted = False
-            if self.state == "ready":
-                self.state, self.model = "idle", None
+            if self.state != "ready":
+                return
+            self.state, self.model = "idle", None
+        model.give_back()
 
     def _run(self):
         def progress(share):
@@ -93,7 +95,7 @@ class Loader:
                 if state == "ready" and not self.wanted:
                     made, state = None, "idle"
                 self.model, self.state, self.error = made, state, error
-                return
+            return model.give_back()  # what opening it took besides
 
 
 class Rooms:
@@ -117,6 +119,8 @@ class Rooms:
         missing, paths, done = [file for file in self.kinds[kind].files if not file.here()], [], 0
         total = sum(file.size for file in missing)
         for file in self.kinds[kind].files:
+            if self.asked != kind:
+                raise Forgotten
             with self.fetching[file]:
                 paths.append(model.fetch(url=file.url, sha256=file.sha256, size=file.size, name=file.name, progress=lambda share: progress((done + share * file.size) / total)))
             if file in missing:
