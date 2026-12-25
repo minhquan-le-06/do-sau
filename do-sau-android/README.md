@@ -22,6 +22,26 @@ Bản sau cài đè lên bản trước được, miễn là ký cùng một kh�
 - Dùng mô hình 27 MB như bản web, thay cho bản 99 MB trên máy tính. Ảnh lớn được thu về cạnh dài 2048 pixel.
 - Chưa có tab **Phòng**: nó cần mô hình lớn của bản máy tính.
 
+## Đã đo gì, và chưa thử gì
+
+**App chưa từng chạy trên Android thật.** Máy dựng app không có tăng tốc ảo hóa nên máy Android giả lập quá chậm, app chưa cài xong lần nào.
+Lần cài đầu tiên lên điện thoại cũng là lần thử đầu tiên. Vì vậy chưa ai thấy những việc này chạy:
+- app mở lên, xoay ngang, chuyển sang app khác rồi quay lại;
+- chọn ảnh từ thư viện, chụp ảnh, nhận ảnh qua nút Chia sẻ, đọc HEIC, ảnh chụp dọc bị lưu nằm ngang;
+- ảnh và video có nằm trong thư viện sau khi lưu không;
+- tốc độ, bộ nhớ và độ nóng của máy.
+
+Đã thử trên máy tính (Intel Xeon 2,3 GHz, 4 nhân, Linux):
+
+| Việc | Kết quả |
+| --- | --- |
+| Tệp cài | 49 MB, chỉ cho máy arm64, trong đó mô hình 27 MB |
+| Dùng bằng cảm ứng trong Chromium, cỡ điện thoại và máy tính bảng, phần Kotlin được đóng thế | bốn tab, sáu trò, lưu ảnh và video đều chạy |
+| `Networks.kt` và bản Python nhận cùng một đầu vào (3 ảnh, Nhanh và Vừa) | trùng nhau tới sáu chữ số thập phân |
+| Cả app và bản Python nhận cùng một tệp ảnh, thang 0 đến 1 | lệch trung bình 0,004 đến 0,006; riêng một ảnh ở mức Nhanh lệch 0,012, vì trình duyệt thu nhỏ ảnh hơi khác Python |
+| Mô hình chạy một ảnh vuông | 0,3 đến 0,5 giây ở Nhanh, 1,2 đến 1,6 giây ở Vừa |
+| Bộ nhớ cao nhất khi chạy mô hình | khoảng 0,4 GB ở Vừa, 0,9 GB ở Kỹ |
+
 ## Dựng từ mã nguồn
 
 Cần JDK 17 trở lên và Android SDK (cài Android Studio là có cả hai). Lần đầu tự tải mô hình.
