@@ -17,7 +17,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from . import imaging, lens, metric, model
+from . import glass, imaging, lens, metric, model
 
 STATIC = pathlib.Path(__file__).parent / "static"
 MAX_UPLOAD = 60 * 1024 * 1024
@@ -249,13 +249,18 @@ def create_app(loader=None, hosts=("127.0.0.1", "localhost"), rooms=None):
         return Response(status_code=204)
 
     async def room(request):
-        """The room of a photo in metres. The model looks at a photo once; for another lens only the walls are done again."""
+        """The room of a photo in metres. The model looks at a photo once; for another lens only the walls are done again.
+        `glass=1`: with panes where the photo shows glass, and not what is behind them."""
         scene = scene_of(request)
         kind = choice(request, "model", rooms.kinds, "nho")
         focal = lens.equivalent(number(request, "mm", 0, 8, 400), *scene.photo.size) if "mm" in request.query_params else scene.focal[0]
         if kind not in scene.metric:
             scene.metric[kind] = await run_in_threadpool(rooms.model(kind).look, scene.photo)
         raw, seconds = scene.metric[kind]
+        if request.query_params.get("glass") == "1":
+            if (kind, "glass") not in scene.metric:
+                scene.metric[kind, "glass"] = await run_in_threadpool(lambda: glass.put_back(raw, glass.finder().look(scene.photo, raw.shape)))
+            raw = scene.metric[kind, "glass"]
         z, up, front = await run_in_threadpool(metric.build, raw, focal)
         return JSONResponse(
             {

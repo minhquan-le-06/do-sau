@@ -33,6 +33,9 @@ Thay cho chuột: Tab tới bức ảnh, rồi dùng phím mũi tên, Enter, Pag
 
 Lưu được ảnh có số đo (PNG) và căn phòng (GLB, đơn vị là mét, mở bằng Blender hay phần mềm xem GLB khác).
 
+Phòng có cửa kính: mô hình hay nhìn xuyên qua. Bật **Dựng lại mặt kính** thì app tự tìm kính trong ảnh và đặt mặt kính vào khung. Mặc định là tắt,
+vì đôi khi app nhầm cửa đang mở là kính.
+
 Để số đo sát nhất:
 
 - Mở **tệp gốc** từ điện thoại. Ảnh gửi qua Zalo hay Messenger đã mất thông tin ống kính, app phải đoán và sẽ báo cho bạn biết. Biết tiêu cự thì gõ vào ô **Ống kính**.
@@ -53,7 +56,7 @@ ngoài đời còn thêm phần bấm lệch.
 | Nhỏ | 151 MB | khoảng 4 giây | 0,8 GB |
 | Lớn | 1,65 GB | khoảng 20 giây | 3,8 GB |
 
-Mỗi lúc chỉ một mô hình đo phòng nằm trong bộ nhớ. Đổi ống kính hay nhập số thật thì không phải chạy lại mô hình.
+Mỗi lúc chỉ một bản đo phòng nằm trong bộ nhớ; đổi sang bản khác thì phần lớn bộ nhớ của bản cũ được trả lại. Đổi ống kính hay nhập số thật thì không phải chạy lại mô hình.
 
 Mọi kiểu xem đều lưu được thành tệp. Ảnh không rời khỏi máy bạn.
 
@@ -185,11 +188,16 @@ Sai số của tab Phòng được đo ở [`../phong-3d`](../phong-3d), qua ch�
 
 - Mô hình: [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small), Apache 2.0, bản ONNX của
   [onnx-community](https://huggingface.co/onnx-community/depth-anything-v2-small).
-- Đo phòng: [Metric3D v2](https://github.com/YvanYin/Metric3D) (Hu và cộng sự, 2024), BSD 2-Clause, bản ONNX
+- Đo phòng, bản Vừa và bản Lớn: [Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3) loại cho ra mét (Lin và cộng sự, 2025), Apache 2.0,
+  [bản ONNX](https://huggingface.co/Heliosoph/da3metric-large-onnx) của Heliosoph.
+- Đo phòng, cả ba bản: [Metric3D v2](https://github.com/YvanYin/Metric3D) (Hu và cộng sự, 2024), BSD 2-Clause, bản ONNX
   [Small](https://huggingface.co/onnx-community/metric3d-vit-small) và [Large](https://huggingface.co/onnx-community/metric3d-vit-large) của onnx-community.
 - Mạng tìm mép do dự án này tự dạy, từ ảnh và đường viền tách tay của hai bộ phát hành theo giấy phép MIT:
   [P3M-10k](https://github.com/JizhiziLi/P3M) (Li, Ma, Zhang, Tao, "Privacy-Preserving Portrait Matting", ACM MM 2021) và
   [AM-2k](https://github.com/JizhiziLi/GFM) (Li, Zhang, Maybank, Tao, "Bridging Composite and Real", IJCV 2022). Bản quyền từng ảnh vẫn
   thuộc người chụp; repo này không chứa ảnh nào trong đó.
+- Mạng tìm kính (`do_sau/kinh.onnx`) do dự án này tự dạy, xem [phong-3d](../phong-3d). Một phần ảnh để dạy là
+  [GSD](https://huggingface.co/datasets/garrying/GSD) (CC BY-NC 4.0) và [GSD-S](https://huggingface.co/datasets/garrying/GSD-S) (chỉ cho nghiên cứu, phi thương mại),
+  phần còn lại là LayeredDepth-Syn (BSD 3-Clause). **Vì vậy đừng dùng mạng này trong sản phẩm bán ra tiền.** Phần còn lại của app không vướng điều này.
 - Ảnh phòng ngủ ở mục Đo phòng do máy tính dựng, lấy từ [LayeredDepth-Syn](https://huggingface.co/datasets/princeton-vl/LayeredDepth-Syn) (Princeton Vision & Learning Lab), BSD 3-Clause.
 - Ảnh mẫu: Rachel Michetti, CC0, lấy từ scikit-image. Phông chữ Barlow: SIL Open Font License.

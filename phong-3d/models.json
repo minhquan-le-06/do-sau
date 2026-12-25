@@ -1,0 +1,260 @@
+{
+ "metric3d-small": {
+  "tune": {
+   "photos": 366,
+   "3 lengths known": 4.93,
+   "size known": 3.74,
+   "no length known": 18.25
+  },
+  "tablet-tune": {
+   "photos": 133,
+   "3 lengths known": 2.88,
+   "size known": 2.29,
+   "no length known": 11.56
+  }
+ },
+ "metric3d-large": {
+  "tune": {
+   "photos": 366,
+   "3 lengths known": 3.75,
+   "size known": 2.84,
+   "no length known": 15.56
+  },
+  "tablet-tune": {
+   "photos": 133,
+   "3 lengths known": 2.46,
+   "size known": 1.95,
+   "no length known": 8.58
+  }
+ },
+ "da3-metric": {
+  "tablet-tune": {
+   "photos": 133,
+   "3 lengths known": 2.55,
+   "size known": 2.01,
+   "no length known": 6.1
+  },
+  "tune": {
+   "photos": 366,
+   "3 lengths known": 4.1,
+   "size known": 3.14,
+   "no length known": 8.3
+  }
+ },
+ "da3-large": {
+  "tablet-tune": {
+   "photos": 133,
+   "3 lengths known": 2.09,
+   "size known": 1.51
+  },
+  "tune": {
+   "photos": 366,
+   "3 lengths known": 4.47,
+   "size known": 3.33
+  }
+ },
+ "da3-mono": {
+  "tablet-tune": {
+   "photos": 133,
+   "3 lengths known": 4.69,
+   "size known": 4.23
+  },
+  "tune": {
+   "photos": 366,
+   "3 lengths known": 7.12,
+   "size known": 6.4
+  }
+ },
+ "moge3": {
+  "tablet-tune": {
+   "photos": 133,
+   "3 lengths known": 1.61,
+   "size known": 1.2,
+   "no length known": 3.97
+  },
+  "tune": {
+   "photos": 366,
+   "3 lengths known": 3.29,
+   "size known": 2.49,
+   "no length known": 7.78
+  }
+ },
+ "pi3": {
+  "tablet-tune": {
+   "photos": 133,
+   "3 lengths known": 1.77,
+   "size known": 1.42
+  },
+  "tune": {
+   "photos": 366,
+   "3 lengths known": 3.12,
+   "size known": 2.36
+  }
+ },
+ "moge2": {
+  "tablet-tune": {
+   "photos": 133,
+   "3 lengths known": 1.64,
+   "size known": 1.25,
+   "no length known": 3.78
+  },
+  "tune": {
+   "photos": 366,
+   "3 lengths known": 3.24,
+   "size known": 2.42,
+   "no length known": 7.54
+  }
+ },
+ "da3-large-756": {
+  "tablet-tune": {
+   "photos": 133,
+   "3 lengths known": 1.92,
+   "size known": 1.39
+  },
+  "tune": {
+   "photos": 366,
+   "3 lengths known": 4.11,
+   "size known": 3.02
+  }
+ },
+ "da3-metric + metric3d-large": {
+  "tablet-tune": {
+   "photos": 133,
+   "3 lengths known": 2.16,
+   "size known": 1.69,
+   "no length known": 6.05
+  },
+  "tune": {
+   "photos": 366,
+   "3 lengths known": 3.41,
+   "size known": 2.56,
+   "no length known": 7.89
+  }
+ },
+ "da3-metric + metric3d-small": {
+  "tablet-tune": {
+   "photos": 133,
+   "3 lengths known": 2.25,
+   "size known": 1.7,
+   "no length known": 6.31
+  },
+  "tune": {
+   "photos": 366,
+   "3 lengths known": 3.92,
+   "size known": 2.98,
+   "no length known": 8.56
+  }
+ },
+ "da3-metric + da3-large": {
+  "tablet-tune": {
+   "photos": 133,
+   "3 lengths known": 2.05,
+   "size known": 1.51,
+   "no length known": 5.85
+  },
+  "tune": {
+   "photos": 366,
+   "3 lengths known": 3.85,
+   "size known": 2.91,
+   "no length known": 8.04
+  }
+ },
+ "da3-metric + da3-large + metric3d-small": {
+  "tablet-tune": {
+   "photos": 133,
+   "3 lengths known": 1.98,
+   "size known": 1.46,
+   "no length known": 6.14
+  },
+  "tune": {
+   "photos": 366,
+   "3 lengths known": 3.75,
+   "size known": 2.81,
+   "no length known": 8.23
+  }
+ },
+ "da3-metric + da3-large + metric3d-large": {
+  "tablet-tune": {
+   "photos": 133,
+   "3 lengths known": 1.91,
+   "size known": 1.42,
+   "no length known": 5.88
+  },
+  "tune": {
+   "photos": 366,
+   "3 lengths known": 3.41,
+   "size known": 2.54,
+   "no length known": 7.82
+  }
+ },
+ "moge2 + da3-metric": {
+  "tablet-tune": {
+   "photos": 133,
+   "3 lengths known": 1.88,
+   "size known": 1.43,
+   "no length known": 3.97
+  },
+  "tune": {
+   "photos": 366,
+   "3 lengths known": 3.27,
+   "size known": 2.46,
+   "no length known": 7.48
+  }
+ },
+ "moge2 + metric3d-large": {
+  "tablet-tune": {
+   "photos": 133,
+   "3 lengths known": 1.76,
+   "size known": 1.31,
+   "no length known": 4.21
+  },
+  "tune": {
+   "photos": 366,
+   "3 lengths known": 3.09,
+   "size known": 2.3,
+   "no length known": 7.56
+  }
+ },
+ "da3-metric-756": {
+  "tablet-tune": {
+   "photos": 133,
+   "3 lengths known": 2.51,
+   "size known": 1.95,
+   "no length known": 5.86
+  },
+  "tune": {
+   "photos": 366,
+   "3 lengths known": 4.02,
+   "size known": 3.06,
+   "no length known": 8.07
+  }
+ },
+ "da3-metric-1008": {
+  "tablet-tune": {
+   "photos": 133,
+   "3 lengths known": 2.91,
+   "size known": 2.36,
+   "no length known": 6.07
+  },
+  "tune": {
+   "photos": 366,
+   "3 lengths known": 4.26,
+   "size known": 3.26,
+   "no length known": 8.25
+  }
+ },
+ "moge2, not told the lens": {
+  "tablet-tune": {
+   "photos": 133,
+   "3 lengths known": 1.61,
+   "size known": 1.21,
+   "no length known": 5.25
+  },
+  "tune": {
+   "photos": 366,
+   "3 lengths known": 3.23,
+   "size known": 2.47,
+   "no length known": 9.57
+  }
+ }
+}

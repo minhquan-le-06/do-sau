@@ -253,7 +253,7 @@ def test_two_answers_together():
 
 # Glass
 
-WINDOW = np.s_[60:130, 100:180]
+WINDOW = np.s_[75:130, 100:180]
 
 
 def test_a_pane_is_put_back():
@@ -269,14 +269,12 @@ def test_a_pane_is_put_back():
     assert (again[80:100, 120:130] == 1).all() and np.array_equal(again[~mask], outside[~mask])
 
 
-def test_glass_in_a_photo_is_put_back_before_anything_is_measured():
-    wall = box(back=4.0)
-    outside = wall.copy()
-    outside[WINDOW] = 15
-
-    class Seen:
+def test_glass_is_put_back_when_the_person_wants_it(monkeypatch):
+    class Outside(BoxModel):
         def look(self, photo):
-            return outside
+            z, seconds = super().look(photo)
+            z[WINDOW] = 15 / FOCAL
+            return z, seconds
 
     class Finder:
         def look(self, photo, shape):
@@ -284,9 +282,17 @@ def test_glass_in_a_photo_is_put_back_before_anything_is_measured():
             mask[WINDOW] = True
             return mask
 
-    seen, _ = metric.RoomModel([Seen()], Finder()).look(None)
-    assert np.allclose(seen, wall, rtol=0.01)
-    assert np.allclose(metric.RoomModel([Seen()]).look(None)[0], outside)
+    monkeypatch.setattr(model, "fetch", lambda **given: given["name"])
+    monkeypatch.setattr(glass, "finder", Finder)
+    made = Outside()
+    client = client_for(lambda kind, paths: made)
+    client.post("/api/room/nho")
+    wait(client, "nho")
+    shot = opened(client, mm=round(FOCAL / lens.equivalent(1, 320, 240)))
+    middle = np.s_[2 * 80 : 2 * 110, 2 * 120 : 2 * 160]
+    plain, mended, again = (depth_of(client.post(f"/api/photos/{shot['id']}/room{asked}").json())[middle] for asked in ("", "?glass=1", ""))
+    assert np.median(plain) > 13 and np.median(mended) == pytest.approx(5, rel=0.05) and np.array_equal(plain, again)
+    assert made.looks == 1
 
 
 @pytest.mark.parametrize("size", [(320, 240), (100, 333), (1200, 40)])

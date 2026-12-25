@@ -1,6 +1,7 @@
 """Puts panes back into a room. Depth models often look through glass; its frame they do see, and a pane is flat and lies in its frame.
 
 Where the glass is says a small network that this project taught, see projects/phong-3d/phong_3d/glass_train.py."""
+import functools
 import pathlib
 
 import cv2
@@ -28,6 +29,11 @@ class Finder:
         said = self.session.run(["glass"], {"photo": frame.transpose(2, 0, 1)[None]})[0][0, 0]
         said = cv2.resize(said, frame.shape[1::-1], interpolation=cv2.INTER_LINEAR)[:height, :width]
         return cv2.resize(said, shape[::-1], interpolation=cv2.INTER_LINEAR) > 0
+
+
+@functools.cache
+def finder():
+    return Finder()
 
 
 def pane(z, mask, seed=0, tries=200, close=0.03):

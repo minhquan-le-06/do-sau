@@ -8,7 +8,7 @@ The model files are fetched by the app itself. The same lengths and the same kno
     python -m phong_3d.app DATA app.json --model lon --kept OUT da3-onnx large-base
 
 takes the depth that predict.py or the kernel kept for each file of that kind instead of running the networks again, which takes hours. All else is as
-before, the small network that finds glass too."""
+before."""
 import argparse
 import io
 import json
@@ -19,7 +19,7 @@ import numpy as np
 from PIL import ExifTags, Image
 from starlette.testclient import TestClient
 
-from do_sau import glass, lens, metric, server
+from do_sau import lens, metric, server
 
 from . import bench, data, measure, steps
 
@@ -73,16 +73,14 @@ def main():
     parser.add_argument("--photos", nargs="+", default=["t6", "tablet-test"])
     parser.add_argument("--every", type=int, default=1, help="only every so many photos, for a try")
     parser.add_argument("--kept", nargs="+", metavar=("OUT", "NAME"))
-    parser.add_argument("--through-glass", action="store_true", help="leave the depth in panes of glass as it is, to compare")
+    parser.add_argument("--glass", action="store_true", help="with panes put back where the app finds glass")
     options = parser.parse_args()
-    finder = None if options.through_glass else glass.Finder()
-    build = lambda kind, paths: metric.RoomModel([file.opens(path) for file, path in zip(kind.files, paths)], finder)
-    rooms, kept, names = server.Rooms(build=build), [], []
+    rooms, kept, names, asked = server.Rooms(), [], [], {"model": options.model, **({"glass": 1} if options.glass else {})}
     if options.kept:
         folder, *names = options.kept
         kept = [Kept() for _ in names]
         assert len(kept) == len(metric.KINDS[options.model].files), "one name for each file"
-        rooms.loaders[options.model] = server.Loader(lambda progress: metric.RoomModel(kept, finder))
+        rooms.loaders[options.model] = server.Loader(lambda progress: metric.RoomModel(kept))
     client = TestClient(server.create_app(Flat(), rooms=rooms), base_url="http://127.0.0.1")
     client.post(f"/api/room/{options.model}")
     while (status := client.get("/api/room").json()[options.model])["state"] == "loading":
@@ -106,19 +104,19 @@ def main():
             photo = client.post("/api/photos?detail=nhanh", content=as_file(room)).json()
             assert photo["lens"]["read"], job
             for way, told in (("read", {}), ("guessed", {"mm": lens.USUAL})):
-                answer = client.post(f"/api/photos/{photo['id']}/room", params={"model": options.model, **told}).json()
+                answer = client.post(f"/api/photos/{photo['id']}/room", params={**asked, **told}).json()
                 seconds.append(answer["seconds"])
                 off = np.abs(ask(code, {"room": answer, "ends": ends, "true": pairs[2].tolist(), "known": [some for _, some in known]}) / pairs[2] - 1)
                 for row, (_, some) in zip(off, known):
                     row[some] = np.nan
                 for count in COUNTS:
                     rows.setdefault((way, count), []).append(bench.spread(off[[c == count for c, _ in known]]))
-        results[f"{options.model}, {which}"] = {
+        results[name := f"{options.model}{', glass' * options.glass}, {which}"] = {
             "photos": len(seconds) // 2,
             **({} if options.kept else {"seconds": round(float(np.median(seconds)), 1)}),
             **{way: {str(count): [round(100 * float(x), 2) for x in bench.middle(rows[way, count])] for count in COUNTS} for way in ("read", "guessed")},
         }
-        print(options.model, which, results[f"{options.model}, {which}"], flush=True)
+        print(name, results[name], flush=True)
         options.result.write_text(json.dumps(results, indent=1) + "\n")
     code.stdin.close()
 

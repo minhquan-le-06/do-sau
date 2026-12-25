@@ -25,7 +25,7 @@ const local = {
   room: {
     status: async () => (await ask("api/room")).json(),
     start: (kind) => ask(`api/room/${kind}`, { method: "POST" }),
-    of: async (photo, kind, mm) => (await askAbout(photo, `room?${new URLSearchParams({ model: kind, ...(mm && { mm }) })}`, { method: "POST" })).json(),
+    of: async (photo, kind, mm, glass) => (await askAbout(photo, `room?${new URLSearchParams({ model: kind, ...(mm && { mm }), ...(glass && { glass: 1 }) })}`, { method: "POST" })).json(),
   },
 };
 

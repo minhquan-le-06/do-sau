@@ -1,11 +1,11 @@
 // Uses the tab for rooms as a person would, in a real browser, and fails loudly if anything is off. The first time it lets the app fetch 151 MB.
-// node tests/room_check.cjs <app address> <a photo of a room with the lens written into it> <folder for screenshots and saved files>
+// node tests/room_check.cjs <app address> <a photo of a room with the lens written into it> <folder for screenshots and saved files> [vua]
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const [address, photo, folder] = process.argv.slice(2);
+const [address, photo, folder, kind = "nho"] = process.argv.slice(2);
 
 (async () => {
   fs.mkdirSync(folder, { recursive: true });
@@ -13,6 +13,7 @@ const [address, photo, folder] = process.argv.slice(2);
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 2, acceptDownloads: true });
   context.setDefaultTimeout(120000);
   const page = await context.newPage();
+  await page.addInitScript((kind) => localStorage.setItem("do-sau-room", kind), kind); // as if chosen some other day
   const complaints = [];
   page.on("pageerror", (error) => complaints.push(String(error)));
   page.on("console", (message) => message.type() === "error" && !/status of 404/.test(message.text()) && complaints.push(message.text()));
@@ -53,15 +54,14 @@ const [address, photo, folder] = process.argv.slice(2);
     return browser.close();
   }
 
-  const before = (await status.json()).nho;
+  const before = (await status.json())[kind];
   if (!before.here) {
     // Nothing is fetched before the person agrees, the size is said, and the other tabs go on meanwhile.
     await page.waitForTimeout(1500);
-    assert.equal((await (await fetch(new URL("api/room", address))).json()).nho.state, "idle");
-    assert.match(await text("[data-get=nho]"), /151 MB/);
-    assert.match(await text("[data-get=lon]"), /1,65 GB/);
+    assert.equal((await (await fetch(new URL("api/room", address))).json())[kind].state, "idle");
+    for (const [one, size] of [["nho", /151 MB/], ["vua", /820 MB/], ["lon", /2,32 GB/]]) assert.match(await text(`[data-get=${one}]`), size);
     await shot("phong-1-tai");
-    await page.click("[data-get=nho]");
+    await page.click(`[data-get=${kind}]`);
     await page.click("#tab-map");
     await page.waitForSelector('#frame[data-draft="false"]');
     await page.click("#tab-room");
@@ -130,6 +130,17 @@ const [address, photo, folder] = process.argv.slice(2);
   await idle();
   assert.deepEqual(await lengths(), [...first, away]);
   await page.click("#lengths li:nth-child(3) button");
+
+  // Glass can be put back and taken out again. It is asked for once, and nothing is left of it afterwards.
+  const asked = [];
+  page.on("request", (request) => /\/room\?/.test(request.url()) && asked.push(request.url()));
+  for (const now of [true, false]) {
+    await page.setChecked("#glass", now);
+    await page.waitForTimeout(200);
+    await idle();
+  }
+  assert(asked.length === 1 && asked[0].includes("glass=1"));
+  assert.deepEqual(await lengths(), first);
 
   // The room in space. From where the camera stood it looks like the photo.
   const colours = (selector) =>

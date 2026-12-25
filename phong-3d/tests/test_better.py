@@ -4,7 +4,8 @@ import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
 
-from phong_3d import geometry, glass, join, measure, steps, straight
+from phong_3d import geometry, join, measure, steps, straight
+from do_sau import glass  # after phong_3d, which finds it
 from test_phong_3d import CENTRE, FOCAL, box, room
 
 

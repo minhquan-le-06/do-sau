@@ -6,7 +6,7 @@ import time
 import cv2
 import numpy as np
 
-from . import glass, model, room
+from . import model, room
 
 LONGEST = 640  # points along the long side of what the page gets
 
@@ -104,22 +104,20 @@ def mean(depths):
 class RoomModel:
     """What several networks make of a photo together. Loaded once, and runs one photo at a time."""
 
-    def __init__(self, networks, finder=None):
-        self.networks, self.finder = networks, finder  # the finder says where there is glass
+    def __init__(self, networks):
+        self.networks = networks
         self.lock = threading.Lock()
 
     def look(self, photo):
-        """Depth for a lens of 1 photo height, with panes of glass in their place, and the seconds it took."""
+        """Depth for a lens of 1 photo height, and the seconds it took."""
         with self.lock:
             started = time.perf_counter()
             z = mean([network.look(photo) for network in self.networks])
-            if self.finder:
-                z = glass.put_back(z, self.finder.look(photo, z.shape))
             return z, time.perf_counter() - started
 
 
 def open_kind(kind, paths):
-    return RoomModel([file.opens(path) for file, path in zip(kind.files, paths)], glass.Finder())
+    return RoomModel([file.opens(path) for file, path in zip(kind.files, paths)])
 
 
 def build(raw, focal):

@@ -24,7 +24,7 @@ export class Measure {
   constructor(app) {
     this.app = app;
     this.kind = ["nho", "vua", "lon"].find((kind) => kind === localStorage.getItem("do-sau-room")) ?? "vua";
-    this.notes = new WeakMap(); // by file: its lines, its lens if the person changed it, and the rooms made so far
+    this.notes = new WeakMap(); // by file: its lines, its lens if the person changed it, whether to put panes of glass back, and the rooms made so far
     this.models = null; // what the app says about them
     this.space = null;
     this.eye = null;
@@ -36,7 +36,7 @@ export class Measure {
   }
 
   noteOf(photo) {
-    if (!this.notes.has(photo.file)) this.notes.set(photo.file, { lines: [], mm: null, rooms: new Map() });
+    if (!this.notes.has(photo.file)) this.notes.set(photo.file, { lines: [], mm: null, glass: false, rooms: new Map() });
     return this.notes.get(photo.file);
   }
 
@@ -117,11 +117,11 @@ export class Measure {
   async build() {
     const { app, kind } = this, photo = app.current();
     if (!photo) return;
-    const note = this.noteOf(photo), mm = note.mm ?? photo.lens.mm, key = `${kind} ${mm}`;
+    const note = this.noteOf(photo), which = () => `${this.kind} ${note.mm ?? photo.lens.mm} ${note.glass}`, key = which();
     if (!note.rooms.has(key)) {
       const done = app.working("Đang đo căn phòng…");
       try {
-        const made = await app.backend().room.of(photo, kind, note.mm);
+        const made = await app.backend().room.of(photo, kind, note.mm, note.glass);
         note.rooms.set(key, Object.assign(new Room(made), { seconds: made.seconds }));
       } catch (error) {
         return app.tell(error);
@@ -129,7 +129,7 @@ export class Measure {
         done();
       }
       if (photo.file !== app.current()?.file || !this.open()) return;
-      if (`${this.kind} ${note.mm ?? photo.lens.mm}` !== key) return this.build(); // changed in the meantime
+      if (which() !== key) return this.build(); // changed in the meantime
     }
     this.room = note.rooms.get(key);
     $("room-time").textContent = `Mô hình chạy ${this.room.seconds.toLocaleString("vi-VN", { maximumFractionDigits: 1 })} giây cho ảnh này.`;
@@ -147,6 +147,7 @@ export class Measure {
     $("lines").querySelectorAll("g").forEach((group) => group.remove());
     for (const line of this.lines) this.dress(line);
     this.sayLens(photo);
+    $("glass").checked = Boolean(photo && this.noteOf(photo).glass);
     this.refresh();
   }
 
@@ -513,6 +514,12 @@ export class Measure {
       }
       this.noteOf(photo).mm = mm && !(photo.lens.read && mm === photo.lens.mm) ? mm : null; // the usual lens, typed in, isn't a guess any more
       this.sayLens(photo);
+      this.build();
+    };
+    $("glass").onchange = () => {
+      const photo = this.app.current();
+      if (!photo) return;
+      this.noteOf(photo).glass = $("glass").checked;
       this.build();
     };
     addEventListener("keydown", (event) => event.key === "Escape" && this.open() && (this.held || this.pending) && this.cancel());
