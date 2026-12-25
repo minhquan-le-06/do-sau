@@ -16,6 +16,19 @@ const HINTS = {
   words: "Kéo chữ trên ảnh. Lăn chuột để giấu chữ sau vật hoặc đưa lên trước.",
   sonar: "Bấm vào ảnh để phát một vòng sóng chạy theo hình khối.",
 };
+// For fingers. A finger can't point without touching, so it moves the lamp, and only a tap hangs one; two fingers do what the wheel does.
+const BY_FINGER = {
+  lamp: "Kéo trên ảnh để rọi, chạm để treo thêm đèn. Chụm hai ngón đẩy đèn ra sau vật, xòe hai ngón đưa đèn lên trước.",
+  water: "Chạm hoặc kéo tới chỗ nào, nước dâng tới chỗ đó.",
+  noGround: "Chạm hoặc kéo tới chỗ nào, nước dâng tới chỗ đó. Ảnh này không thấy rõ mặt đất nên nước chỉ ngập được ống kính.",
+  fog: "Chạm vào chỗ bạn muốn sương bắt đầu. Những gì xa hơn sẽ chìm dần.",
+  words: "Kéo chữ trên ảnh. Chụm hai ngón để giấu chữ sau vật, xòe hai ngón để đưa lên trước.",
+  sonar: "Chạm vào ảnh để phát một vòng sóng chạy theo hình khối.",
+};
+if (globalThis.matchMedia?.("(pointer: coarse)").matches) Object.assign(HINTS, BY_FINGER);
+const TAP = { time: 400, reach: 10 }; // a touch that is shorter, in milliseconds, and moves less, in pixels, is a tap
+const PINCH = 60; // how far a slider goes when two fingers move apart by the width of the picture
+
 const SAYINGS = ["Xin chào", "Đi trốn", "Mưa rồi", "Lạc trôi", "Ai đó?", "Về nhà", "Ở đây nè"];
 const WHEEL = { lamp: "lampDepth", water: "level", fog: "fogStart", sky: "amount", words: "wordsDepth" };
 const HIGHEST = 0.92; // of the way from the ground to the eye: more water than this would only be a wall
@@ -79,7 +92,10 @@ export class Toys {
     this.aim = { x: 0.5, y: 0.6 }; // where Enter clicks
     this.wordsAt = { x: 0.5, y: 0.4 };
     this.drift = 0;
-    this.rolled = 0; // what the mouse wheel has turned and no slider shows yet
+    this.rolled = 0; // what the mouse wheel or two fingers have turned and no slider shows yet
+    this.fingers = new Map(); // that are on the picture, and where
+    this.pinching = false; // from the second finger on, until all are gone
+    this.apart = 0; // how far apart two fingers were last, 0 if there weren't two
     this.pace = new Pace();
     this.listen();
     this.refresh();
@@ -268,23 +284,33 @@ export class Toys {
     const canvas = this.canvas;
     canvas.onpointerdown = (event) => {
       canvas.setPointerCapture(event.pointerId);
+      const touch = event.pointerType === "touch";
+      if (touch && this.touched(event)) return;
       const at = this.pointAt(event);
       this.held = { x: at.x - this.wordsAt.x, y: at.y - this.wordsAt.y };
       this.move(at);
-      this.press(at);
+      if (touch && this.chosen === "lamp") this.tap = { at, x: event.clientX, y: event.clientY, time: event.timeStamp };
+      else this.press(at);
     };
-    canvas.onpointermove = (event) => this.move(this.pointAt(event));
-    canvas.onpointerup = canvas.onpointercancel = () => (this.held = null);
+    canvas.onpointermove = (event) => {
+      if (this.fingers.has(event.pointerId) && this.touched(event)) return;
+      if (this.tap && Math.hypot(event.clientX - this.tap.x, event.clientY - this.tap.y) > TAP.reach) this.tap = null;
+      this.move(this.pointAt(event));
+    };
+    canvas.onpointerup = canvas.onpointercancel = (event) => {
+      if (this.tap && event.type === "pointerup" && event.timeStamp - this.tap.time < TAP.time) this.press(this.tap.at);
+      this.held = this.tap = null;
+      this.fingers.delete(event.pointerId);
+      this.apart = 0;
+      this.pinching &&= this.fingers.size > 0;
+    };
     canvas.onblur = () => ($("toy-aim").hidden = true);
     canvas.addEventListener("wheel", (event) => {
       if (!WHEEL[this.chosen] || !this.on.has(this.chosen)) return;
       event.preventDefault();
       // One notch of a mouse wheel is 100, which browsers divide by the scale of the screen. It moves a slider by 4.
       // A touchpad sends many small steps.
-      this.rolled -= clamp(event.deltaY * [devicePixelRatio, 33, 400][event.deltaMode], -200, 200) / 25;
-      const whole = Math.trunc(this.rolled);
-      this.rolled -= whole;
-      if (whole) this.nudge(whole);
+      this.roll(-clamp(event.deltaY * [devicePixelRatio, 33, 400][event.deltaMode], -200, 200) / 25);
     }, { passive: false });
     canvas.onkeydown = (event) => {
       if (STEPS[event.key]) this.steer(...STEPS[event.key]);
@@ -305,6 +331,25 @@ export class Toys {
   pointAt(event) {
     const box = this.canvas.getBoundingClientRect();
     return { x: clamp((event.clientX - box.left) / box.width, 0, 1), y: clamp((event.clientY - box.top) / box.height, 0, 1) };
+  }
+
+  /** A finger was put down or moved. True while pinching: then it is the distance of two fingers that counts, as the mouse wheel does. */
+  touched(event) {
+    this.fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const [one, two] = this.fingers.values();
+    if (!two) return this.pinching;
+    const apart = Math.max(1, Math.hypot(one.x - two.x, one.y - two.y));
+    if (this.apart) this.roll(((apart - this.apart) / this.canvas.clientWidth) * PINCH);
+    Object.assign(this, { apart, pinching: true, held: null, tap: null });
+    return true;
+  }
+
+  /** Move the slider that the wheel belongs to, by whole steps; what is left over counts next time. */
+  roll(by) {
+    this.rolled += by;
+    const whole = Math.trunc(this.rolled);
+    this.rolled -= whole;
+    if (whole) this.nudge(whole);
   }
 
   /** The mouse is at this point of the picture. */

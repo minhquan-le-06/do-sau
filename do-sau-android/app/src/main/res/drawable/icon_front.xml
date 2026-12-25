@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- icon.svg of projects/do-sau, in the middle two thirds that every icon shape shows. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="54"
+    android:viewportHeight="54">
+    <group android:translateX="11" android:translateY="10">
+        <path android:pathData="M4,17a12,9.5 0,1 0,24 0a12,9.5 0,1 0,-24 0" android:strokeWidth="2.4" android:strokeColor="#64A7C8" />
+        <path android:pathData="M9.4,18a7.6,5.8 0,1 0,15.2 0a7.6,5.8 0,1 0,-15.2 0" android:strokeWidth="2.4" android:strokeColor="#AED4E3" />
+        <path android:pathData="M14.8,19a3.2,2.2 0,1 0,6.4 0a3.2,2.2 0,1 0,-6.4 0" android:fillColor="#FBEEBB" />
+    </group>
+</vector>
