@@ -1,4 +1,5 @@
 """The local web server. It listens on this computer only and keeps photos in memory, never on disk."""
+import base64
 import collections
 import functools
 import hashlib
@@ -16,7 +17,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from . import imaging, model
+from . import imaging, lens, metric, model
 
 STATIC = pathlib.Path(__file__).parent / "static"
 MAX_UPLOAD = 60 * 1024 * 1024
@@ -59,6 +60,12 @@ class Loader:
             self.state, self.progress, self.error = "loading", 0.0, ""
         threading.Thread(target=self._run, daemon=True).start()
 
+    def forget(self):
+        """Give the memory of a model back that isn't used now. One that is still being fetched goes on."""
+        with self.lock:
+            if self.state == "ready":
+                self.state, self.model = "idle", None
+
     def _run(self):
         def progress(share):
             self.progress = share
@@ -72,11 +79,46 @@ class Loader:
             self.error, self.state = f"Không mở được mô hình: {error}", "error"
 
 
+class Rooms:
+    """The models that measure rooms. A file is fetched only when the person asks for it, and one model at a time is in memory."""
+
+    def __init__(self, files=metric.FILES, build=lambda path: metric.MetricModel(path)):
+        fetch = lambda file, progress: model.fetch(url=file.url, sha256=file.sha256, size=file.size, name=file.name, progress=progress)
+        self.files = files
+        self.loaders = {kind: Loader(lambda progress, file=file: build(fetch(file, progress))) for kind, file in files.items()}
+
+    def start(self, kind):
+        for other, loader in self.loaders.items():
+            if other != kind:
+                loader.forget()
+        self.loaders[kind].start()
+
+    def status(self):
+        return {
+            kind: {
+                "state": loader.state,
+                "here": self.files[kind].here(),
+                "progress": loader.progress,
+                "error": loader.error,
+                "megabytes": round(self.files[kind].size / 1e6),
+                "off": self.files[kind].off,
+            }
+            for kind, loader in self.loaders.items()
+        }
+
+    def model(self, kind):
+        loader = self.loaders[kind]
+        if loader.state != "ready":
+            raise HTTPException(503, loader.error or "Mô hình đo phòng đang được chuẩn bị. Đợi một chút rồi thử lại.")
+        return loader.model
+
+
 class Scene:
     """One photo and its depth."""
 
-    def __init__(self, photo, profile, network, detail):
-        self.photo, self.profile = photo, profile
+    def __init__(self, photo, profile, network, detail, focal):
+        self.photo, self.profile, self.focal = photo, profile, focal
+        self.metric = {}  # what the models for rooms said, by model
         raw, self.seconds = network.predict(photo, detail)
         self.measured = imaging.normalise(raw)
         self.shown = imaging.spread(self.measured)
@@ -89,8 +131,8 @@ class Scene:
         return model.edges(self.preview, imaging.fit_to_photo(self.shown, self.preview, PREVIEW))
 
 
-def create_app(loader=None, hosts=("127.0.0.1", "localhost")):
-    loader = loader or Loader()
+def create_app(loader=None, hosts=("127.0.0.1", "localhost"), rooms=None):
+    loader, rooms = loader or Loader(), rooms or Rooms()
     scenes = collections.OrderedDict()
     guard = threading.Lock()
     code = code_version()
@@ -107,8 +149,9 @@ def create_app(loader=None, hosts=("127.0.0.1", "localhost")):
             raise HTTPException(503, loader.error or "Mô hình đang được chuẩn bị. Đợi một chút rồi thử lại.")
         return loader.model
 
-    def add(photo, profile, detail):
-        scene = Scene(photo, profile, network(), detail)
+    def add(photo, profile, detail, focal, metric):
+        scene = Scene(photo, profile, network(), detail, focal)
+        scene.metric = metric
         key = secrets.token_urlsafe(9)
         with guard:
             scenes[key] = scene
@@ -121,6 +164,7 @@ def create_app(loader=None, hosts=("127.0.0.1", "localhost")):
             "detail": detail,
             "seconds": round(scene.seconds, 3),
             "beyond": round(scene.beyond, 4),
+            "lens": {"mm": round(focal[0] / lens.equivalent(1, *photo.size), 1), "read": focal[1]},
         }
 
     async def status(request):
@@ -152,13 +196,45 @@ def create_app(loader=None, hosts=("127.0.0.1", "localhost")):
             if len(data) > MAX_UPLOAD:
                 raise HTTPException(413, "Tệp lớn hơn 60 MB. Hãy thu nhỏ rồi mở lại.")
         photo, profile = await run_in_threadpool(imaging.open_photo, bytes(data))
-        return JSONResponse(await run_in_threadpool(add, photo, profile, detail))
+        return JSONResponse(await run_in_threadpool(add, photo, profile, detail, imaging.lens_of(bytes(data)), {}))
 
     async def again(request):
         """The same photo at another level of detail."""
         old = scene_of(request)
         detail = choice(request, "detail", model.DETAILS, "vua")
-        return JSONResponse(await run_in_threadpool(add, old.photo, old.profile, detail))
+        return JSONResponse(await run_in_threadpool(add, old.photo, old.profile, detail, old.focal, old.metric))
+
+    async def room_status(request):
+        return JSONResponse(rooms.status())
+
+    async def room_start(request):
+        kind = request.path_params["kind"]
+        if kind not in rooms.files:
+            raise HTTPException(404, "Không có mô hình này.")
+        rooms.start(kind)
+        return Response(status_code=204)
+
+    async def room(request):
+        """The room of a photo in metres. The model looks at a photo once; for another lens only the walls are done again."""
+        scene = scene_of(request)
+        kind = choice(request, "model", rooms.files, "nho")
+        focal = lens.equivalent(number(request, "mm", 0, 8, 400), *scene.photo.size) if "mm" in request.query_params else scene.focal[0]
+        if kind not in scene.metric:
+            scene.metric[kind] = await run_in_threadpool(rooms.model(kind).look, scene.photo)
+        raw, seconds = scene.metric[kind]
+        z, up, front = await run_in_threadpool(metric.build, raw, focal)
+        return JSONResponse(
+            {
+                "model": kind,
+                "seconds": round(seconds, 2),
+                "width": z.shape[1],
+                "height": z.shape[0],
+                "focal": focal,
+                "up": up.tolist(),
+                "front": front.tolist(),
+                "depth": base64.b64encode(metric.pack(z)).decode(),
+            }
+        )
 
     async def picture(request):
         scene = scene_of(request)
@@ -187,8 +263,11 @@ def create_app(loader=None, hosts=("127.0.0.1", "localhost")):
         routes=[
             Route("/api/status", status),
             Route("/api/retry", retry, methods=["POST"]),
+            Route("/api/room", room_status),
+            Route("/api/room/{kind}", room_start, methods=["POST"]),
             Route("/api/photos", open_photo, methods=["POST"]),
             Route("/api/photos/{key}/again", again, methods=["POST"]),
+            Route("/api/photos/{key}/room", room, methods=["POST"]),
             Route("/api/photos/{key}/{view}", picture),
             Mount("/", PageFiles(directory=STATIC, html=True)),
         ],

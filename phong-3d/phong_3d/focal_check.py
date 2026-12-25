@@ -18,7 +18,7 @@ def right_angles(room):
     normals = []
     p = geometry.points(room.z, (room.focal[0] / room.focal[1], 1.0), room.centre)
     for mask in geometry.walls(room.z, room.focal, room.centre):
-        normals.append(geometry._fit_plane(p[mask][:: max(1, mask.sum() // 3000)])[0])
+        normals.append(geometry.fit_plane(p[mask][:: max(1, mask.sum() // 3000)])[0])
     rows = []
     for a, b in itertools.combinations(normals, 2):
         a, b = (np.stack([n[0] * TRIED, n[1] * TRIED, np.full(len(TRIED), n[2])], 1) for n in (a, b))

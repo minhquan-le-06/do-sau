@@ -1,4 +1,4 @@
-// Two ways to do the work behind the page, with the same four calls:
+// Two ways to do the work behind the page, with the same calls:
 // the Python app on this computer, or, when the page comes from a plain website, a worker in the browser.
 
 export class Problem extends Error {}
@@ -20,6 +20,12 @@ const local = {
   async picture(photo, view, options = {}, full = false) {
     const query = new URLSearchParams({ ...options, ...(full && { full: 1 }) });
     return (await askAbout(photo, `${view}?${query}`)).blob();
+  },
+  /** Rooms in metres, which only the app on this computer can measure: see measure.js. */
+  room: {
+    status: async () => (await ask("api/room")).json(),
+    start: (kind) => ask(`api/room/${kind}`, { method: "POST" }),
+    of: async (photo, kind, mm) => (await askAbout(photo, `room?${new URLSearchParams({ model: kind, ...(mm && { mm }) })}`, { method: "POST" })).json(),
   },
 };
 

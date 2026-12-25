@@ -1,5 +1,6 @@
 import { Problem, connect } from "./backend.js";
 import { PALETTES, subjectDepth } from "./imaging.js";
+import { Measure } from "./measure.js";
 import { Solid } from "./solid.js";
 import { Pace, Toys, film } from "./toys.js";
 
@@ -190,7 +191,7 @@ function layout() {
   const shape = Number($("frame").dataset.shape);
   if (!shape || $("figure").hidden) return;
   const style = getComputedStyle($("stage"));
-  const room = $("stage").clientWidth - 2 * parseFloat(style.paddingLeft) - (live() ? 0 : 88);
+  const room = $("stage").clientWidth - 2 * parseFloat(style.paddingLeft) - (flat() ? 88 : 0);
   const tall = $("stage").clientHeight - 2 * parseFloat(style.paddingTop);
   const width = Math.max(1, Math.min(room, tall * shape));
   Object.assign($("frame").style, { width: `${Math.round(width)}px`, height: `${Math.round(width / shape)}px` });
@@ -249,13 +250,16 @@ function optionsOf(view) {
 
 /** The views the page draws by itself, all the time, instead of asking for a picture. */
 const live = () => state.view === "solid" || state.view === "play";
+/** The views where the ruler beside the photo says something. */
+const flat = () => state.view === "map" || state.view === "focus";
 
 /** Show the picture that matches the controls: first a small one, which is quick, and the full one once the controls rest. */
 async function show() {
   updateOutputs();
   interrupt();
   if (!current()) return;
-  $("original").hidden = live();
+  $("original").hidden = !flat();
+  if (state.view === "room") return measurer.show();
   // Until this photo's relief is ready, the last flat picture stays, never another photo's relief.
   const ready = { solid: solidLoaded, play: playLoaded }[state.view]?.file === current().file;
   reveal(live() && ready ? state.view : "picture");
@@ -295,7 +299,8 @@ async function show() {
 }
 
 function reveal(wanted) {
-  for (const id of ["picture", "solid", "play"]) $(id).hidden = id !== wanted;
+  for (const id of ["picture", "solid", "play", "space"]) $(id).hidden = id !== wanted;
+  $("lines").toggleAttribute("hidden", state.view !== "room" || !backend?.room);
 }
 
 function updateOutputs() {
@@ -358,13 +363,19 @@ async function compare(on) {
   const photo = current();
   if (holding === on || (on && !photo)) return;
   holding = on;
-  if (on && original?.photo !== photo) {
-    const blob = await picture(photo, "photo").catch(tell);
-    if (!blob) return (holding = false);
+  if (on && !(await originalOf(photo).catch(tell))) return (holding = false);
+  if (photo && photo === current()) $("picture").src = holding ? original.url : shownUrl;
+}
+
+/** The address of the photo itself, without anything drawn over it. */
+async function originalOf(photo) {
+  if (original?.photo !== photo) {
+    const blob = await picture(photo, "photo");
+    if (original?.photo === photo) return original.url; // somebody else asked at the same time
     if (original) URL.revokeObjectURL(original.url);
     original = { photo, url: URL.createObjectURL(blob) };
   }
-  if (photo && photo === current()) $("picture").src = holding ? original.url : shownUrl;
+  return original.url;
 }
 $("original").onpointerdown = (event) => ($("original").setPointerCapture(event.pointerId), compare(true));
 for (const end of ["pointerup", "pointercancel", "blur"]) $("original").addEventListener(end, () => compare(false));
@@ -374,7 +385,7 @@ $("original").onkeyup = () => compare(false);
 // The ruler: how much of the photo lies at each depth, the depth under the pointer, and the plane in focus
 
 function drawRuler() {
-  if (!state.depth || $("figure").hidden || live()) return;
+  if (!state.depth || $("figure").hidden || !flat()) return;
   const canvas = $("scale");
   const scale = devicePixelRatio || 1;
   const width = canvas.clientWidth, height = canvas.clientHeight;
@@ -422,7 +433,7 @@ function depthAt(event) {
 }
 
 $("frame").addEventListener("pointermove", (event) => {
-  if (!current() || live()) return;
+  if (!current() || !flat()) return;
   const depth = depthAt(event);
   $("reading").hidden = false;
   $("reading").style.top = `${(1 - depth) * 100}%`;
@@ -635,9 +646,29 @@ function unpack(bitmap) {
   return { width, height, data, shares: Uint8Array.from({ length: width * height }, (_, i) => rgba[i * 4 + 2]) };
 }
 
+// Rooms
+
+const measurer = new Measure({
+  current,
+  tell,
+  working,
+  picture,
+  reveal,
+  backend: () => backend,
+  view: () => state.view,
+  /** Show the photo itself. */
+  async bare(photo) {
+    const url = photo && (await originalOf(photo).catch(tell));
+    if (!url || photo !== current() || state.view !== "room") return;
+    $("picture").src = url;
+    $("picture").alt = "Ảnh gốc";
+    if ($("space").hidden) reveal("picture");
+  },
+});
+
 // Saving
 
-const ENDINGS = { map: "ban-do.png", depth16: "do-sau-16bit.png", focus: "xoa-phong.jpg", solid: "3d.png", "solid-video": "3d", play: "nghich.png", "play-video": "nghich" };
+const ENDINGS = { "room-photo": "so-do.png", "room-glb": "phong.glb", map: "ban-do.png", depth16: "do-sau-16bit.png", focus: "xoa-phong.jpg", solid: "3d.png", "solid-video": "3d", play: "nghich.png", "play-video": "nghich" };
 
 function save(blob, name) {
   const link = document.createElement("a");
@@ -659,7 +690,8 @@ for (const button of document.querySelectorAll("[data-save]"))
     try {
       let blob, ending = "";
       if (live() && $(state.view).getContext("webgl2")?.isContextLost()) throw new Problem("Card đồ họa vừa bị ngắt. Đợi một chút rồi lưu lại.");
-      if (kind === "play") {
+      if (kind.startsWith("room-")) blob = await measurer.save(kind);
+      else if (kind === "play") {
         if (playLoaded !== photo) throw new Problem("Ảnh đang được dựng. Đợi một chút rồi lưu lại.");
         const full = await createImageBitmap(await backend.picture(photo, "photo", {}, true));
         if (playLoaded?.file !== photo.file) throw new Problem("Chưa lưu được vì bạn đã mở ảnh khác.");
