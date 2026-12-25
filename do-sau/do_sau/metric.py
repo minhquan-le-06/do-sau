@@ -89,8 +89,8 @@ LARGE = File("metric3d-v2-large", f"{HUB}onnx-community/metric3d-vit-large/resol
 SIZE = File("depth-anything-3-metric", f"{HUB}Heliosoph/da3metric-large-onnx/resolve/159aa982e543db46b672e196d3658f1d39a258b6/model_fp16.onnx", "aa3cd58f4033728a8078271b248a1f4622ffb0b64802d718514ffd8bddc54e0d", 669_065_321, DepthAnything3)
 KINDS = {
     "nho": Kind((SMALL,), {"read": [13, 5, 5, 4], "guessed": [13, 6, 6, 5]}),
-    "vua": Kind((SIZE, SMALL), {"read": [0, 0, 0, 0], "guessed": [0, 0, 0, 0]}),
-    "lon": Kind((SIZE, LARGE), {"read": [0, 0, 0, 0], "guessed": [0, 0, 0, 0]}),
+    "vua": Kind((SIZE, SMALL), {"read": [8, 4, 4, 3], "guessed": [9, 5, 5, 4]}),
+    "lon": Kind((SIZE, LARGE), {"read": [7, 4, 3, 3], "guessed": [8, 5, 5, 4]}),
 }
 
 

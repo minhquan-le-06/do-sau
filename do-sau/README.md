@@ -45,8 +45,10 @@ vì đôi khi app nhầm cửa đang mở là kính.
 | --- | --- | --- | --- | --- |
 | Nhỏ, biết ống kính | 17,5% / 8,3% | 6,4% / 3,8% | 5,8% / 3,2% | 4,9% / 2,9% |
 | Nhỏ, phải đoán ống kính | 18,1% / 8,3% | 8,8% / 4,0% | 7,7% / 3,3% | 6,7% / 3,0% |
-| Lớn, biết ống kính | 14,9% / 7,4% | 5,0% / 3,0% | 4,5% / 2,6% | 3,8% / 2,4% |
-| Lớn, phải đoán ống kính | 15,1% / 7,5% | 7,9% / 3,2% | 7,0% / 2,8% | 6,0% / 2,5% |
+| Vừa, biết ống kính | 8,9% / 6,5% | 5,3% / 3,1% | 4,8% / 2,6% | 4,1% / 2,4% |
+| Vừa, phải đoán ống kính | 10,4% / 6,8% | 7,7% / 3,2% | 6,7% / 2,7% | 5,9% / 2,5% |
+| Lớn, biết ống kính | 8,6% / 6,2% | 4,7% / 2,7% | 4,3% / 2,3% | 3,6% / 2,1% |
+| Lớn, phải đoán ống kính | 10,2% / 6,4% | 7,3% / 2,9% | 6,5% / 2,5% | 5,6% / 2,3% |
 
 Số trước là trên 184 ảnh phòng từ bốn bộ dữ liệu, số sau là trên 130 ảnh iPad của 34 phòng khác. Độ dài thật ở đây lấy từ máy quét, bấm đúng điểm;
 ngoài đời còn thêm phần bấm lệch.
@@ -54,9 +56,10 @@ ngoài đời còn thêm phần bấm lệch.
 | Mô hình | Tải | Chạy một ảnh trên máy cloud 4 nhân | Bộ nhớ thêm |
 | --- | --- | --- | --- |
 | Nhỏ | 151 MB | khoảng 4 giây | 0,8 GB |
-| Lớn | 1,65 GB | khoảng 20 giây | 3,8 GB |
+| **Vừa** | 820 MB | khoảng 7 giây | 3,2 GB |
+| Lớn | 2,32 GB | khoảng 30 giây | 5,1 GB |
 
-Mỗi lúc chỉ một bản đo phòng nằm trong bộ nhớ; đổi sang bản khác thì bộ nhớ của bản cũ được trả lại (đã đo trên Linux, chưa đo trên Windows). Đổi ống kính hay nhập số thật thì không phải chạy lại mô hình.
+Bộ nhớ là mức cao nhất đo được. Mỗi lúc chỉ một bản đo phòng nằm trong bộ nhớ; đổi sang bản khác thì bộ nhớ của bản cũ được trả lại (đã đo trên Linux, chưa đo trên Windows). Đổi ống kính hay nhập số thật thì không phải chạy lại mô hình.
 
 Mọi kiểu xem đều lưu được thành tệp. Ảnh không rời khỏi máy bạn.
 

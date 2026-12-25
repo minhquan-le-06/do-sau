@@ -1,0 +1,60 @@
+{
+ "pictures": 33,
+ "as the model says": {
+  "points seen through": [
+   0.5723,
+   0.4506,
+   0.6764
+  ],
+  "distance error elsewhere": 0.0409
+ },
+ "told where the glass is": {
+  "points seen through": [
+   0.3372,
+   0.2289,
+   0.4452
+  ],
+  "distance error elsewhere": 0.0409
+ },
+ "glass found by the app": {
+  "points seen through": [
+   0.3689,
+   0.2638,
+   0.4849
+  ],
+  "distance error elsewhere": 0.0412,
+  "overlap": 0.477
+ },
+ "glass found by CLIPSeg": {
+  "points seen through": [
+   0.4235,
+   0.3129,
+   0.5384
+  ],
+  "distance error elsewhere": 0.0445,
+  "overlap": 0.255
+ },
+ "glass found by a network that learnt from made-up rooms alone": {
+  "points seen through": [
+   0.3454,
+   0.2396,
+   0.4647
+  ],
+  "distance error elsewhere": 0.0411,
+  "overlap": 0.475
+ },
+ "real photos": {
+  "the app": {
+   "photos": 162,
+   "overlap": 0.799,
+   "overlap of all points": 0.816,
+   "wrongly marked": 0.047
+  },
+  "a network that learnt from made-up rooms alone": {
+   "photos": 162,
+   "overlap": 0.28,
+   "overlap of all points": 0.282,
+   "wrongly marked": 0.12
+  }
+ }
+}

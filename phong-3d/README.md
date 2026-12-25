@@ -54,12 +54,12 @@ Lấy Metric3D v2 làm nền, thêm từng cách một rồi đo lại trên cù
 
 ## Trong app, 25/12/2026
 
-Đo lại qua chính máy chủ và mã trang của app ([`app.json`](app.json), [`phong_3d/app.py`](phong_3d/app.py)): mở tệp ảnh có ghi ống kính, biết 3 độ dài.
+Đo lại qua chính máy chủ và mã trang của app ([`phong_3d/app.py`](phong_3d/app.py)), khi mỗi bản mới chỉ có một mô hình: mở tệp ảnh có ghi ống kính, biết 3 độ dài.
 
 | Sai số ở giữa | 184 ảnh cũ | 130 ảnh iPad |
 | --- | --- | --- |
 | Bản Small: bàn đo / trong app | 4,8% / 4,9% | 2,8% / 2,9% |
-| Bản Large: bàn đo / trong app | 3,8% / 3,8% | 2,3% / 2,4% |
+| Bản Large một mình: bàn đo / trong app | 3,8% / 3,8% | 2,3% / 2,4% |
 
 - Độ sâu lấy từ lần chạy trước (`--kept`). So với mô hình chạy thật trong app: 6 ảnh bản Small lệch không đáng kể, 8 ảnh bản Large lệch 0,02%.
 - App kém bàn đo một chút là do cách xử lý mép vật dưới đây. Tắt nó đi thì hai bên bằng nhau (thử trên 46 ảnh, bản Small).
@@ -92,11 +92,27 @@ Cần biết khi đọc các số này:
 - Ghép là lấy trung bình của log khoảng cách sau khi đưa về cùng cỡ ([`mean`](../do-sau/do_sau/metric.py)). Depth Anything 3 biết cỡ phòng tốt hơn, Metric3D bù thêm về hình dạng.
 - MoGe-2 tốt nhất trong các mô hình có sẵn bản ONNX, nhưng trọng số chỉ cho dùng phi thương mại, nên không đưa vào app.
 
-@RESULT@
+**Đo lại trong app** trên các ảnh không dùng để chọn ([`app.json`](app.json)): 184 ảnh cũ / 130 ảnh iPad, biết ống kính, bằng đúng tệp ONNX mà app tải.
+
+| Bản trong app | không đo gì | biết 1 độ dài | biết 3 độ dài |
+| --- | --- | --- | --- |
+| Bản Nhỏ: Metric3D Small, như trước | 17,5% / 8,3% | 6,4% / 3,8% | 4,9% / 2,9% |
+| **Bản Vừa**, mới | 8,9% / 6,5% | 5,3% / 3,1% | 4,1% / 2,4% |
+| **Bản Lớn**, mới | 8,6% / 6,2% | 4,7% / 2,7% | 3,6% / 2,1% |
+| Bản Lớn trước đây: chỉ Metric3D Large | 14,9% / 7,4% | 5,0% / 3,0% | 3,8% / 2,4% |
+
 **Mạng tìm kính** ([`glass_train.py`](phong_3d/glass_train.py), [`glass.json`](glass.json)): MobileNetV4 cỡ vừa, dạy 45 phút trên một GPU T4 bằng 6.352 phòng dựng bằng máy tính
 (LayeredDepth-Syn) và 6.621 ảnh thật có người khoanh kính (GSD, GSD-S). Tệp 15,7 MB, 0,1 giây một ảnh.
 
-@GLASS@
+| Cách tìm kính | kính còn bị nhìn xuyên (33 ảnh dựng) | chỗ khác sai | tìm trúng kính trong ảnh thật (162 ảnh thử của GSD) |
+| --- | --- | --- | --- |
+| không tìm | 57% | 4,1% | |
+| CLIPSeg, như trước | 42% | 4,5% | chưa đo |
+| **mạng trong app** | **37%** | 4,1% | chồng khớp 0,82, đánh dấu nhầm 5% |
+| mạng chỉ học ảnh dựng | 35% | 4,1% | chồng khớp 0,28, đánh dấu nhầm 12% |
+| có người chỉ đúng chỗ | 34% | 4,1% | |
+
+- Với 33 ảnh thì các số ở cột đầu còn dao động khoảng ±11 điểm. Mạng trong app tốt hơn hẳn không tìm gì, còn so với CLIPSeg thì mới là nhỉnh hơn.
 - Trên ảnh phòng thật, đặt lại mặt kính làm độ dài lệch hơn một chút: 4,3% thay vì 4,2% trên 92 ảnh cũ, 2,37% thay vì 2,34% trên 34 ảnh iPad (ảnh chỉnh thử, bản Vừa, 3 độ dài).
   Một phần vì máy quét laser cũng nhìn xuyên kính nên "độ dài thật" nằm sau mặt kính, một phần vì mạng nhầm cửa đang mở là kính. Vì vậy trong app nó là một nút, mặc định tắt.
 
