@@ -68,6 +68,7 @@ async function openPhoto({ url, name }) {
 
 let quiet;
 function tell(text) {
+  $("saved").hidden = true; // it lies in the same place
   $("notice").textContent = text;
   $("notice").hidden = false;
   clearTimeout(quiet);
@@ -98,7 +99,7 @@ function showSaved(uri) {
   saved = uri;
   $("saved").hidden = false;
   clearTimeout(away);
-  away = setTimeout(() => ($("saved").hidden = true), 10000);
+  away = setTimeout(() => ($("saved").hidden = true), 6000);
 }
 
 phone.onmessage = ({ data }) => {

@@ -49,9 +49,10 @@ class MainActivity : ComponentActivity() {
     private val gallery = registerForActivityResult(PickVisualMedia()) { it?.let(::bring) }
     private val camera = registerForActivityResult(TakePicture()) { taken -> if (taken) shot?.let { bring(addressOf(it)) } }
 
-    override fun onCreate(state: Bundle?) {
+    override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(SystemBarStyle.light(0, 0), SystemBarStyle.light(0, 0))
-        super.onCreate(state)
+        super.onCreate(savedInstanceState)
+        val state = savedInstanceState
         shot = state?.getString("shot")?.let(::File)
         latest = state?.getString("photo")?.let(::File)?.takeIf(File::exists)?.let { Photo(it, state.getString("name", "anh")) }
         waiting = latest
@@ -65,11 +66,11 @@ class MainActivity : ComponentActivity() {
         bringFrom(intent)
     }
 
-    override fun onSaveInstanceState(state: Bundle) {
-        super.onSaveInstanceState(state)
-        state.putString("shot", shot?.path)
-        state.putString("photo", latest?.file?.path)
-        state.putString("name", latest?.name)
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("shot", shot?.path)
+        outState.putString("photo", latest?.file?.path)
+        outState.putString("name", latest?.name)
     }
 
     override fun onDestroy() {
