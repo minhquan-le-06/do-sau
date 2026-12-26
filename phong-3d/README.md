@@ -86,7 +86,7 @@ Cách chia nguyên nhân: thay từng thứ bằng giá trị thật, theo mọi
 
 ## Chạy lại
 
-Trong thư mục `projects/phong-3d`, với thư viện của `../do-sau` đã cài:
+Trong thư mục `phong-3d`, với thư viện của `../do-sau` đã cài:
 
 1. Tải dữ liệu vào một thư mục ngoài repo, ở đây gọi là `DATA`:
    - từ [monocular-geometry-evaluation](https://huggingface.co/datasets/Ruicheng/monocular-geometry-evaluation): `iBims-1.zip`, `NYUv2.zip`, `DIODE.zip`, `ETH3D.zip`, giải nén tại chỗ;

@@ -61,11 +61,11 @@ Mọi kiểu xem đều lưu được thành tệp. Ảnh không rời khỏi m�
 
 ## Mở trên Windows
 
-1. Lấy code về: `git pull` trong thư mục `night-shift`. Nếu chưa có thư mục này:
+1. Lấy code về: `git pull` trong thư mục của repo `do-sau`. Nếu chưa có thư mục này:
    ```
-   git clone https://github.com/minhquan-le-06/night-shift.git
+   git clone https://github.com/minhquan-le-06/do-sau.git
    ```
-2. Bấm đúp vào `projects\do-sau\run.bat`. Trình duyệt sẽ tự mở app.
+2. Bấm đúp vào `do-sau\run.bat`. Trình duyệt sẽ tự mở app.
 
 Máy cần Python 3.11 đến 3.14 bản 64-bit. Nếu chưa có, `run.bat` sẽ chỉ cách cài.
 Lần đầu cần mạng để cài thư viện (khoảng 100 MB) và tải mô hình (99 MB). Từ lần sau app không cần mạng.
@@ -75,7 +75,7 @@ App đang chạy mà bấm `run.bat` lần nữa thì trình duyệt mở lại 
 App đọc được JPG, PNG, WebP, HEIC (ảnh iPhone), AVIF, TIFF, GIF và BMP. Bản trên Vercel chỉ đọc được những gì trình duyệt đọc được:
 Chrome và Edge không mở HEIC và TIFF.
 
-Trên macOS hoặc Linux, trong thư mục `projects/do-sau`:
+Trên macOS hoặc Linux, trong thư mục `do-sau` của repo:
 ```
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
@@ -88,8 +88,8 @@ Bản trên Vercel là trang tĩnh: mô hình (27 MB) chạy bằng CPU ngay tro
 Ai có địa chỉ đều mở được trang, nhưng không ai thấy ảnh của người khác. Trang có yêu cầu máy tìm kiếm không đưa vào kết quả.
 
 1. Mở [vercel.com/new](https://vercel.com/new) và đăng nhập bằng GitHub.
-2. Bấm **Import** ở repo `night-shift`. Nếu không thấy repo, bấm liên kết chỉnh quyền GitHub ở đó và cho phép repo này.
-3. Ở **Root Directory**, bấm **Edit** và chọn `projects/do-sau`. Các mục khác để nguyên.
+2. Bấm **Import** ở repo `do-sau`. Nếu không thấy repo, bấm liên kết chỉnh quyền GitHub ở đó và cho phép repo này.
+3. Ở **Root Directory**, bấm **Edit** và chọn `do-sau`. Các mục khác để nguyên.
 4. Bấm **Deploy**.
 
 Nếu Vercel báo bị chặn vì tác giả của commit: gói miễn phí chỉ nhận commit do chính bạn tạo khi repo để riêng tư, còn commit mới nhất
