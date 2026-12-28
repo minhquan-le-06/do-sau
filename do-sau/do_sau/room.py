@@ -37,7 +37,8 @@ def walls(z, focal, centre=(0.5, 0.5), smallest=0.05, most=6, seed=0):
     """Flat surfaces in a room, largest first, as masks: walls, floor, ceiling, table tops. Tried like this: take three points close
     together, see how much of the photo lies on their plane and faces the same way, keep the best, go on with the rest."""
     p = points(z, focal, centre)
-    left = ~edges(z, 0.05, 2)
+    jump = edges(z, 0.05, 2)
+    left = ~jump
     soft = cv2.blur(np.nan_to_num(p).astype(np.float32), (7, 7))
     reach = 6
     right, below = np.zeros_like(soft), np.zeros_like(soft)
@@ -46,7 +47,7 @@ def walls(z, focal, centre=(0.5, 0.5), smallest=0.05, most=6, seed=0):
     facing = np.cross(right, below)
     length = np.linalg.norm(facing, axis=-1)
     facing /= np.maximum(length, 1e-9)[..., None]
-    left &= (length > 0) & ~cv2.dilate(edges(z, 0.05, 2).astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
+    left &= (length > 0) & ~cv2.dilate(jump.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
     rng, found = np.random.default_rng(seed), []
     enough = smallest * z.size
     while len(found) < most and left.sum() > enough:
@@ -116,8 +117,11 @@ def numbers(z, focal, centre, some_walls=None, usual=USUAL, nearly=NEARLY, unsur
 
     def cost(x):
         now = [facing(q * np.exp(x @ m)[:, None]) for q, m in some]
-        off = [now[i] @ now[j] for i, j in square] + [np.linalg.norm(np.cross(now[i], now[j])) for i, j in beside]
-        return np.concatenate([np.array(off) / np.radians(unsure), x / np.array(usual)])
+        # Use smooth cross-product components rather than its non-differentiable norm at 0.
+        parts = [np.array([now[i] @ now[j] for i, j in square], dtype=np.float64)]
+        if beside:
+            parts.append(np.concatenate([np.cross(now[i], now[j]) for i, j in beside]))
+        return np.concatenate([np.concatenate(parts) / np.radians(unsure), x / np.array(usual)])
 
     return least(cost, np.array(usual)), len(square) + len(beside)
 
@@ -132,10 +136,15 @@ def least(cost, unit, rounds=40):
         slopes = np.stack([(cost((x + step) * unit) - cost((x - step) * unit)) / 2e-4 for step in np.eye(len(x)) * 1e-4], 1)
         weight = 1 / np.sqrt(1 + now**2)
         bend, pull = slopes.T @ (slopes * weight[:, None]), slopes.T @ (now * weight)
+        diag = np.maximum(np.diag(bend), 1e-12)
         while damp < 1e6:
-            move = np.linalg.solve(bend + damp * np.diag(np.diag(bend)), -pull)
+            try:
+                move = np.linalg.solve(bend + damp * np.diag(diag), -pull)
+            except np.linalg.LinAlgError:
+                damp *= 4
+                continue
             new = cost((x + move) * unit)
-            if total(new) < total(now):
+            if np.isfinite(new).all() and total(new) < total(now):
                 break
             damp *= 4
         else:

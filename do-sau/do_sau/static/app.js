@@ -102,20 +102,28 @@ function openFile(file) {
 }
 
 /** Show the photo itself straight away; the map is drawn over it when the depth is known. */
+let previewUrl = null;
 async function showPreview(job) {
+  const url = URL.createObjectURL(job.file);
   const image = new Image();
-  image.src = URL.createObjectURL(job.file);
+  image.src = url;
   try {
     await image.decode();
   } catch {
+    URL.revokeObjectURL(url);
     return; // The browser can't show this file; the app may still be able to read it, or will say why not.
   }
-  if (job !== latestFile || job.finished) return;
+  if (job !== latestFile || job.finished) {
+    URL.revokeObjectURL(url);
+    return;
+  }
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = url;
   state.waiting = true;
   enterWork(image.naturalWidth, image.naturalHeight);
   $("aim").hidden = true;
   reveal("picture");
-  $("picture").src = image.src;
+  $("picture").src = url;
 }
 
 /** Measure the newest file, or with none the open photo again at the chosen detail. One at a time, so the open photo is never lost. */
@@ -164,13 +172,17 @@ function cleanName(name) {
 
 async function readDepth(photo) {
   const bitmap = await createImageBitmap(await backend.picture(photo, "depth"));
-  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-  const pen = canvas.getContext("2d", { willReadFrequently: true });
-  pen.drawImage(bitmap, 0, 0);
-  const rgba = pen.getImageData(0, 0, bitmap.width, bitmap.height).data;
-  const data = new Uint8Array(bitmap.width * bitmap.height);
-  for (let i = 0; i < data.length; i++) data[i] = rgba[i * 4];
-  return { width: bitmap.width, height: bitmap.height, data };
+  try {
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const pen = canvas.getContext("2d", { willReadFrequently: true });
+    pen.drawImage(bitmap, 0, 0);
+    const rgba = pen.getImageData(0, 0, bitmap.width, bitmap.height).data;
+    const data = new Uint8Array(bitmap.width * bitmap.height);
+    for (let i = 0; i < data.length; i++) data[i] = rgba[i * 4];
+    return { width: bitmap.width, height: bitmap.height, data };
+  } finally {
+    bitmap.close();
+  }
 }
 
 function enterWork(width, height) {
@@ -182,6 +194,7 @@ function enterWork(width, height) {
 }
 
 function leaveWork() {
+  if (previewUrl) (URL.revokeObjectURL(previewUrl), (previewUrl = null));
   document.body.dataset.stage = "start";
   $("start").hidden = false;
   $("figure").hidden = $("panel").hidden = $("open").hidden = true;
@@ -280,6 +293,11 @@ async function show() {
       if (!holding) $("picture").src = shownUrl;
       $("picture").alt = view === "map" ? "Bản đồ độ sâu của ảnh" : "Ảnh đã xóa phông";
       if (old) setTimeout(() => URL.revokeObjectURL(old), 1000);
+      if (previewUrl) {
+        const oldPreview = previewUrl;
+        previewUrl = null;
+        setTimeout(() => URL.revokeObjectURL(oldPreview), 1000);
+      }
     };
     const done = working(view === "map" ? "Đang vẽ bản đồ…" : "Đang xóa phông…");
     try {
@@ -507,10 +525,15 @@ async function showSolid() {
       const [colour, relief] = await Promise.all(
         ["photo", "relief"].map(async (view) => createImageBitmap(await picture(photo, view))),
       );
-      if (current() !== photo || state.view !== "solid") return;
-      solid.load(colour, relief);
-      solidLoaded = photo;
-      drawn = "";
+      try {
+        if (current() !== photo || state.view !== "solid") return;
+        solid.load(colour, relief);
+        solidLoaded = photo;
+        drawn = "";
+      } finally {
+        colour.close();
+        relief.close();
+      }
     }
     reveal("solid");
   } catch (error) {
@@ -621,9 +644,16 @@ async function showPlay() {
       await painted();
       await preparePlay();
       const [colour, deep] = await Promise.all(["photo", "deep"].map(async (view) => createImageBitmap(await picture(photo, view))));
-      if (current() !== photo || state.view !== "play" || playLoaded === photo) return;
-      toys.load(colour, { ...unpack(deep), beyond: photo.beyond }, playLoaded?.file === photo.file);
-      playLoaded = photo;
+      try {
+        if (current() !== photo || state.view !== "play" || playLoaded === photo) {
+          colour.close();
+          return;
+        }
+        toys.load(colour, { ...unpack(deep), beyond: photo.beyond }, playLoaded?.file === photo.file);
+        playLoaded = photo;
+      } finally {
+        deep.close();
+      }
     }
     if (state.view !== "play") return;
     reveal("play");
@@ -694,8 +724,12 @@ for (const button of document.querySelectorAll("[data-save]"))
       else if (kind === "play") {
         if (playLoaded !== photo) throw new Problem("Ảnh đang được dựng. Đợi một chút rồi lưu lại.");
         const full = await createImageBitmap(await backend.picture(photo, "photo", {}, true));
-        if (playLoaded?.file !== photo.file) throw new Problem("Chưa lưu được vì bạn đã mở ảnh khác.");
-        blob = await toys.picture(full);
+        try {
+          if (playLoaded?.file !== photo.file) throw new Problem("Chưa lưu được vì bạn đã mở ảnh khác.");
+          blob = await toys.picture(full);
+        } finally {
+          full.close();
+        }
       } else if (kind.endsWith("-video")) {
         if ((kind === "play-video" ? playLoaded : solidLoaded) !== photo) throw new Problem("Ảnh đang được dựng. Đợi một chút rồi lưu lại.");
         const { view } = state;
@@ -716,6 +750,7 @@ for (const button of document.querySelectorAll("[data-save]"))
         drawn = ""; // the canvas may no longer hold a picture that was drawn a while ago
         drawSolid();
         blob = await new Promise((done) => $("solid").toBlob(done));
+        if (!blob) throw new Problem("Không lưu được ảnh này. Hãy thử lại.");
       } else {
         blob = await backend.picture(photo, kind, kind === "depth16" ? {} : options(), true);
       }

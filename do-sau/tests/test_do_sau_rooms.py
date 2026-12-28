@@ -131,6 +131,53 @@ def test_one_model_at_a_time_is_in_memory(client):
         assert client.get("/api/room").json()[other]["state"] == "idle" and client.rooms.loaders[other].model is None
 
 
+def test_switching_room_model_while_loading_cancels_the_first(monkeypatch):
+    monkeypatch.setattr(model, "fetch", lambda **given: given["name"])
+    entered, release, done = threading.Event(), threading.Event(), threading.Event()
+
+    def build(path):
+        if path == "lon":
+            entered.set()
+            release.wait(5)
+            done.set()
+            return BoxModel()
+        return BoxModel()
+
+    client = client_for(build)
+    client.post("/api/room/lon")
+    assert entered.wait(5)
+    assert client.get("/api/room").json()["lon"]["state"] == "loading"
+    client.post("/api/room/nho")
+    wait(client, "nho")
+    release.set()
+    assert done.wait(5)
+    time.sleep(0.05)
+    status = client.get("/api/room").json()
+    assert status["nho"]["state"] == "ready"
+    assert status["lon"]["state"] == "idle" and client.rooms.loaders["lon"].model is None
+
+
+def test_concurrent_room_requests_run_metric_model_once(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    class SlowBoxModel(BoxModel):
+        def look(self, photo):
+            time.sleep(0.05)
+            return super().look(photo)
+
+    monkeypatch.setattr(model, "fetch", lambda **given: given["name"])
+    made = {}
+    client = client_for(lambda path: made.setdefault(path, SlowBoxModel()))
+    client.post("/api/room/nho")
+    wait(client, "nho")
+    shot = opened(client, mm=28)
+    urls = [f"/api/photos/{shot['id']}/room?mm={mm}" for mm in (24, 28, 35, 50)]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        replies = list(pool.map(client.post, urls))
+    assert all(r.status_code == 200 for r in replies)
+    assert made["nho"].looks == 1
+
+
 def test_a_failed_download_says_so_and_can_be_tried_again(tmp_path, monkeypatch):
     content = bytes(range(256)) * 40
 
@@ -208,7 +255,7 @@ import { Space, extent, surface, toGlb } from "STATIC/space.js";
 import { readFileSync } from "node:fs";
 const answer = JSON.parse(readFileSync(0));
 const room = new Room(answer), out = {};
-out.typed = ["2,43", " 2.43 m", "2m43", "2m5", "2m05", "243", "243cm", "2430 mm", "85 cm", "12", "0", "abc", "", "-2", "2,4,3"].map(readMetres);
+out.typed = ["2,43", " 2.43 m", "2m43", "2m5", "2m05", "2m 43cm", "2m 5cm", "243", "243cm", "2430 mm", "85 cm", "12", "0", "0m0", "0m00", "120m5", "abc", "", "-2", "2,4,3"].map(readMetres);
 const floor = [[0.3, 0.9], [0.7, 0.9]], wall = [[0.45, 0.4], [0.55, 0.6]];
 out.floor = room.length(floor);
 out.point = room.point([0.25, 0.75]);
@@ -223,6 +270,7 @@ out.same = seen(views.photo);
 out.above = Space.prototype.matrix.call(it, views.above).eye;
 out.extent = it.extent;
 out.plan = [[-1, 1.4, 3], [1, 1.4, 3], [-1, -1, 3]].map((p) => Space.prototype.seen.call(it, p.map((v) => 2 * v), Space.prototype.matrix.call(it, views.above)));
+out.wideGrid = Space.prototype.net.call({ room, extent: { ...it.extent, low: [-50, -50], high: [50, 50] } }).length;
 out.glb = Buffer.from(toGlb(room, new Uint8Array([255, 216, 255]))).toString("base64");
 console.log(JSON.stringify(out));
 """
@@ -239,7 +287,11 @@ def page():
 
 
 def test_what_people_type(page):
-    assert page["typed"] == [2.43, 2.43, 2.43, 2.5, 2.05, 2.43, 2.43, 2.43, 0.85, 12, None, None, None, None, None]
+    assert page["typed"] == [2.43, 2.43, 2.43, 2.5, 2.05, 2.43, 2.05, 2.43, 2.43, 2.43, 0.85, 12, None, None, None, None, None, None, None, None]
+
+
+def test_floor_grid_stays_present_with_distant_outliers(page):
+    assert page["wideGrid"] > 0
 
 
 def test_lengths_on_the_page(page):

@@ -30,7 +30,7 @@ def from_exif(photo):
     if millimetres:
         return equivalent(millimetres, width, height), ""
     real, across = number(tags.get(ExifTags.Base.FocalLength)), number(tags.get(ExifTags.Base.FocalPlaneXResolution))
-    unit = {2: 25.4, 3: 10.0}.get(tags.get(ExifTags.Base.FocalPlaneResolutionUnit, 2))
+    unit = {2: 25.4, 3: 10.0, 4: 1.0, 5: 0.001}.get(tags.get(ExifTags.Base.FocalPlaneResolutionUnit, 2))
     if real and across and unit and all(taken):
         return real * across / unit / max(taken) * max(width, height) / height, ""
     return None, "no focal length written in it"

@@ -1,5 +1,4 @@
 """Depth Anything V2 Small on the CPU: get the file, load it, run it. And the small network for the edges of things."""
-import functools
 import hashlib
 import os
 import pathlib
@@ -162,15 +161,19 @@ def settle(fine, broad):
 
 # Trained for this app, see its own notes in tests/train_edges.py. The browser loads the same file.
 EDGES = pathlib.Path(__file__).with_name("static") / "mep.onnx"
+_EDGE_LOCK = threading.Lock()
+_EDGE_SESSION = None
 
 
-@functools.cache
 def _edge_session():
-    import onnxruntime
+    global _EDGE_SESSION
+    if _EDGE_SESSION is None:
+        import onnxruntime
 
-    options = onnxruntime.SessionOptions()
-    options.log_severity_level = 3
-    return onnxruntime.InferenceSession(str(EDGES), options, providers=["CPUExecutionProvider"])
+        options = onnxruntime.SessionOptions()
+        options.log_severity_level = 3
+        _EDGE_SESSION = onnxruntime.InferenceSession(str(EDGES), options, providers=["CPUExecutionProvider"])
+    return _EDGE_SESSION
 
 
 def edges(photo, depth):
@@ -185,7 +188,8 @@ def edges(photo, depth):
         "photo": np.pad(colours, (*room, (0, 0)), "edge").transpose(2, 0, 1)[None],
         "depth": np.pad(depth, room, "edge")[None, None],
     }
-    return _edge_session().run(None, feed)[0][0, 0, :height, :width]
+    with _EDGE_LOCK:
+        return _edge_session().run(None, feed)[0][0, 0, :height, :width]
 
 
 def cpu_name():

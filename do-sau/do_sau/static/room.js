@@ -52,9 +52,13 @@ export class Room {
     return this.size * z * (z / this.middle) ** this.bend;
   }
 
-  point(place) {
-    const z = this.metres(this.depth(place));
+  pointAt(place, rawDepth) {
+    const z = this.metres(rawDepth);
     return [((place[0] - 0.5) * (this.width / this.height) * z) / this.focal, ((place[1] - 0.5) * z) / this.focal, z];
+  }
+
+  point(place) {
+    return this.pointAt(place, this.depth(place));
   }
 
   /** The length of a line [place, place]. */
@@ -69,10 +73,14 @@ export class Room {
     this.size = 1;
     this.bend = 0;
     if (!known.length) return;
+    const pairs = known.map((line) => ({ ends: line.ends.map((place) => [place, this.depth(place)]), true: line.true }));
     let least = Infinity, found;
     for (const bend of BENDS) {
       this.bend = bend;
-      const sizes = known.map((line) => Math.log(Math.max(this.length(line.ends), 1e-6) / line.true));
+      const sizes = pairs.map(({ ends: [[a, za], [b, zb]], true: metres }) => {
+        const p = this.pointAt(a, za), q = this.pointAt(b, zb);
+        return Math.log(Math.max(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), 1e-6) / metres);
+      });
       const middle = middleOf(sizes);
       const cost = sizes.reduce((sum, size) => sum + Math.abs(size - middle), 0) / 0.05 + 0.5 * (bend / 0.1) ** 2;
       if (cost < least) (least = cost), (found = [bend, Math.exp(-middle)]);
@@ -81,14 +89,19 @@ export class Room {
   }
 }
 
-/** Metres from what a person types: 2,43 or 2.43 or 2m43 or 243 cm or 243. Null if it is none of these. */
+/** Metres from what a person types: 2,43 or 2.43 or 2m43 or 2m 43cm or 243 cm or 243. Null if it is none of these. */
 export function readMetres(text) {
   const said = text.trim().toLowerCase().replace(/\s+/g, "").replace(",", ".");
-  const split = said.match(/^(\d+)m(\d{1,3})$/);
-  if (split) return Number(`${split[1]}.${split[2]}`);
-  const [, number, unit] = said.match(/^(\d*\.?\d+|\d+\.)(m|cm|mm)?$/) ?? [];
-  if (!number) return null;
-  // No room is longer than 20 m in a photo like this: such a number without a unit is in centimetres.
-  const metres = Number(number) * ({ m: 1, cm: 0.01, mm: 0.001 }[unit] ?? (Number(number) > 20 ? 0.01 : 1));
+  let metres = null;
+  const both = said.match(/^(\d+)m(\d{1,2})cm$/);
+  const split = !both && said.match(/^(\d+)m(\d{1,3})$/);
+  if (both) metres = Number(both[1]) + Number(both[2]) / 100;
+  else if (split) metres = Number(`${split[1]}.${split[2]}`);
+  else {
+    const [, number, unit] = said.match(/^(\d*\.?\d+|\d+\.)(m|cm|mm)?$/) ?? [];
+    if (!number) return null;
+    // No room is longer than 20 m in a photo like this: such a number without a unit is in centimetres.
+    metres = Number(number) * ({ m: 1, cm: 0.01, mm: 0.001 }[unit] ?? (Number(number) > 20 ? 0.01 : 1));
+  }
   return metres > 0.01 && metres < 100 ? metres : null;
 }

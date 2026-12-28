@@ -1,15 +1,17 @@
 """The local web server. It listens on this computer only and keeps photos in memory, never on disk."""
 import base64
 import collections
-import functools
+import gc
 import hashlib
 import pathlib
 import secrets
 import threading
+from urllib.parse import urlsplit
 
 import numpy as np
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
 from starlette.middleware import Middleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -42,6 +44,29 @@ class PageFiles(StaticFiles):
         return reply
 
 
+class _Cancelled(Exception):
+    """Raised inside a download progress callback when the loader is superseded."""
+
+
+class SameOriginMiddleware:
+    """Blocks cross-site state-changing requests (CSRF) against the local server."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["method"] not in ("GET", "HEAD", "OPTIONS"):
+            headers = Headers(scope=scope)
+            site = headers.get("sec-fetch-site", "").lower()
+            origin = headers.get("origin", "")
+            host = headers.get("host", "").lower()
+            if (site and site not in ("same-origin", "none")) or (origin and urlsplit(origin).netloc.lower() != host):
+                reply = JSONResponse({"error": "Yêu cầu từ trang web khác bị từ chối."}, 403)
+                await reply(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
+
 class Loader:
     """Fetches and loads the model in the background, so the page opens at once and can show progress."""
 
@@ -52,31 +77,55 @@ class Loader:
         self.state = "idle"
         self.progress = 0.0
         self.error = ""
+        self._generation = 0
+        self._cancelled = threading.Event()
 
     def start(self):
         with self.lock:
             if self.state in ("loading", "ready"):
                 return
+            self._generation += 1
+            generation = self._generation
+            cancelled = self._cancelled = threading.Event()
             self.state, self.progress, self.error = "loading", 0.0, ""
-        threading.Thread(target=self._run, daemon=True).start()
+        threading.Thread(target=self._run, args=(generation, cancelled), daemon=True).start()
 
     def forget(self):
-        """Give the memory of a model back that isn't used now. One that is still being fetched goes on."""
+        """Give the memory of a model back and cancel any download or load that is still under way."""
         with self.lock:
-            if self.state == "ready":
-                self.state, self.model = "idle", None
+            self._generation += 1
+            self._cancelled.set()
+            had = self.model is not None
+            self.state, self.model, self.progress, self.error = "idle", None, 0.0, ""
+        if had:
+            gc.collect()
 
-    def _run(self):
+    def _run(self, generation, cancelled):
         def progress(share):
-            self.progress = share
+            if cancelled.is_set():
+                raise _Cancelled
+            with self.lock:
+                if generation == self._generation:
+                    self.progress = share
 
         try:
-            self.model = self.build(progress)
-            self.state = "ready"
+            loaded = self.build(progress)
+            with self.lock:
+                if generation != self._generation or cancelled.is_set():
+                    loaded = None
+                    return
+                self.model = loaded
+                self.state = "ready"
+        except _Cancelled:
+            pass
         except model.ModelError as error:
-            self.error, self.state = str(error), "error"
+            with self.lock:
+                if generation == self._generation and not cancelled.is_set():
+                    self.error, self.state = str(error), "error"
         except Exception as error:
-            self.error, self.state = f"Không mở được mô hình: {error}", "error"
+            with self.lock:
+                if generation == self._generation and not cancelled.is_set():
+                    self.error, self.state = f"Không mở được mô hình: {error}", "error"
 
 
 class Rooms:
@@ -116,19 +165,34 @@ class Rooms:
 class Scene:
     """One photo and its depth."""
 
-    def __init__(self, photo, profile, network, detail, focal):
+    def __init__(self, photo, profile, network, detail, focal, metric=None, metric_lock=None):
         self.photo, self.profile, self.focal = photo, profile, focal
-        self.metric = {}  # what the models for rooms said, by model
+        self.metric = {} if metric is None else metric  # what the models for rooms said, by model
+        self._metric_lock = threading.Lock() if metric_lock is None else metric_lock
+        self._share = None
+        self._share_lock = threading.Lock()
         raw, self.seconds = network.predict(photo, detail)
         self.measured = imaging.normalise(raw)
         self.shown = imaging.spread(self.measured)
         self.beyond = imaging.beyond(raw)
         self.preview = imaging.shrink(photo, PREVIEW)
 
-    @functools.cached_property
+    @property
     def share(self):
         """See edges() in model.py. Only the toys and the refocused picture need it."""
-        return model.edges(self.preview, imaging.fit_to_photo(self.shown, self.preview, PREVIEW))
+        if self._share is None:
+            with self._share_lock:
+                if self._share is None:
+                    self._share = model.edges(self.preview, imaging.fit_to_photo(self.shown, self.preview, PREVIEW))
+        return self._share
+
+    def metric_of(self, kind, network):
+        """Run the room model at most once per photo and model, even under concurrent requests."""
+        if kind not in self.metric:
+            with self._metric_lock:
+                if kind not in self.metric:
+                    self.metric[kind] = network.look(self.photo)
+        return self.metric[kind]
 
 
 def create_app(loader=None, hosts=("127.0.0.1", "localhost"), rooms=None):
@@ -149,9 +213,8 @@ def create_app(loader=None, hosts=("127.0.0.1", "localhost"), rooms=None):
             raise HTTPException(503, loader.error or "Mô hình đang được chuẩn bị. Đợi một chút rồi thử lại.")
         return loader.model
 
-    def add(photo, profile, detail, focal, metric):
-        scene = Scene(photo, profile, network(), detail, focal)
-        scene.metric = metric
+    def add(photo, profile, detail, focal, metric, metric_lock=None):
+        scene = Scene(photo, profile, network(), detail, focal, metric, metric_lock)
         key = secrets.token_urlsafe(9)
         with guard:
             scenes[key] = scene
@@ -195,14 +258,17 @@ def create_app(loader=None, hosts=("127.0.0.1", "localhost"), rooms=None):
             data += chunk
             if len(data) > MAX_UPLOAD:
                 raise HTTPException(413, "Tệp lớn hơn 60 MB. Hãy thu nhỏ rồi mở lại.")
-        photo, profile = await run_in_threadpool(imaging.open_photo, bytes(data))
-        return JSONResponse(await run_in_threadpool(add, photo, profile, detail, imaging.lens_of(bytes(data)), {}))
+        raw = bytes(data)
+        del data
+        photo, profile, focal = await run_in_threadpool(imaging.open_photo_with_lens, raw)
+        del raw
+        return JSONResponse(await run_in_threadpool(add, photo, profile, detail, focal, {}))
 
     async def again(request):
         """The same photo at another level of detail."""
         old = scene_of(request)
         detail = choice(request, "detail", model.DETAILS, "vua")
-        return JSONResponse(await run_in_threadpool(add, old.photo, old.profile, detail, old.focal, old.metric))
+        return JSONResponse(await run_in_threadpool(add, old.photo, old.profile, detail, old.focal, old.metric, old._metric_lock))
 
     async def room_status(request):
         return JSONResponse(rooms.status())
@@ -219,9 +285,7 @@ def create_app(loader=None, hosts=("127.0.0.1", "localhost"), rooms=None):
         scene = scene_of(request)
         kind = choice(request, "model", rooms.files, "nho")
         focal = lens.equivalent(number(request, "mm", 0, 8, 400), *scene.photo.size) if "mm" in request.query_params else scene.focal[0]
-        if kind not in scene.metric:
-            scene.metric[kind] = await run_in_threadpool(rooms.model(kind).look, scene.photo)
-        raw, seconds = scene.metric[kind]
+        raw, seconds = await run_in_threadpool(scene.metric_of, kind, rooms.model(kind))
         z, up, front = await run_in_threadpool(metric.build, raw, focal)
         return JSONResponse(
             {
@@ -271,8 +335,8 @@ def create_app(loader=None, hosts=("127.0.0.1", "localhost"), rooms=None):
             Route("/api/photos/{key}/{view}", picture),
             Mount("/", PageFiles(directory=STATIC, html=True)),
         ],
-        # Only this computer's own names: stops other websites from reaching the app through a fake domain.
-        middleware=[Middleware(TrustedHostMiddleware, allowed_hosts=list(hosts))],
+        # Only this computer's own names: stops other websites from reaching the app through a fake domain or cross-site POST.
+        middleware=[Middleware(TrustedHostMiddleware, allowed_hosts=list(hosts)), Middleware(SameOriginMiddleware)],
         exception_handlers={imaging.PhotoError: on_photo_error, HTTPException: on_http_error},
     )
     app.state.loader = loader

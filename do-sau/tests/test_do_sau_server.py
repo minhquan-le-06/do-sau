@@ -185,6 +185,44 @@ def test_only_recent_photos_are_kept(client):
 
 def test_other_websites_cannot_reach_the_app(client):
     assert client.get("/api/status", headers={"Host": "evil.example"}).status_code == 400
+    assert client.post("/api/retry", headers={"Origin": "https://evil.example"}).status_code == 403
+    assert client.post("/api/retry", headers={"Origin": "http://127.0.0.1:3000"}).status_code == 403
+    assert client.post("/api/retry", headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
+    assert client.post("/api/retry", headers={"Origin": "http://127.0.0.1:8756", "Sec-Fetch-Site": "same-origin"}).status_code == 204
+
+
+def test_concurrent_share_runs_edge_model_once(client, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    opened = client.post("/api/photos?detail=nhanh", content=jpeg(320, 200)).json()
+    real_edges, calls = model.edges, []
+
+    def slow_edges(photo, depth):
+        time.sleep(0.05)
+        calls.append(1)
+        return real_edges(photo, depth)
+
+    monkeypatch.setattr(model, "edges", slow_edges)
+    urls = [f"/api/photos/{opened['id']}/{view}" for view in ("deep", "focus", "deep", "focus")]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        replies = list(pool.map(client.get, urls))
+    assert all(r.status_code == 200 for r in replies)
+    assert len(calls) == 1
+
+
+def test_open_photo_with_lens_matches_separate_calls():
+    from PIL import ExifTags
+
+    file, exif = io.BytesIO(), Image.Exif()
+    exif[ExifTags.Base.Orientation] = 6
+    exif[ExifTags.IFD.Exif] = {ExifTags.Base.FocalLengthIn35mmFilm: 28}
+    Image.fromarray(np.random.default_rng(1).integers(0, 256, (200, 300, 3), np.uint8)).save(file, "JPEG", exif=exif)
+    data = file.getvalue()
+    photo, profile, focal = imaging.open_photo_with_lens(data)
+    old_photo, old_profile = imaging.open_photo(data)
+    assert photo.size == old_photo.size == (200, 300)
+    assert profile == old_profile
+    assert focal == imaging.lens_of(data) and focal[1] is True
 
 
 def test_model_problem_is_shown_and_can_be_retried():

@@ -382,8 +382,12 @@ export class Measure {
       if (this.spaceOf !== room) {
         const newPhoto = this.spacePhoto !== photo.file;
         const bitmap = newPhoto ? await createImageBitmap(await app.picture(photo, "photo")) : null;
-        if (room !== this.room || !this.open() || !this.inRoom) return;
-        this.space.load(bitmap, room);
+        try {
+          if (room !== this.room || !this.open() || !this.inRoom) return;
+          this.space.load(bitmap, room);
+        } finally {
+          bitmap?.close();
+        }
         this.spaceOf = room;
         this.spacePhoto = photo.file;
         if (newPhoto || !this.eye) this.eye = { ...this.space.views().photo };
@@ -457,34 +461,38 @@ export class Measure {
     const { app, room } = this, photo = app.current();
     if (!room || !photo) throw new Problem("Căn phòng đang được đo. Đợi một chút rồi lưu lại.");
     const full = await createImageBitmap(await app.backend().picture(photo, "photo", {}, true));
-    if (kind === "room-glb") {
-      const share = Math.min(1, 4096 / Math.max(full.width, full.height));
-      const canvas = new OffscreenCanvas(Math.round(full.width * share), Math.round(full.height * share));
-      canvas.getContext("2d").drawImage(full, 0, 0, canvas.width, canvas.height);
-      const colours = new Uint8Array(await (await canvas.convertToBlob({ type: "image/jpeg", quality: 0.9 })).arrayBuffer());
-      return new Blob([toGlb(room, colours)], { type: "model/gltf-binary" });
-    }
-    const canvas = new OffscreenCanvas(full.width, full.height), pen = canvas.getContext("2d");
-    pen.drawImage(full, 0, 0);
-    const scale = Math.max(full.width, full.height) / 1000;
-    pen.lineCap = "round";
-    pen.textAlign = "center";
-    pen.font = `600 ${22 * scale}px Barlow, "Segoe UI", sans-serif`;
-    for (const line of this.lines) {
-      const [a, b] = line.ends.map(([x, y]) => [x * full.width, y * full.height]), words = inWords(line.true ?? room.length(line.ends));
-      for (const [colour, width] of [["#fff", 7], [line.true ? "#ad1267" : "#123f6b", 3.5]]) {
-        Object.assign(pen, { strokeStyle: colour, fillStyle: colour, lineWidth: width * scale });
-        pen.beginPath(), pen.moveTo(...a), pen.lineTo(...b), pen.stroke();
-        for (const end of [a, b]) pen.beginPath(), pen.arc(...end, (width === 7 ? 7 : 5) * scale, 0, 2 * Math.PI), pen.fill();
+    try {
+      if (kind === "room-glb") {
+        const share = Math.min(1, 4096 / Math.max(full.width, full.height));
+        const canvas = new OffscreenCanvas(Math.round(full.width * share), Math.round(full.height * share));
+        canvas.getContext("2d").drawImage(full, 0, 0, canvas.width, canvas.height);
+        const colours = new Uint8Array(await (await canvas.convertToBlob({ type: "image/jpeg", quality: 0.9 })).arrayBuffer());
+        return new Blob([toGlb(room, colours)], { type: "model/gltf-binary" });
       }
-      const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2 - 14 * scale, half = pen.measureText(words).width / 2 + 8 * scale;
-      const inside = clamp(x, half, full.width - half), lower = Math.max(y, 28 * scale);
-      pen.fillStyle = "#f8fafa";
-      pen.fillRect(inside - half, lower - 23 * scale, 2 * half, 31 * scale);
-      pen.fillStyle = line.true ? "#ad1267" : "#14232e";
-      pen.fillText(words, inside, lower);
+      const canvas = new OffscreenCanvas(full.width, full.height), pen = canvas.getContext("2d");
+      pen.drawImage(full, 0, 0);
+      const scale = Math.max(full.width, full.height) / 1000;
+      pen.lineCap = "round";
+      pen.textAlign = "center";
+      pen.font = `600 ${22 * scale}px Barlow, "Segoe UI", sans-serif`;
+      for (const line of this.lines) {
+        const [a, b] = line.ends.map(([x, y]) => [x * full.width, y * full.height]), words = inWords(line.true ?? room.length(line.ends));
+        for (const [colour, width] of [["#fff", 7], [line.true ? "#ad1267" : "#123f6b", 3.5]]) {
+          Object.assign(pen, { strokeStyle: colour, fillStyle: colour, lineWidth: width * scale });
+          pen.beginPath(), pen.moveTo(...a), pen.lineTo(...b), pen.stroke();
+          for (const end of [a, b]) pen.beginPath(), pen.arc(...end, (width === 7 ? 7 : 5) * scale, 0, 2 * Math.PI), pen.fill();
+        }
+        const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2 - 14 * scale, half = pen.measureText(words).width / 2 + 8 * scale;
+        const inside = clamp(x, half, full.width - half), lower = Math.max(y, 28 * scale);
+        pen.fillStyle = "#f8fafa";
+        pen.fillRect(inside - half, lower - 23 * scale, 2 * half, 31 * scale);
+        pen.fillStyle = line.true ? "#ad1267" : "#14232e";
+        pen.fillText(words, inside, lower);
+      }
+      return canvas.convertToBlob({ type: "image/png" });
+    } finally {
+      full.close();
     }
-    return canvas.convertToBlob({ type: "image/png" });
   }
 
   listen() {

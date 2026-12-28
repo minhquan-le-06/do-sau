@@ -35,6 +35,7 @@ async function fetchModel() {
     done += value.length;
     status.progress = done / MODEL.size;
   }
+  if (done !== MODEL.size) throw new Error("kết nối bị ngắt giữa chừng");
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   if ([...digest].map((b) => b.toString(16).padStart(2, "0")).join("") !== MODEL.sha256) throw new Error("tệp tải về bị hỏng");
   await store?.put(MODEL.url, new Response(bytes)).catch(() => {}); // a full disk only means downloading again next time
@@ -80,9 +81,14 @@ async function openPhoto({ file, detail }) {
     if (/^ftyp(hei|hev|mif1|msf1)/.test(kind)) throw new Problem("Trình duyệt này chưa đọc được ảnh HEIC của iPhone. Hãy đổi sang JPG rồi mở lại.");
     throw new Problem("Tệp này không phải ảnh, hoặc ảnh bị hỏng. Hãy dùng tệp JPG, PNG hoặc WebP gốc.");
   }
-  if (Math.min(bitmap.width, bitmap.height) < 16) throw new Problem("Ảnh quá nhỏ. Mỗi cạnh cần ít nhất 16 pixel.");
-  const photo = pixelsOf(bitmap, MAX_SIDE);
-  return measure({ photo, preview: pixelsOf(bitmap, PREVIEW) }, detail);
+  try {
+    if (Math.min(bitmap.width, bitmap.height) < 16) throw new Problem("Ảnh quá nhỏ. Mỗi cạnh cần ít nhất 16 pixel.");
+    const photo = pixelsOf(bitmap, MAX_SIDE);
+    const preview = pixelsOf(bitmap, PREVIEW);
+    return measure({ photo, preview }, detail);
+  } finally {
+    bitmap.close();
+  }
 }
 
 function pixelsOf(bitmap, side, enlarge = false) {
@@ -122,7 +128,16 @@ async function sharesOf(scene) {
     edgeFile = null;
     throw new Problem("Chưa tải được phần tìm mép của vật thể. Kiểm tra mạng rồi mở lại mục này. Bản đồ độ sâu vẫn dùng được.");
   }
-  const { data } = photo.width === width && photo.height === height ? photo : pixelsOf(await createImageBitmap(photo), Math.max(width, height), true);
+  let data;
+  if (photo.width === width && photo.height === height) data = photo.data;
+  else {
+    const scaled = await createImageBitmap(photo);
+    try {
+      data = pixelsOf(scaled, Math.max(width, height), true).data;
+    } finally {
+      scaled.close();
+    }
+  }
   const across = Math.ceil(width / 8) * 8, down = Math.ceil(height / 8) * 8, count = across * down; // it works on squares of 8 points
   const colours = new Float32Array(3 * count), depths = new Float32Array(count);
   for (let y = 0, i = 0; y < down; y++)
@@ -162,7 +177,14 @@ function sceneOf(id) {
 async function picture({ id, view, full, options }) {
   const scene = sceneOf(id);
   const draft = options.draft && !full && DRAFT[view];
-  if (draft) scene[`draft-${view}`] ??= pixelsOf(await createImageBitmap(scene.preview), draft);
+  if (draft && !scene[`draft-${view}`]) {
+    const small = await createImageBitmap(scene.preview);
+    try {
+      scene[`draft-${view}`] = pixelsOf(small, draft);
+    } finally {
+      small.close();
+    }
+  }
   let { data, width, height } = full ? scene.photo : draft ? scene[`draft-${view}`] : scene.preview;
   if (view === "photo") return pack(data, width, height, "image/jpeg");
   if (view === "map" || view === "deep") [width, height] = enlarged({ width, height }, draft || PREVIEW);
@@ -177,10 +199,14 @@ async function picture({ id, view, full, options }) {
   if (view === "depth16") return greyPng16(depth, width, height);
   if (view === "deep") {
     const pixels = new Uint8ClampedArray(width * height * 4), shares = fitToPhoto(await sharesOf(scene), width, height);
-    cut(depth, width, height).forEach((value, i) => {
-      const steps = Math.round(value * 65535);
-      pixels.set([steps >> 8, steps & 255, Math.round(shares[i] * 255), 255], i * 4);
-    });
+    const cutDepth = cut(depth, width, height);
+    for (let i = 0; i < cutDepth.length; i++) {
+      const steps = Math.round(cutDepth[i] * 65535), at = i * 4;
+      pixels[at] = steps >> 8;
+      pixels[at + 1] = steps & 255;
+      pixels[at + 2] = Math.round(shares[i] * 255);
+      pixels[at + 3] = 255;
+    }
     return pack(pixels, width, height, "image/png");
   }
   const grey = view === "relief" ? relief(depth, width, height) : depth;
@@ -207,10 +233,17 @@ const jobs = {
 };
 
 // One job at a time, except asking for the status, which must answer while the model is loading.
+// Queued draft renders that have been superseded by a newer request for the same view are skipped.
+const latestForView = new Map();
 let line = Promise.resolve();
 self.onmessage = ({ data: { ticket, job, input } }) => {
+  if (job === "picture" && input && !input.full) latestForView.set(input.view, ticket);
   const work = async () => {
     try {
+      if (job === "picture" && input?.options?.draft && !input.full && latestForView.get(input.view) !== ticket) {
+        self.postMessage({ ticket, result: null });
+        return;
+      }
       self.postMessage({ ticket, result: await jobs[job](input) });
     } catch (error) {
       if (!(error instanceof Problem)) console.error(error);

@@ -116,11 +116,14 @@ export class Space {
   /** Squares of one metre on the floor. */
   net() {
     const { right, low, high, floor } = this.extent, { up, front } = this.room, lines = [];
-    const from = low.map(Math.floor), to = high.map(Math.ceil);
-    if (to[0] - from[0] > 60 || to[1] - from[1] > 60) return new Float32Array();
+    const range = (lo, hi) => {
+      const mid = (lo + hi) / 2;
+      return [Math.floor(Math.max(lo, mid - 30)), Math.ceil(Math.min(hi, mid + 30))];
+    };
+    const [fromA, toA] = range(low[0], high[0]), [fromB, toB] = range(low[1], high[1]);
     const put = (a, b) => lines.push(...add(add(add([0, 0, 0], right, a), front, b), up, floor));
-    for (let a = from[0]; a <= to[0]; a++) put(a, from[1]), put(a, to[1]);
-    for (let b = from[1]; b <= to[1]; b++) put(from[0], b), put(to[0], b);
+    for (let a = fromA; a <= toA; a++) put(a, fromB), put(a, toB);
+    for (let b = fromB; b <= toB; b++) put(fromA, b), put(toA, b);
     return new Float32Array(lines);
   }
 
@@ -147,14 +150,15 @@ export class Space {
 
   /** The matrix of an eye, by columns, and where it stands. */
   matrix({ target, distance, turn, rise, roll, long }) {
-    const { up, front } = this.room, { right } = this.extent;
+    const { up, front } = this.room, { right, low, high, floor, top } = this.extent;
     const level = add(add([0, 0, 0], right, -Math.sin(turn)), front, -Math.cos(turn));
     const ahead = unit(add(add([0, 0, 0], level, Math.cos(rise)), up, -Math.sin(rise)));
     let side = unit(cross(ahead, add(add([0, 0, 0], level, Math.sin(rise)), up, Math.cos(rise))));
     let below = cross(ahead, side);
     [side, below] = [add(add([0, 0, 0], side, Math.cos(roll)), below, -Math.sin(roll)), add(add([0, 0, 0], below, Math.cos(roll)), side, Math.sin(roll))];
     const eye = add(target, ahead, -distance * long);
-    const near = Math.max(0.02, (distance * long) / 200), far = distance * long + 60, { focal, width, height } = this.room;
+    const span = Math.max(60, Math.hypot(high[0] - low[0], high[1] - low[1], top - floor) * 3);
+    const near = Math.max(0.02, (distance * long) / 200), far = distance * long + span, { focal, width, height } = this.room;
     const x = (2 * focal * long * height) / width, y = -2 * focal * long, a = (far + near) / (far - near), b = (-2 * far * near) / (far - near);
     const rows = [[...side.map((v) => v * x), -x * dot(side, eye)], [...below.map((v) => v * y), -y * dot(below, eye)], [...ahead.map((v) => v * a), -a * dot(ahead, eye) + b], [...ahead, -dot(ahead, eye)]];
     return { eye, all: new Float32Array([0, 1, 2, 3].flatMap((column) => rows.map((row) => row[column]))) };

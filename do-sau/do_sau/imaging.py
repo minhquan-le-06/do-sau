@@ -35,8 +35,8 @@ class PhotoError(Exception):
     """A photo the app can't use, explained for the person."""
 
 
-def open_photo(data):
-    """Return (RGB photo, colour profile or None) from the bytes of an image file."""
+def open_photo_with_lens(data):
+    """Return (RGB photo, colour profile or None, (focal in heights, read from file)) from image bytes in one pass."""
     if not data:
         raise PhotoError("Tệp này trống. Hãy chọn một ảnh khác.")
     try:
@@ -45,6 +45,10 @@ def open_photo(data):
             raise Image.DecompressionBombError
         profile = image.info.get("icc_profile") if image.mode in ("RGB", "RGBA") else None
         image.load()
+        try:
+            focal = lens.focal(image)
+        except Exception:  # what cameras and programs write there is often broken, and the photo is fine all the same
+            focal = lens.equivalent(lens.USUAL, *image.size), False
         image = ImageOps.exif_transpose(image)
     except Image.DecompressionBombError:
         raise PhotoError("Ảnh lớn hơn 100 megapixel. Hãy thu nhỏ rồi mở lại.") from None
@@ -64,6 +68,12 @@ def open_photo(data):
         image = Image.alpha_composite(paper, image)
     image = image.convert("RGB")
     image.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)
+    return image, profile, focal
+
+
+def open_photo(data):
+    """Return (RGB photo, colour profile or None) from the bytes of an image file."""
+    image, profile, _ = open_photo_with_lens(data)
     return image, profile
 
 

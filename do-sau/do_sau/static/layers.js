@@ -326,7 +326,7 @@ export class Splitter {
     const [ends, split, agree] = this.passes, [rows, both] = this.ends;
     for (const sheets of [rows, both, this.first, this.last]) sheets.fit(width, height);
     const usual = { photo, depthMap, shares, grain: [1 / width, 1 / height], reach: Math.max(2, Math.round(Math.max(width, height) / 256)) };
-    ends.draw(rows.buffer, width, height, { ...usual, ends: null, along: [1 / width, 0], again: 0 });
+    ends.draw(rows.buffer, width, height, { ...usual, ends: depthMap, along: [1 / width, 0], again: 0 });
     ends.draw(both.buffer, width, height, { ...usual, ends: rows.ends, along: [0, 1 / height], again: 1 });
     split.draw(this.first.buffer, width, height, { ...usual, ends: both.ends });
     agree.draw(this.last.buffer, width, height, { ...usual, depths: this.first.depths, fronts: this.first.fronts, backs: this.first.backs });

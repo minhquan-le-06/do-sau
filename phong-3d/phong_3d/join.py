@@ -147,7 +147,7 @@ def adjust(views, placed, links):
             second += [where[j]] * len(points)
             a.append(points[:, 0])
             b.append(points[:, 1])
-    first, second, split = np.array(first), np.array(second), np.cumsum([len(x) for x in a])[:-1]
+    first, second = np.array(first), np.array(second)
     per = [(i, j) for i, j in links if i in where and j in where]
     take = lambda name, side, lists: np.concatenate([getattr(views[pair[side]], name)[rows] for pair, rows in zip(per, lists)])
     ray_a, ray_b = take("rays", 0, a), take("rays", 1, b)

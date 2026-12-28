@@ -69,7 +69,8 @@ export function distanceTo(share, { data, beyond }) {
 /** The depth at which fog begins, so that three fifths of the photo lie in it. Sky counts less: under a wide sky the fog would
  *  otherwise begin at the sky itself and hide nothing. */
 export function fogBegins({ data }) {
-  const all = data.toSorted(), things = all.filter((depth) => depth > 0.03);
+  const sample = data.length > 4000 ? Float32Array.from({ length: 4000 }, (_, i) => data[Math.floor(((i + 0.5) / 4000) * data.length)]) : data;
+  const all = sample.toSorted(), things = all.filter((depth) => depth > 0.03);
   return Math.max(all[Math.floor(all.length * 0.6)], things[Math.floor(things.length * 0.4)] ?? 0);
 }
 

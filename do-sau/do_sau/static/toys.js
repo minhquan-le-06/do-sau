@@ -103,11 +103,13 @@ export class Toys {
 
   /** Put a photo on the table: its picture and { width, height, data, beyond } of its depth. `same`: only measured again, so everything stays. */
   load(photo, depth, same) {
+    const oldPhoto = this.photo;
     this.play ??= new Play(this.canvas);
     this.photo = photo;
     this.depth = depth;
     this.ground = groundPlane(depth);
     this.play.load(photo, depth, this.ground);
+    if (oldPhoto && oldPhoto !== photo) oldPhoto.close?.();
     document.querySelector("[name=water][value=ground]").disabled = !this.ground;
     // Seen from high above, water on the ground has little to mirror, so then the other kind comes first.
     const level = this.ground && upright(this.ground, photo.width / photo.height, depth.beyond) > 0.95;
@@ -420,7 +422,7 @@ export class Toys {
   // Saving
 
   /** The picture at the photo's full size, as a promise of a file. `photo` is the full-size photo. */
-  picture(photo) {
+  async picture(photo) {
     const { play, photo: usual } = this;
     const long = Math.min(Math.max(photo.width, photo.height), play.gl.getParameter(play.gl.MAX_TEXTURE_SIZE));
     try {
@@ -429,11 +431,14 @@ export class Toys {
       this.write(long);
       this.resize(long, 1);
       play.draw(this.time ?? 0, this.things());
-      return new Promise((done) => this.canvas.toBlob(done)); // takes the picture now and hands it over later
+      const blob = await new Promise((done) => this.canvas.toBlob(done));
+      if (!blob) throw new Error("toBlob failed");
+      return blob;
     } finally {
       this.photo = usual;
       play.show(usual);
       this.write();
+      this.fit();
     }
   }
 
