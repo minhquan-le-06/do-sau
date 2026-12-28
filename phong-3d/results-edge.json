@@ -1,0 +1,84 @@
+{
+  "system": {
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8581C CPU @ 2.10GHz",
+    "cpu_count": 4,
+    "ram_gb": 15.63,
+    "platform": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "python": "3.12.16",
+    "onnxruntime": "1.32.0"
+  },
+  "resolution": [
+    1280,
+    960
+  ],
+  "sample_names": [
+    "phong.jpg",
+    "man-hinh.jpg",
+    "nghich.jpg",
+    "coffee",
+    "astronaut",
+    "stereo_left"
+  ],
+  "methods": {
+    "dense": {
+      "p50_ms": 152.13,
+      "p95_ms": 188.96,
+      "mean_ms": 158.56,
+      "speedup_vs_dense": 1.0,
+      "peak_rss_mb": 321.45,
+      "active_tile_pct_mean": 100.0,
+      "edge_pixel_pct_mean": 19.04,
+      "edge_mae": 0.0,
+      "edge_rmse": 0.0,
+      "edge_iou": 1.0
+    },
+    "sparse_128_pad24": {
+      "p50_ms": 247.09,
+      "p95_ms": 277.73,
+      "mean_ms": 237.37,
+      "speedup_vs_dense": 0.616,
+      "peak_rss_mb": 174.07,
+      "active_tile_pct_mean": 68.33,
+      "edge_pixel_pct_mean": 19.04,
+      "edge_mae": 0.01959,
+      "edge_rmse": 0.06182,
+      "edge_iou": 0.9543
+    },
+    "sparse_160_pad24": {
+      "p50_ms": 225.95,
+      "p95_ms": 282.33,
+      "mean_ms": 231.85,
+      "speedup_vs_dense": 0.673,
+      "peak_rss_mb": 176.3,
+      "active_tile_pct_mean": 79.86,
+      "edge_pixel_pct_mean": 19.04,
+      "edge_mae": 0.01607,
+      "edge_rmse": 0.05441,
+      "edge_iou": 0.9646
+    },
+    "sparse_256_pad32": {
+      "p50_ms": 242.86,
+      "p95_ms": 269.51,
+      "mean_ms": 241.66,
+      "speedup_vs_dense": 0.626,
+      "peak_rss_mb": 193.8,
+      "active_tile_pct_mean": 89.17,
+      "edge_pixel_pct_mean": 19.04,
+      "edge_mae": 0.00956,
+      "edge_rmse": 0.03785,
+      "edge_iou": 0.9753
+    },
+    "fast_guided_filter": {
+      "p50_ms": 35.59,
+      "p95_ms": 41.23,
+      "mean_ms": 35.83,
+      "speedup_vs_dense": 4.275,
+      "peak_rss_mb": 188.16,
+      "active_tile_pct_mean": 100.0,
+      "edge_pixel_pct_mean": 19.04,
+      "edge_mae": 0.2941,
+      "edge_rmse": 0.32654,
+      "edge_iou": 0.6268
+    }
+  }
+}

@@ -1,0 +1,672 @@
+{
+  "system": {
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8581C CPU @ 2.10GHz",
+    "cpu_count": 4,
+    "ram_gb": 15.63,
+    "platform": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "python": "3.12.16",
+    "onnxruntime": "1.32.0"
+  },
+  "models": {
+    "da2-small": {
+      "kind": "da2",
+      "meta": {
+        "path": "/home/antigravity/minhquan-le-06/do-sau/do-sau/models/depth-anything-v2-small-afb6a5c2.onnx",
+        "file_size_mb": 94.472,
+        "param_count": 24711136,
+        "inputs": [
+          {
+            "name": "pixel_values",
+            "shape": [
+              "batch_size",
+              "3",
+              "height",
+              "width"
+            ],
+            "type": "tensor(float)"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "predicted_depth",
+            "shape": [
+              "floor(1.0*batch_size)",
+              "14*floor(height/14)",
+              "14*floor(width/14)"
+            ],
+            "type": "tensor(float)"
+          }
+        ]
+      },
+      "cold_load_ms": 202.41,
+      "peak_rss_mb": 1517.68,
+      "current_rss_mb": 1066.49,
+      "aspects": {
+        "3:4": {
+          "photo_wh": [
+            960,
+            1280
+          ],
+          "tensor_hw": [
+            686,
+            518
+          ],
+          "runs": 6,
+          "p50_ms": 795.51,
+          "p95_ms": 815.88,
+          "mean_ms": 787.92,
+          "min_ms": 746.89
+        },
+        "4:3": {
+          "photo_wh": [
+            1280,
+            960
+          ],
+          "tensor_hw": [
+            518,
+            686
+          ],
+          "runs": 6,
+          "p50_ms": 765.12,
+          "p95_ms": 820.96,
+          "mean_ms": 772.78,
+          "min_ms": 728.21
+        },
+        "16:9": {
+          "photo_wh": [
+            1280,
+            720
+          ],
+          "tensor_hw": [
+            518,
+            924
+          ],
+          "runs": 6,
+          "p50_ms": 1285.21,
+          "p95_ms": 1367.07,
+          "mean_ms": 1282.12,
+          "min_ms": 1198.96
+        }
+      },
+      "op_profile_aspect": "4:3",
+      "op_breakdown": {
+        "total_node_ms": 2290.569,
+        "top_ops": [
+          {
+            "op": "MatMul",
+            "total_ms": 759.452,
+            "share_pct": 33.16,
+            "calls": 120
+          },
+          {
+            "op": "FusedMatMul",
+            "total_ms": 463.997,
+            "share_pct": 20.26,
+            "calls": 24
+          },
+          {
+            "op": "Resize",
+            "total_ms": 234.411,
+            "share_pct": 10.23,
+            "calls": 10
+          },
+          {
+            "op": "Conv",
+            "total_ms": 171.113,
+            "share_pct": 7.47,
+            "calls": 62
+          },
+          {
+            "op": "BiasGelu",
+            "total_ms": 130.631,
+            "share_pct": 5.7,
+            "calls": 24
+          },
+          {
+            "op": "Softmax",
+            "total_ms": 130.517,
+            "share_pct": 5.7,
+            "calls": 24
+          },
+          {
+            "op": "ReorderInput",
+            "total_ms": 122.827,
+            "share_pct": 5.36,
+            "calls": 20
+          },
+          {
+            "op": "Transpose",
+            "total_ms": 65.582,
+            "share_pct": 2.86,
+            "calls": 114
+          },
+          {
+            "op": "Add",
+            "total_ms": 61.7,
+            "share_pct": 2.69,
+            "calls": 140
+          },
+          {
+            "op": "ConvTranspose",
+            "total_ms": 53.388,
+            "share_pct": 2.33,
+            "calls": 4
+          }
+        ]
+      },
+      "thread_sweep": [
+        {
+          "threads": 1,
+          "load_ms": 193.1,
+          "runs": 3,
+          "p50_ms": 1979.45,
+          "p95_ms": 2743.44,
+          "mean_ms": 2245.22,
+          "min_ms": 1927.88
+        },
+        {
+          "threads": 2,
+          "load_ms": 187.76,
+          "runs": 3,
+          "p50_ms": 1229.81,
+          "p95_ms": 1233.33,
+          "mean_ms": 1229.99,
+          "min_ms": 1226.44
+        },
+        {
+          "threads": 4,
+          "load_ms": 219.43,
+          "runs": 3,
+          "p50_ms": 799.4,
+          "p95_ms": 897.8,
+          "mean_ms": 814.85,
+          "min_ms": 736.43
+        }
+      ],
+      "opt_sweep": [
+        {
+          "opt_level": "DISABLE_ALL",
+          "load_ms": 139.59,
+          "runs": 3,
+          "p50_ms": 854.61,
+          "p95_ms": 890.47,
+          "mean_ms": 866.45,
+          "min_ms": 850.29
+        },
+        {
+          "opt_level": "ENABLE_BASIC",
+          "load_ms": 144.26,
+          "runs": 3,
+          "p50_ms": 802.44,
+          "p95_ms": 810.9,
+          "mean_ms": 794.46,
+          "min_ms": 769.09
+        },
+        {
+          "opt_level": "ENABLE_ALL",
+          "load_ms": 188.25,
+          "runs": 3,
+          "p50_ms": 769.49,
+          "p95_ms": 799.54,
+          "mean_ms": 772.51,
+          "min_ms": 745.15
+        }
+      ]
+    },
+    "mep": {
+      "kind": "mep",
+      "meta": {
+        "path": "/home/antigravity/minhquan-le-06/do-sau/do-sau/do_sau/static/mep.onnx",
+        "file_size_mb": 1.136,
+        "param_count": 293549,
+        "inputs": [
+          {
+            "name": "photo",
+            "shape": [
+              "1",
+              "3",
+              "height",
+              "width"
+            ],
+            "type": "tensor(float)"
+          },
+          {
+            "name": "depth",
+            "shape": [
+              "1",
+              "1",
+              "height",
+              "width"
+            ],
+            "type": "tensor(float)"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "share",
+            "shape": [
+              "1",
+              "1",
+              "height",
+              "width"
+            ],
+            "type": "tensor(float)"
+          }
+        ]
+      },
+      "cold_load_ms": 9.63,
+      "peak_rss_mb": 812.24,
+      "current_rss_mb": 488.67,
+      "aspects": {
+        "3:4": {
+          "photo_wh": [
+            960,
+            1280
+          ],
+          "tensor_hw": [
+            1280,
+            960
+          ],
+          "runs": 6,
+          "p50_ms": 139.87,
+          "p95_ms": 169.09,
+          "mean_ms": 147.04,
+          "min_ms": 135.37
+        },
+        "4:3": {
+          "photo_wh": [
+            1280,
+            960
+          ],
+          "tensor_hw": [
+            960,
+            1280
+          ],
+          "runs": 6,
+          "p50_ms": 141.06,
+          "p95_ms": 155.6,
+          "mean_ms": 142.41,
+          "min_ms": 131.58
+        },
+        "16:9": {
+          "photo_wh": [
+            1280,
+            720
+          ],
+          "tensor_hw": [
+            720,
+            1280
+          ],
+          "runs": 6,
+          "p50_ms": 107.45,
+          "p95_ms": 115.29,
+          "mean_ms": 108.89,
+          "min_ms": 105.06
+        }
+      },
+      "op_profile_aspect": "4:3",
+      "op_breakdown": {
+        "total_node_ms": 957.91,
+        "top_ops": [
+          {
+            "op": "Conv",
+            "total_ms": 390.69,
+            "share_pct": 40.79,
+            "calls": 60
+          },
+          {
+            "op": "Transpose",
+            "total_ms": 204.53,
+            "share_pct": 21.35,
+            "calls": 4
+          },
+          {
+            "op": "ReorderInput",
+            "total_ms": 117.531,
+            "share_pct": 12.27,
+            "calls": 4
+          },
+          {
+            "op": "Concat",
+            "total_ms": 57.916,
+            "share_pct": 6.05,
+            "calls": 2
+          },
+          {
+            "op": "MaxPool",
+            "total_ms": 44.195,
+            "share_pct": 4.61,
+            "calls": 20
+          },
+          {
+            "op": "Sub",
+            "total_ms": 43.337,
+            "share_pct": 4.52,
+            "calls": 14
+          },
+          {
+            "op": "FusedConv",
+            "total_ms": 22.813,
+            "share_pct": 2.38,
+            "calls": 2
+          },
+          {
+            "op": "Div",
+            "total_ms": 22.26,
+            "share_pct": 2.32,
+            "calls": 4
+          },
+          {
+            "op": "Add",
+            "total_ms": 14.427,
+            "share_pct": 1.51,
+            "calls": 14
+          },
+          {
+            "op": "Upsample",
+            "total_ms": 11.901,
+            "share_pct": 1.24,
+            "calls": 4
+          }
+        ]
+      },
+      "thread_sweep": [
+        {
+          "threads": 1,
+          "load_ms": 8.28,
+          "runs": 3,
+          "p50_ms": 353.58,
+          "p95_ms": 426.89,
+          "mean_ms": 379.41,
+          "min_ms": 349.61
+        },
+        {
+          "threads": 2,
+          "load_ms": 9.86,
+          "runs": 3,
+          "p50_ms": 210.8,
+          "p95_ms": 405.36,
+          "mean_ms": 280.42,
+          "min_ms": 203.49
+        },
+        {
+          "threads": 4,
+          "load_ms": 8.11,
+          "runs": 3,
+          "p50_ms": 138.38,
+          "p95_ms": 200.79,
+          "mean_ms": 158.34,
+          "min_ms": 128.92
+        }
+      ],
+      "opt_sweep": [
+        {
+          "opt_level": "DISABLE_ALL",
+          "load_ms": 4.84,
+          "runs": 3,
+          "p50_ms": 244.38,
+          "p95_ms": 253.54,
+          "mean_ms": 238.38,
+          "min_ms": 216.19
+        },
+        {
+          "opt_level": "ENABLE_BASIC",
+          "load_ms": 5.1,
+          "runs": 3,
+          "p50_ms": 202.06,
+          "p95_ms": 307.75,
+          "mean_ms": 241.08,
+          "min_ms": 201.67
+        },
+        {
+          "opt_level": "ENABLE_ALL",
+          "load_ms": 8.22,
+          "runs": 3,
+          "p50_ms": 140.2,
+          "p95_ms": 162.96,
+          "mean_ms": 147.78,
+          "min_ms": 137.64
+        }
+      ]
+    },
+    "metric3d-small": {
+      "kind": "metric3d",
+      "meta": {
+        "path": "/home/antigravity/minhquan-le-06/do-sau/do-sau/models/metric3d-v2-small-674a6650.onnx",
+        "file_size_mb": 143.756,
+        "param_count": 37495508,
+        "inputs": [
+          {
+            "name": "pixel_values",
+            "shape": [
+              "batch_size",
+              "3",
+              "height",
+              "width"
+            ],
+            "type": "tensor(float)"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "predicted_depth",
+            "shape": [
+              "batch_size",
+              "4*floor(3.5*floor(height/14))",
+              "4*floor(3.5*floor(width/14))"
+            ],
+            "type": "tensor(float)"
+          },
+          {
+            "name": "predicted_normal",
+            "shape": [
+              "batch_size",
+              "3",
+              "4*floor(3.5*floor(height/14))",
+              "4*floor(3.5*floor(width/14))"
+            ],
+            "type": "tensor(float)"
+          },
+          {
+            "name": "normal_confidence",
+            "shape": [
+              "batch_size",
+              "4*floor(3.5*floor(height/14))",
+              "4*floor(3.5*floor(width/14))"
+            ],
+            "type": "tensor(float)"
+          }
+        ]
+      },
+      "cold_load_ms": 377.65,
+      "peak_rss_mb": 1582.11,
+      "current_rss_mb": 1053.81,
+      "aspects": {
+        "3:4": {
+          "photo_wh": [
+            960,
+            1280
+          ],
+          "tensor_hw": [
+            616,
+            1064
+          ],
+          "active_wh": [
+            462,
+            616
+          ],
+          "padding_waste_pct": 56.58,
+          "runs": 4,
+          "p50_ms": 2427.08,
+          "p95_ms": 2442.3,
+          "mean_ms": 2392.49,
+          "min_ms": 2272.23
+        },
+        "4:3": {
+          "photo_wh": [
+            1280,
+            960
+          ],
+          "tensor_hw": [
+            616,
+            1064
+          ],
+          "active_wh": [
+            821,
+            616
+          ],
+          "padding_waste_pct": 22.84,
+          "runs": 4,
+          "p50_ms": 2285.52,
+          "p95_ms": 2348.6,
+          "mean_ms": 2280.96,
+          "min_ms": 2198.06
+        },
+        "16:9": {
+          "photo_wh": [
+            1280,
+            720
+          ],
+          "tensor_hw": [
+            616,
+            1064
+          ],
+          "active_wh": [
+            1064,
+            598
+          ],
+          "padding_waste_pct": 2.92,
+          "runs": 4,
+          "p50_ms": 2308.54,
+          "p95_ms": 2512.1,
+          "mean_ms": 2361.48,
+          "min_ms": 2281.31
+        }
+      },
+      "op_profile_aspect": "4:3",
+      "op_breakdown": {
+        "total_node_ms": 5756.754,
+        "top_ops": [
+          {
+            "op": "FusedMatMul",
+            "total_ms": 1374.364,
+            "share_pct": 23.87,
+            "calls": 24
+          },
+          {
+            "op": "MatMul",
+            "total_ms": 1221.649,
+            "share_pct": 21.22,
+            "calls": 136
+          },
+          {
+            "op": "Conv",
+            "total_ms": 936.796,
+            "share_pct": 16.27,
+            "calls": 252
+          },
+          {
+            "op": "Transpose",
+            "total_ms": 555.386,
+            "share_pct": 9.65,
+            "calls": 122
+          },
+          {
+            "op": "Resize",
+            "total_ms": 484.278,
+            "share_pct": 8.41,
+            "calls": 48
+          },
+          {
+            "op": "Softmax",
+            "total_ms": 304.076,
+            "share_pct": 5.28,
+            "calls": 28
+          },
+          {
+            "op": "FusedConv",
+            "total_ms": 278.525,
+            "share_pct": 4.84,
+            "calls": 24
+          },
+          {
+            "op": "BiasGelu",
+            "total_ms": 142.112,
+            "share_pct": 2.47,
+            "calls": 24
+          },
+          {
+            "op": "Add",
+            "total_ms": 117.511,
+            "share_pct": 2.04,
+            "calls": 450
+          },
+          {
+            "op": "Mul",
+            "total_ms": 47.493,
+            "share_pct": 0.82,
+            "calls": 238
+          }
+        ]
+      },
+      "thread_sweep": [
+        {
+          "threads": 1,
+          "load_ms": 331.14,
+          "runs": 3,
+          "p50_ms": 6625.87,
+          "p95_ms": 7035.36,
+          "mean_ms": 6771.33,
+          "min_ms": 6607.27
+        },
+        {
+          "threads": 2,
+          "load_ms": 355.48,
+          "runs": 3,
+          "p50_ms": 3873.35,
+          "p95_ms": 4193.67,
+          "mean_ms": 3979.1,
+          "min_ms": 3834.68
+        },
+        {
+          "threads": 4,
+          "load_ms": 393.6,
+          "runs": 3,
+          "p50_ms": 2301.98,
+          "p95_ms": 2589.85,
+          "mean_ms": 2398.53,
+          "min_ms": 2271.8
+        }
+      ],
+      "opt_sweep": [
+        {
+          "opt_level": "DISABLE_ALL",
+          "load_ms": 169.86,
+          "runs": 3,
+          "p50_ms": 2786.91,
+          "p95_ms": 3040.76,
+          "mean_ms": 2859.68,
+          "min_ms": 2723.16
+        },
+        {
+          "opt_level": "ENABLE_BASIC",
+          "load_ms": 219.95,
+          "runs": 3,
+          "p50_ms": 2493.5,
+          "p95_ms": 2741.79,
+          "mean_ms": 2585.36,
+          "min_ms": 2493.21
+        },
+        {
+          "opt_level": "ENABLE_ALL",
+          "load_ms": 351.37,
+          "runs": 3,
+          "p50_ms": 2577.29,
+          "p95_ms": 2682.31,
+          "mean_ms": 2610.02,
+          "min_ms": 2558.78
+        }
+      ]
+    }
+  }
+}

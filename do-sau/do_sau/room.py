@@ -33,20 +33,25 @@ def fit_plane(p):
     return vectors[:, 0], middle
 
 
-def walls(z, focal, centre=(0.5, 0.5), smallest=0.05, most=6, seed=0):
+def walls(z, focal, centre=(0.5, 0.5), smallest=0.05, most=6, seed=0, normals=None):
     """Flat surfaces in a room, largest first, as masks: walls, floor, ceiling, table tops. Tried like this: take three points close
     together, see how much of the photo lies on their plane and faces the same way, keep the best, go on with the rest."""
     p = points(z, focal, centre)
     jump = edges(z, 0.05, 2)
     left = ~jump
-    soft = cv2.blur(np.nan_to_num(p).astype(np.float32), (7, 7))
-    reach = 6
-    right, below = np.zeros_like(soft), np.zeros_like(soft)
-    right[:, reach:-reach] = soft[:, 2 * reach :] - soft[:, : -2 * reach]
-    below[reach:-reach] = soft[2 * reach :] - soft[: -2 * reach]
-    facing = np.cross(right, below)
-    length = np.linalg.norm(facing, axis=-1)
-    facing /= np.maximum(length, 1e-9)[..., None]
+    if normals is None:
+        soft = cv2.blur(np.nan_to_num(p).astype(np.float32), (7, 7))
+        reach = 6
+        right, below = np.zeros_like(soft), np.zeros_like(soft)
+        right[:, reach:-reach] = soft[:, 2 * reach :] - soft[:, : -2 * reach]
+        below[reach:-reach] = soft[2 * reach :] - soft[: -2 * reach]
+        facing = np.cross(right, below)
+        length = np.linalg.norm(facing, axis=-1)
+        facing /= np.maximum(length, 1e-9)[..., None]
+    else:
+        facing = np.nan_to_num(np.asarray(normals, dtype=np.float32))
+        length = np.linalg.norm(facing, axis=-1)
+        facing = facing / np.maximum(length, 1e-9)[..., None]
     left &= (length > 0) & ~cv2.dilate(jump.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
     rng, found = np.random.default_rng(seed), []
     enough = smallest * z.size

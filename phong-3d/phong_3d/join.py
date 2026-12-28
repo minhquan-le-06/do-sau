@@ -49,18 +49,38 @@ class View:
         return self
 
 
-def shared(one, other):
+def shared(one, other, chunk=256):
     """Places in the lists of points of both photos that look the same, each the best for the other."""
-    if min(len(one.at), len(other.at)) < 50:
+    n, m = len(one.at), len(other.at)
+    if min(n, m) < 50:
         return np.zeros((0, 2), int)
-    likeness = one.looks @ other.looks.T
-    best = np.argpartition(-likeness, 1, axis=1)[:, :2]
-    rows = np.arange(len(best))
-    swap = likeness[rows, best[:, 0]] < likeness[rows, best[:, 1]]
-    best[swap] = best[swap][:, ::-1]
-    first, second = (np.sqrt(np.maximum(2 - 2 * likeness[rows, best[:, i]], 0)) for i in (0, 1))
-    good = (first < 0.8 * second) & (likeness.argmax(0)[best[:, 0]] == rows)
-    return np.stack([rows[good], best[good, 0]], 1)
+    other_t = other.looks.T
+    best0 = np.empty(n, dtype=np.intp)
+    val0 = np.empty(n, dtype=np.float32)
+    val1 = np.empty(n, dtype=np.float32)
+    col_max = np.full(m, -np.inf, dtype=np.float32)
+    col_argmax = np.zeros(m, dtype=np.intp)
+    for start in range(0, n, chunk):
+        end = min(start + chunk, n)
+        block = one.looks[start:end] @ other_t
+        top2 = np.argpartition(-block, 1, axis=1)[:, :2]
+        local = np.arange(end - start)
+        v0 = block[local, top2[:, 0]]
+        v1 = block[local, top2[:, 1]]
+        swap = v0 < v1
+        best0[start:end] = np.where(swap, top2[:, 1], top2[:, 0])
+        val0[start:end] = np.where(swap, v1, v0)
+        val1[start:end] = np.where(swap, v0, v1)
+        blk_argmax = block.argmax(axis=0)
+        blk_max = block[blk_argmax, np.arange(m)]
+        better = blk_max > col_max
+        col_max[better] = blk_max[better]
+        col_argmax[better] = start + blk_argmax[better]
+    rows = np.arange(n)
+    first = np.sqrt(np.maximum(2 - 2 * val0, 0))
+    second = np.sqrt(np.maximum(2 - 2 * val1, 0))
+    good = (first < 0.8 * second) & (col_argmax[best0] == rows)
+    return np.stack([rows[good], best0[good]], 1)
 
 
 def stand(one, other, pairs):
