@@ -1,0 +1,3 @@
+{
+  "install": "python3 -m venv do-sau/.venv && do-sau/.venv/bin/pip install --disable-pip-version-check -q -r do-sau/requirements-dev.txt kaggle onnx psutil huggingface_hub"
+}
