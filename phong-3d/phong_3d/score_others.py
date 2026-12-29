@@ -132,7 +132,7 @@ def main():
                 result["one photo"].setdefault(which, {})[model] = {"photos": len(rows), "of": len(photos[which]), "errors": table(rows, names)}
                 print(which, model, len(rows), flush=True)
         walks = rooms.groups(root, "walk-test")
-        for model in (m for m in ("metric3d", "da3-metric") if (out / m).is_dir()):
+        for model in (m for m in ("metric3d", "large-base", "da3-metric") if (out / m).is_dir()):
             found = [r for r in pool.map(rooms.one_room, [(root, jobs, out, model) for jobs in walks]) if r]
             if found:
                 result["rooms"][f"{model} + join.py"] = rooms.report(found)
