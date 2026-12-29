@@ -88,6 +88,11 @@ def main():
         through, elsewhere = np.array(values).T
         again = [through[rng.integers(0, len(through), len(through))].mean() for _ in range(1000)]
         result[name] = {"points seen through": bench.with_range(through.mean(), again), "distance error elsewhere": round(float(np.median(elsewhere)), 4)}
+    # Picture by picture against CLIPSeg, with the range over pictures: below 0 is less seen through.
+    old = np.array(rows["glass found by CLIPSeg"]).T[0]
+    for path in map(pathlib.Path, sys.argv[4:]):
+        off = np.array(rows[f"glass found by {path.stem}"]).T[0] - old
+        result[f"{path.stem} against CLIPSeg"] = bench.with_range(off.mean(), [off[rng.integers(0, len(off), len(off))].mean() for _ in range(1000)])
     target.write_text(json.dumps(result, indent=1) + "\n")
     print(json.dumps(result, indent=1))
 
