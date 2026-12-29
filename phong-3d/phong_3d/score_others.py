@@ -5,6 +5,7 @@ those of `predict metric3d` and `predict large-base`, which are then scored the 
 
 lens      |focal taken / true focal - 1| of each way to know the lens
 one photo lengths in one photo, as in steps.py, on the 184 photos (t6) and the 130 iPad photos (tablet-test)
+              ("size as the model says" only for models that promise metres; "-alone": the model was not told the lens)
 without EXIF  the same depth with the focal length taken from a lens model in the place of EXIF
 rooms     16 iPad rooms (walk-test): a length known in another photo of the room, for models that saw all photos at once and for join.py"""
 import concurrent.futures
@@ -22,6 +23,7 @@ from . import bench, data, geometry, measure, rooms, steps, unpack
 SETS = ("t6", "tablet-test")
 ASKED = ("da3-large", "da3-metric", "da3-small", "moge3", "map-anything", "pi3", "anycalib", "geocalib")
 CANONICAL = ("metric3d", "large-base", "da3-metric", "da3-metric-756", "da3-metric-1008")  # their metres are for a camera whose focal length they were told, so another lens changes the size
+METRES = ("metric3d", "large-base", "da3-metric", "moge", "map-anything")  # the others promise depth only up to a size
 LENS_MODELS = ("anycalib", "geocalib", "moge3", "moge2", "map-anything", "da3-large", "pi3")
 WAYS = ("exif lens, size as the model says", "exif lens, 3 known", "right angles, bend, 3 known")
 
@@ -126,7 +128,7 @@ def main():
                     rows = [row for row in pool.map(one_photo, jobs, chunksize=4) if row]
                     kept.parent.mkdir(parents=True, exist_ok=True)
                     kept.write_bytes(pickle.dumps(rows))
-                names = sorted({name for *_, r in rows for name in r})
+                names = sorted({name for *_, r in rows for name in r if model.startswith(METRES) or not name.endswith("size as the model says")})
                 result["one photo"].setdefault(which, {})[model] = {"photos": len(rows), "of": len(photos[which]), "errors": table(rows, names)}
                 print(which, model, len(rows), flush=True)
         walks = rooms.groups(root, "walk-test")
