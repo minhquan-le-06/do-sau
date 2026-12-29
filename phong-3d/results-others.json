@@ -1,4 +1,7 @@
 {
+ "about": {
+  "moge3": "run without its refinement steps (refine_steps=0, its default is 3), see others.py"
+ },
  "not run": [],
  "lens": {
   "t6": {

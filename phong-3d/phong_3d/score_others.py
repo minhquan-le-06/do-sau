@@ -25,6 +25,7 @@ from scipy.spatial.transform import Rotation
 from . import bench, data, geometry, measure, rooms, steps, unpack
 
 SETS = ("t6", "tablet-test")
+ABOUT = {"moge3": "run without its refinement steps (refine_steps=0, its default is 3), see others.py"}
 ASKED = ("da3-large", "da3-metric", "da3-small", "moge3", "map-anything", "pi3", "anycalib", "geocalib")
 CANONICAL = ("metric3d", "large-base", "da3-metric", "da3-metric-756", "da3-metric-1008")  # their metres are for a camera whose focal length they were told, so another lens changes the size
 METRES = ("metric3d", "large-base", "da3-metric", "moge", "map-anything")  # the others promise depth only up to a size
@@ -168,7 +169,7 @@ def main():
         models.append(path.stem)
     lenses = {name: json.loads((out / name / "lenses.json").read_text()) for name in LENS_MODELS if (out / name / "lenses.json").exists()}
     photos = {which: steps.photos(root, which) for which in SETS}
-    result = {"not run": [name for name in ASKED if name not in models], "lens": {which: lens_errors(photos[which], lenses) for which in SETS}, "one photo": {}, "rooms": {},
+    result = {"about": ABOUT, "not run": [name for name in ASKED if name not in models], "lens": {which: lens_errors(photos[which], lenses) for which in SETS}, "one photo": {}, "rooms": {},
               "paired": {"one photo": {}, "no EXIF, depth of large-base": {}, "rooms": {}}}
     depths = [m for m in ("metric3d", "large-base", *models, *(f"{m}-alone" for m in models)) if (out / m).is_dir()]
     with concurrent.futures.ProcessPoolExecutor() as pool:
