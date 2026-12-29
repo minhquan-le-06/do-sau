@@ -10,6 +10,7 @@ rooms     16 iPad rooms (walk-test): a length known in another photo of the room
 import concurrent.futures
 import json
 import pathlib
+import pickle
 import sys
 import zipfile
 
@@ -117,7 +118,14 @@ def main():
                 jobs = [(*job, out, model, lenses) for job in photos[which] if data.answer(out, model, job[0], job[1]).exists()]
                 if not jobs:
                     continue
-                rows = [row for row in pool.map(one_photo, jobs, chunksize=4) if row]
+                # Kept, so that a run that was cut short goes on where it was. Delete OUT/rows after new answers.
+                kept = out / "rows" / f"{which}-{model}-{len(jobs)}-{len(lenses)}.pickle"
+                if kept.exists():
+                    rows = pickle.loads(kept.read_bytes())
+                else:
+                    rows = [row for row in pool.map(one_photo, jobs, chunksize=4) if row]
+                    kept.parent.mkdir(parents=True, exist_ok=True)
+                    kept.write_bytes(pickle.dumps(rows))
                 names = sorted({name for *_, r in rows for name in r})
                 result["one photo"].setdefault(which, {})[model] = {"photos": len(rows), "of": len(photos[which]), "errors": table(rows, names)}
                 print(which, model, len(rows), flush=True)
