@@ -256,8 +256,9 @@ class MainActivity : ComponentActivity() {
     /** Holding the app's icon offers these. Not from a file in res/xml: Android would end the open page for such a one. */
     private fun offerShortcuts() {
         val offers = listOf(Triple(TAKE, R.string.take_photo, R.drawable.take_photo), Triple(PICK, R.string.pick_photo, R.drawable.pick_photo))
-        getSystemService(ShortcutManager::class.java).dynamicShortcuts = offers.map { (action, name, icon) ->
-            ShortcutInfo.Builder(this, action).setShortLabel(getString(name)).setIcon(Icon.createWithResource(this, icon)).setIntent(Intent(action, null, this, MainActivity::class.java)).build()
+        getSystemService(ShortcutManager::class.java).dynamicShortcuts = offers.mapIndexed { place, (action, name, icon) ->
+            ShortcutInfo.Builder(this, action).setShortLabel(getString(name)).setIcon(Icon.createWithResource(this, icon)).setRank(place)
+                .setIntent(Intent(action, null, this, MainActivity::class.java)).build()
         }
     }
 

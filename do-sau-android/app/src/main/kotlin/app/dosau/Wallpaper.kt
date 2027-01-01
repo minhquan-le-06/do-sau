@@ -186,7 +186,7 @@ open class Wallpaper : WallpaperService() {
         override fun onComputeColors() = colours
 
         override fun onDestroy() {
-            unregisterReceiver(saving)
+            runCatching { unregisterReceiver(saving) } // Android also ends engines that it never began
             finish {
                 seen = false
                 listen()

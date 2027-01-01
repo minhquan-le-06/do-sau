@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.WallpaperManager
 import android.content.ComponentName
+import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -11,6 +12,8 @@ import android.graphics.Color
 import android.graphics.SurfaceTexture
 import android.opengl.GLES30
 import android.os.Build
+import android.os.Bundle
+import android.provider.MediaStore
 import android.view.Surface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -23,8 +26,16 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** See the manifest beside the assets. */
-class Through : Activity()
+/** See the manifest beside the assets. It runs as an app of its own, so it can also be the gallery that hands over a photo: `hand` is how. */
+class Through : Activity() {
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        val how = intent.getStringExtra("hand") ?: return
+        val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ContentValues().apply { put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg") })!!
+        contentResolver.openOutputStream(uri)!!.use { to -> assets.open("middle.jpg").use { it.copyTo(to) } }
+        startActivity(Intent(how).setDataAndType(uri, "image/jpeg").setPackage("app.dosau").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+    }
+}
 
 /** On a phone or an emulator: the wallpaper draws what the tab Ảnh 3D draws, and Android takes it. The assets were made by tests/wall_samples.cjs. */
 @RunWith(AndroidJUnit4::class)
