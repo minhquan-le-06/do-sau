@@ -2,10 +2,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { behind } from "../do_sau/static/behind.js";
 import * as imaging from "../do_sau/static/imaging.js";
+import { backOf } from "../do_sau/static/pick.js";
 import { airOf, distanceTo, fogBegins, groundPlane, hidingPlace } from "../do_sau/static/places.js";
 
 const folder = process.argv[2];
-const { small, photo, focuses, strength, short } = JSON.parse(readFileSync(`${folder}/sizes.json`));
+const { small, photo, focuses, cutouts, strength, short } = JSON.parse(readFileSync(`${folder}/sizes.json`));
 const bytes = (name) => readFileSync(`${folder}/${name}`);
 const floats = (name) => new Float32Array(new Uint8Array(bytes(name)).buffer);
 const write = (name, array) => writeFileSync(`${folder}/${name}`, new Uint8Array(array.buffer, array.byteOffset, array.byteLength));
@@ -36,5 +37,10 @@ const beyonds = ["raw", "fine", "twig"].map((name) => imaging.beyond(floats(name
 const under = (sky) => ({ data: Float32Array.from({ length: 1000 }, (_, i) => Math.max(0, (i / 1000 - sky) / (1 - sky))) });
 const fogs = [0, 0.7, 1].map((sky) => fogBegins(under(sky)));
 writeFileSync(`${folder}/play.json`, JSON.stringify({ ...places, hiding: hidingPlace(square("yard")), air, distances, beyonds, fogs }));
+for (const [name, how] of Object.entries(cutouts)) write(`cutout-${name}`, imaging.cutout(pixels, depth, floats("share"), width, height, ...how));
+writeFileSync(`${folder}/backs.json`, JSON.stringify(Object.fromEntries(["yard", "backdrop"].map((name) => {
+  const { data } = square(name), plane = places[name];
+  return [name, { limit: backOf({ width: 200, height: 200, data: Uint8Array.from(data, (value) => Math.round(value * 255)) }, 0.5, 0.5, plane), plane }];
+}))));
 for (const focus of focuses) write(`focus-${focus}`, imaging.refocus(pixels, depth, floats("share"), width, height, focus, strength));
 writeFileSync(`${folder}/depth16.png`, Buffer.from(await (await imaging.greyPng16(depth, width, height)).arrayBuffer()));

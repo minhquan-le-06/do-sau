@@ -1,6 +1,8 @@
 import { Problem, connect } from "./backend.js";
-import { PALETTES, subjectDepth } from "./imaging.js";
+import { PALETTES, subjectDepth, subjectSpot } from "./imaging.js";
 import { Measure } from "./measure.js";
+import { backOf } from "./pick.js";
+import { groundPlane } from "./places.js";
 import { Solid } from "./solid.js";
 import { Pace, Toys, film } from "./toys.js";
 
@@ -256,6 +258,10 @@ async function warm(photo) {
 
 const options = () => optionsOf(state.view);
 function optionsOf(view) {
+  if (view === "cutout") {
+    const { spot, back, ground } = thing(), high = 1 - $("before").value / 100;
+    return { low: round(back), high: round(high), ...($("alone").checked && { spot: spot.map(round) }), ...(ground && $("no-ground").checked && { ground: ground.map(round) }) };
+  }
   return view === "map"
     ? { palette: document.querySelector("[name=palette]:checked").value, contours: Number($("contours").value) }
     : { focus: Number(state.focus.toFixed(3)), strength: $("strength").value / 100 };
@@ -264,7 +270,7 @@ function optionsOf(view) {
 /** The views the page draws by itself, all the time, instead of asking for a picture. */
 const live = () => state.view === "solid" || state.view === "play";
 /** The views where the ruler beside the photo says something. */
-const flat = () => state.view === "map" || state.view === "focus";
+const flat = () => ["map", "focus", "cutout"].includes(state.view);
 
 /** Show the picture that matches the controls: first a small one, which is quick, and the full one once the controls rest. */
 async function show() {
@@ -291,7 +297,7 @@ async function show() {
       shownUrl = URL.createObjectURL(blob);
       $("frame").dataset.draft = draft;
       if (!holding) $("picture").src = shownUrl;
-      $("picture").alt = view === "map" ? "Bản đồ độ sâu của ảnh" : "Ảnh đã xóa phông";
+      $("picture").alt = { map: "Bản đồ độ sâu của ảnh", focus: "Ảnh đã xóa phông", cutout: "Ảnh đã tách nền" }[view];
       if (old) setTimeout(() => URL.revokeObjectURL(old), 1000);
       if (previewUrl) {
         const oldPreview = previewUrl;
@@ -299,7 +305,7 @@ async function show() {
         setTimeout(() => URL.revokeObjectURL(oldPreview), 1000);
       }
     };
-    const done = working(view === "map" ? "Đang vẽ bản đồ…" : "Đang xóa phông…");
+    const done = working({ map: "Đang vẽ bản đồ…", focus: "Đang xóa phông…", cutout: "Đang tách nền…" }[view]);
     try {
       if (!drawnFor.get(photo)?.get(view + JSON.stringify(options))?.ready) {
         put(await backend.picture(photo, view, { ...options, draft: 1 }), true);
@@ -326,6 +332,12 @@ function updateOutputs() {
   $("contours-value").textContent = lines ? `${lines} đường` : "tắt";
   $("strength-value").textContent = `${$("strength").value}%`;
   $("relief-value").textContent = `${$("relief").value}%`;
+  $("before-value").textContent = Number($("before").value) ? `${$("before").value}%` : "không";
+  $("eyes-hint").textContent = {
+    "": "Di chuột hoặc kéo trên ảnh để nghiêng. Viền vật thể bị kéo giãn là bình thường, vì app chỉ có một góc chụp.",
+    glasses: "Đeo kính giấy đỏ lam, mắt trái nhìn qua miếng đỏ. Thấy mỏi mắt thì giảm Độ nổi.",
+    pair: "Mỗi mắt một ảnh, đặt cạnh nhau. Lưu lại rồi mở toàn màn hình trên điện thoại trong kính VR loại giấy.",
+  }[eyes()];
   placeFocus();
 }
 
@@ -340,6 +352,7 @@ function choose(view) {
   $("reading").hidden = true;
   $("frame").classList.remove("arriving");
   if (view !== "play") toys?.stop();
+  dress();
   layout();
   show();
 }
@@ -367,7 +380,8 @@ for (const input of document.querySelectorAll("[name=palette]")) {
   input.parentElement.onpointerenter = () =>
     backend?.eager && current() && state.view === "map" && picture(current(), "map", { ...options(), palette: input.value }).catch(() => {});
 }
-for (const id of ["contours", "strength", "relief"]) $(id).oninput = show;
+for (const id of ["contours", "strength", "relief", "before", "alone", "no-ground"]) $(id).oninput = show;
+for (const input of document.querySelectorAll("[name=eyes]")) input.onchange = show;
 for (const input of document.querySelectorAll("[name=detail]"))
   input.onchange = () => {
     if (state.photo && !measuring) measure(); // while measuring, measure() itself notices the change
@@ -462,26 +476,37 @@ $("frame").addEventListener("pointerleave", () => ($("reading").hidden = true));
 // Choosing the plane in focus
 
 function placeFocus() {
-  $("handle").style.top = `${(1 - state.focus) * 100}%`;
-  $("handle").dataset.value = Math.round(state.focus * 100);
-  $("handle").setAttribute("aria-valuenow", Math.round(state.focus * 100));
-  if (state.view !== "focus") $("aim").hidden = true;
+  const cutting = state.view === "cutout" && current(), at = cutting ? thing().back : state.focus;
+  $("handle").style.top = `${(1 - at) * 100}%`;
+  $("handle").dataset.value = Math.round(at * 100);
+  $("handle").setAttribute("aria-valuenow", Math.round(at * 100));
+  $("handle").setAttribute("aria-label", cutting ? "Chỗ cắt phía sau vật" : "Mặt phẳng nét");
+  if (!hasHandle()) $("aim").hidden = true;
 }
 
+/** The views where the ruler has a line to drag. */
+const hasHandle = () => state.view === "focus" || state.view === "cutout";
+
 function setFocus(depth) {
-  state.focus = clamp(depth, 0, 1);
+  if (state.view === "cutout") thing().back = clamp(depth, 0, 1);
+  else state.focus = clamp(depth, 0, 1);
   show();
 }
 
 $("picture").addEventListener("click", (event) => {
-  if (state.view !== "focus" || !current()) return;
+  if (!hasHandle() || !current()) return;
   const box = $("frame").getBoundingClientRect();
+  $("aim").hidden = true;
+  void $("aim").offsetWidth; // so that the mark starts anew
   $("aim").hidden = false;
   Object.assign($("aim").style, {
     left: `${((event.clientX - box.left) / box.width) * 100}%`,
     top: `${((event.clientY - box.top) / box.height) * 100}%`,
   });
-  setFocus(depthAt(event));
+  if (state.view === "focus") return setFocus(depthAt(event));
+  const spot = [(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height].map((at) => clamp(at, 0, 1));
+  pick(spot);
+  show();
 });
 
 function focusFromRuler(event) {
@@ -490,7 +515,7 @@ function focusFromRuler(event) {
   setFocus(1 - (event.clientY - box.top) / box.height);
 }
 $("ruler").onpointerdown = (event) => {
-  if (state.view !== "focus") return;
+  if (!hasHandle() || !current()) return;
   $("ruler").setPointerCapture(event.pointerId);
   $("handle").focus();
   event.preventDefault();
@@ -502,8 +527,87 @@ $("handle").onkeydown = (event) => {
   if (!step) return;
   event.preventDefault();
   $("aim").hidden = true;
-  setFocus(state.focus + step);
+  if (current()) setFocus((state.view === "cutout" ? thing().back : state.focus) + step);
 };
+
+// Cutting things out
+
+const round = (value) => Number(value.toFixed(4));
+let picked = null; // { photo, spot: x and y from 0 to 1, back: the depth behind which to cut, ground: see places.js }
+
+/** What is cut out of the open photo. To begin with, what the photo seems to be of. The same photo at another detail keeps its spot. */
+function thing() {
+  if (picked?.photo === state.photo) return picked;
+  const { width, height, data } = state.depth;
+  const ground = groundPlane({ width, height, data: Float32Array.from(data, (value) => value / 255), beyond: state.photo.beyond });
+  const old = picked?.photo.file === state.photo.file ? picked : null;
+  picked = { photo: state.photo, ground: ground && [...ground], spot: old?.spot ?? subjectSpot(state.depth), back: old?.back };
+  if (!old) pick(picked.spot);
+  $("no-ground").disabled = !ground;
+  $("no-ground-why").textContent = ground ? "" : "(ảnh này không thấy rõ)";
+  return picked;
+}
+
+function pick(spot) {
+  Object.assign(thing(), { spot, back: backOf(state.depth, ...spot, $("no-ground").checked ? thing().ground : null) });
+}
+
+const backdrop = { kind: "none", image: null, url: "" };
+function dress() {
+  const { kind, url } = backdrop, on = state.view === "cutout";
+  $("frame").style.background = !on || kind === "none" ? "" : kind === "colour" ? $("backdrop-colour").value : `center / cover url("${url}")`;
+  $("backdrop-colour-row").hidden = kind !== "colour";
+  $("backdrop-choose").hidden = kind !== "photo";
+  document.querySelector(`[name=backdrop][value=${kind}]`).checked = true;
+  document.querySelector("[data-save=cutout]").textContent = kind === "none" ? "Lưu ảnh tách nền (PNG)" : "Lưu ảnh nền mới (JPG)";
+}
+for (const input of document.querySelectorAll("[name=backdrop]"))
+  input.onchange = () => {
+    if (input.value === "photo" && !backdrop.image) $("backdrop-file").click(); // the choice holds once there is a photo
+    else backdrop.kind = input.value;
+    dress();
+  };
+$("backdrop-colour").oninput = dress;
+$("backdrop-choose").onclick = () => $("backdrop-file").click();
+$("backdrop-file").onchange = async () => {
+  const [file] = $("backdrop-file").files;
+  $("backdrop-file").value = "";
+  if (!file) return;
+  const url = URL.createObjectURL(file), image = new Image();
+  image.src = url;
+  try {
+    await image.decode();
+  } catch {
+    URL.revokeObjectURL(url);
+    return tell(new Problem("Trình duyệt không mở được ảnh nền này. Hãy dùng JPG, PNG hoặc WebP."));
+  }
+  if (backdrop.url) URL.revokeObjectURL(backdrop.url);
+  Object.assign(backdrop, { kind: "photo", image, url });
+  dress();
+};
+
+/** The thing that was cut out on its new background, which fills the picture as it does on the page. */
+async function onBackdrop(blob) {
+  const cut = await createImageBitmap(blob);
+  try {
+    const { width, height } = cut, canvas = new OffscreenCanvas(width, height), pen = canvas.getContext("2d");
+    if (backdrop.kind === "colour") {
+      pen.fillStyle = $("backdrop-colour").value;
+      pen.fillRect(0, 0, width, height);
+    } else {
+      const { image } = backdrop, scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+      const size = [image.naturalWidth * scale, image.naturalHeight * scale];
+      pen.imageSmoothingQuality = "high";
+      pen.fillStyle = "#fff"; // behind a photo that is see-through itself
+      pen.fillRect(0, 0, width, height);
+      pen.drawImage(image, (width - size[0]) / 2, (height - size[1]) / 2, ...size);
+    }
+    pen.drawImage(cut, 0, 0);
+    return await canvas.convertToBlob({ type: "image/jpeg", quality: 0.92 });
+  } finally {
+    cut.close();
+  }
+}
 
 // 3D
 
@@ -555,13 +659,18 @@ let solidLast = 0; // when it last moved
 let solidTurn = 0; // the turn of the screen before this one
 for (const type of ["pointerdown", "click"]) $("panel").addEventListener(type, () => (Pace.pressed = performance.now()), true);
 
-const whatSolidShows = () => [solidLoaded.id, tilt.x.toFixed(4), tilt.y.toFixed(4), $("relief").value, $("solid").clientWidth, $("solid").clientHeight, devicePixelRatio, tilt.size].join();
+/** How the relief is looked at, see draw() in solid.js. */
+function eyes() {
+  return document.querySelector("[name=eyes]:checked").value;
+}
+
+const whatSolidShows = () => [solidLoaded.id, eyes(), tilt.x.toFixed(4), tilt.y.toFixed(4), $("relief").value, $("solid").clientWidth, $("solid").clientHeight, devicePixelRatio, tilt.size].join();
 
 /** `share`: draw at this part of the full size. */
 function drawSolid(share = 1) {
   const wanted = whatSolidShows();
   if (wanted === drawn && share === solidSize) return; // nothing moves: leave the graphics chip alone
-  solid.draw(tilt.x, tilt.y, ($("relief").value / 100) * 1.6, tilt.size, share);
+  solid.draw(tilt.x, tilt.y, ($("relief").value / 100) * 1.6, tilt.size, share, eyes());
   drawn = wanted;
   solidSize = share;
 }
@@ -597,12 +706,17 @@ function turn(now) {
   } else if (solidSize < 1 && now - solidLast > 250) drawSolid(); // at rest once more, at the full size
 }
 
+/** The size in which the relief is saved: as on screen, and with a picture for each eye twice as wide. Even, because videos need that. */
+function solidFull(most) {
+  const { clientWidth, clientHeight } = $("solid"), wide = clientWidth * (eyes() === "pair" ? 2 : 1);
+  const scale = Math.min(devicePixelRatio, 2, most / Math.max(wide, clientHeight));
+  return [wide, clientHeight].map((side) => 2 * Math.round((side * scale) / 2));
+}
+
 /** A video that can be played in a loop. Afterwards the eye is back where the person had left it. */
 async function filmSolid(progress) {
   const { x, y, toX, toY } = tilt;
-  const { clientWidth, clientHeight } = $("solid");
-  const scale = Math.min(devicePixelRatio, 2, 1920 / Math.max(clientWidth, clientHeight));
-  const size = [clientWidth, clientHeight].map((side) => 2 * Math.round((side * scale) / 2)); // videos need even sizes, and not too large ones
+  const size = solidFull(1920); // not too large for a video
   try {
     Object.assign(tilt, around(0), { size, filming: performance.now() });
     drawSolid(); // so that the video begins with this picture
@@ -698,7 +812,7 @@ const measurer = new Measure({
 
 // Saving
 
-const ENDINGS = { "room-photo": "so-do.png", "room-glb": "phong.glb", map: "ban-do.png", depth16: "do-sau-16bit.png", focus: "xoa-phong.jpg", solid: "3d.png", "solid-video": "3d", play: "nghich.png", "play-video": "nghich" };
+const ENDINGS = { "room-photo": "so-do.png", "room-glb": "phong.glb", map: "ban-do.png", depth16: "do-sau-16bit.png", focus: "xoa-phong.jpg", cutout: "tach-nen.png", solid: "3d", "solid-video": "3d", play: "nghich.png", "play-video": "nghich" };
 
 function save(blob, name) {
   const link = document.createElement("a");
@@ -718,7 +832,7 @@ for (const button of document.querySelectorAll("[data-save]"))
     for (const one of busy) one.disabled = true;
     button.textContent = "Đang lưu…";
     try {
-      let blob, ending = "";
+      let blob, ending = "", name = ENDINGS[kind] + (kind.startsWith("solid") ? { "": "", glasses: "-kinh-do-lam", pair: "-kinh-vr" }[eyes()] : "");
       if (live() && $(state.view).getContext("webgl2")?.isContextLost()) throw new Problem("Card đồ họa vừa bị ngắt. Đợi một chút rồi lưu lại.");
       if (kind.startsWith("room-")) blob = await measurer.save(kind);
       else if (kind === "play") {
@@ -748,13 +862,20 @@ for (const button of document.querySelectorAll("[data-save]"))
       } else if (kind === "solid") {
         if (solidLoaded !== photo) throw new Problem("Ảnh 3D đang được dựng. Đợi một chút rồi lưu lại.");
         drawn = ""; // the canvas may no longer hold a picture that was drawn a while ago
-        drawSolid();
-        blob = await new Promise((done) => $("solid").toBlob(done));
+        if (eyes() === "pair") tilt.size = solidFull(4096);
+        try {
+          drawSolid();
+          blob = await new Promise((done) => $("solid").toBlob(done));
+        } finally {
+          tilt.size = undefined;
+        }
         if (!blob) throw new Problem("Không lưu được ảnh này. Hãy thử lại.");
+        ending = ".png";
       } else {
         blob = await backend.picture(photo, kind, kind === "depth16" ? {} : options(), true);
+        if (kind === "cutout" && backdrop.kind !== "none") (blob = await onBackdrop(blob)), (name = "doi-nen.jpg");
       }
-      save(blob, `${photo.name}-${ENDINGS[kind]}${ending}`);
+      save(blob, `${photo.name}-${name}${ending}`);
     } catch (error) {
       tell(error);
     } finally {

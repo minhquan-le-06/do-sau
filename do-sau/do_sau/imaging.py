@@ -225,6 +225,55 @@ def cut(depth):
     return (depth + (side - depth) * np.clip((np.minimum(at, 1 - at) - 0.05) / 0.1, 0, 1) * edge).astype(np.float32)
 
 
+GROUND = 0.03  # what stands out less than this from the floor or table counts as part of it
+
+
+def cutout(photo, depth, share, low, high, spot=None, ground=None):
+    """What lies between the depths `low` and `high`, as a see-through picture (red, green, blue, cover).
+
+    A point at an edge, such as a hair, shows a bit of the thing and a bit of what is behind it: it counts by the `share` of the
+    side that is chosen, and its colour is cleaned of the other side, or the old background would follow as a rim.
+    `low` 0 and `high` 1 are no limits. `ground`: the depth of the floor or table as x * across + y * down + start, x and y from 0 to 1;
+    what lies on it goes too. `spot`: x and y from 0 to 1; then only the thing that is joined to the point there stays."""
+    cover, nearest = np.zeros(depth.shape, np.float32), np.full(depth.shape, low if low > 0 else -1, np.float32)
+    if ground is not None:
+        height, width = depth.shape
+        level = ground[0] * (np.arange(width, dtype=np.float32) + 0.5) / width + (ground[1] * (np.arange(height, dtype=np.float32) + 0.5) / height)[:, None] + ground[2]
+        nearest = np.maximum(nearest, np.where(level > 0, level + GROUND, -1))
+    for side, part in zip(sides(depth, share), (share, 1 - share)):
+        chosen = np.clip((side - nearest) / 0.02 + 0.5, 0, 1)
+        if high < 1:
+            chosen *= np.clip((high - side) / 0.02 + 0.5, 0, 1)
+        cover += chosen * part
+    if spot is not None:
+        cover *= _joined(cover > 0.5, *spot)
+    colour = np.asarray(photo).astype(np.float32)
+    reach = max(1, round(max(depth.shape) * 0.015))
+    own, rest = cover[..., None], 1 - cover[..., None]
+
+    def around(part):  # the colour of one side near every point; the high power leaves hardly any say to points that are on both
+        weight = part**8
+        sums = cv2.blur(np.dstack([colour * weight, weight]), (2 * reach + 1,) * 2)
+        return (sums[..., :3] + colour * 1e-4) / (sums[..., 3:] + 1e-4)
+
+    thing, behind = around(own), around(rest)
+    colour = thing + own * (colour - thing * own - behind * rest)
+    return np.clip(np.dstack([colour, cover * 255]) + 0.5, 0, 255).astype(np.uint8)
+
+
+def _joined(chosen, x, y):
+    """1 for the chosen points that hang together with the one at x, y, or with the closest one to it, and right around them."""
+    if not chosen.any():
+        return np.float32(1)
+    height, width = chosen.shape
+    rows, columns = np.nonzero(chosen)
+    at = ((columns - min(int(x * width), width - 1)) ** 2 + (rows - min(int(y * height), height - 1)) ** 2).argmin()
+    names = cv2.connectedComponents(chosen.astype(np.uint8), connectivity=4)[1]
+    thing = names == names[rows[at], columns[at]]
+    reach = max(1, round(max(chosen.shape) * 0.015))  # soft edges belong to it too
+    return (cv2.dilate(thing.astype(np.uint8), np.ones((2 * reach + 1,) * 2, np.uint8)) & ~(chosen & ~thing)).astype(np.float32)
+
+
 def refocus(photo, depth, share, focus, strength):
     """Blur each part of the photo by how far it is from the plane in focus.
 
@@ -332,7 +381,7 @@ def encode(pixels, kind, profile=None):
     file = io.BytesIO()
     image = Image.fromarray(pixels)
     if kind == "png":
-        image.save(file, "PNG", compress_level=3)
+        image.save(file, "PNG", compress_level=3, icc_profile=profile)
     else:
         image.save(file, "JPEG", quality=92, subsampling=0, icc_profile=profile)
     return file.getvalue()

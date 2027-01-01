@@ -25,7 +25,7 @@ STATIC = pathlib.Path(__file__).parent / "static"
 MAX_UPLOAD = 60 * 1024 * 1024
 KEEP = 4  # photos held in memory
 PREVIEW = 1280  # long side of what the page shows; downloads use the full size
-DRAFT = {"map": 800, "focus": 480}  # the same for the small pictures that are shown first
+DRAFT = {"map": 800, "focus": 480, "cutout": 640}  # the same for the small pictures that are shown first
 
 
 def code_version():
@@ -310,6 +310,10 @@ def create_app(loader=None, hosts=("127.0.0.1", "localhost"), rooms=None):
             "focus": number(request, "focus", 0.8, 0, 1),
             "strength": number(request, "strength", 0.5, 0, 1),
             "draft": request.query_params.get("draft") == "1",
+            "low": number(request, "low", 0, 0, 1),
+            "high": number(request, "high", 1, 0, 1),
+            "spot": numbers(request, "spot", 2, 0, 1),
+            "ground": numbers(request, "ground", 3, -100, 100),
         }
         if view not in VIEWS:
             raise HTTPException(404, "Không có kiểu xem này.")
@@ -359,6 +363,7 @@ VIEWS = {
     "photo": ("jpg", lambda s, photo, depth, o: (np.asarray(photo), s.profile)),
     "map": ("png", lambda s, photo, depth, o: (imaging.draw_map(depth, o["palette"], o["contours"]), None)),
     "focus": ("jpg", lambda s, photo, depth, o: (imaging.refocus(photo, depth, imaging.fit_to_photo(s.share, photo), o["focus"], o["strength"]), s.profile)),
+    "cutout": ("png", lambda s, photo, depth, o: (imaging.cutout(photo, depth, imaging.fit_to_photo(s.share, photo), o["low"], o["high"], o["spot"], o["ground"]), s.profile)),
     "depth": ("png", lambda s, photo, depth, o: (np.round(depth * 255).astype(np.uint8), None)),
     "relief": ("png", lambda s, photo, depth, o: (np.round(imaging.relief(depth) * 255).astype(np.uint8), None)),
     "deep": ("png", lambda s, photo, depth, o: (imaging.for_toys(imaging.cut(depth), imaging.fit_to_photo(s.share, photo, PREVIEW)), None)),
@@ -381,3 +386,16 @@ def number(request, name, default, low, high):
     if not low <= value <= high:
         raise HTTPException(400, f"Giá trị '{name}' phải từ {low} đến {high}.")
     return value
+
+
+def numbers(request, name, count, low, high):
+    """Several numbers with commas between them, or None when they aren't given."""
+    if name not in request.query_params:
+        return None
+    try:
+        values = [float(value) for value in request.query_params[name].split(",")]
+    except ValueError:
+        values = []
+    if len(values) != count or not all(low <= value <= high for value in values):
+        raise HTTPException(400, f"Giá trị '{name}' phải là {count} số từ {low} đến {high}.")
+    return values
