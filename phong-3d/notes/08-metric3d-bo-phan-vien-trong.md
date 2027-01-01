@@ -129,7 +129,8 @@ Máy cloud 4 nhân (Xeon 2,1 GHz), đo riêng từng tiến trình, số giữa 
 ## 7. Chưa biết
 
 - Mới đo trên một loại CPU, trên Linux. Chưa chạy trên Windows; app có đường lùi về tệp gốc nếu tệp mới không mở được.
-- Ảnh trống dưới 1/8 khung (như 16:10) thì để nguyên cả khung: bỏ bớt chẳng nhanh hơn mà độ sâu lệch tới 1,6% trên một ảnh thử. Các ảnh đo ở trên không thuộc loại này.
+- Ảnh trống dưới 1/10 khung (như 16:10, trống khoảng 5%) thì để nguyên cả khung: bỏ bớt chẳng nhanh hơn mà độ sâu lệch tới 1,6% trên một ảnh thử.
+  Không ảnh nào ở mục 3 và 4 thuộc loại này; gần nhất là 25 ảnh ETH3D, trống 11,8%.
 - Ảnh dọc rất hẹp (9:16) mới thử một ảnh.
 - Lần chạy bản Lớn trên Kaggle dùng bản `lean.py` trước khi sửa bẫy thứ nhất ở mục 6. Hai bản cho cùng kết quả trên các ảnh đã so.
 - Số của 314 ảnh kiểm tra được chạy trên GPU của Kaggle, còn app chạy trên CPU. So lại trên CPU: 91 ảnh với bản Nhỏ, 2 ảnh với bản Lớn, lệch 0,006%,

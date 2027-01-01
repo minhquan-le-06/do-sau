@@ -32,7 +32,7 @@ import numpy as np
 from . import data, predict
 
 PATCH = 14
-FEW = 1 / 8  # with less of the frame than this empty there is nothing to win, and all of it stays
+FEW = 1 / 10  # with less of the frame than this empty there is nothing to win, and all of it stays
 OWN = 5  # tokens that belong to no patch: one for the whole picture and four registers
 TOKENS = "/depth_model/encoder/Concat_8_output_0"  # what goes into the first block of the transformer
 LAST = "/depth_model/encoder/norm/Add_1_output_0"  # what comes out of it

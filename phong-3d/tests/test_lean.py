@@ -88,6 +88,11 @@ def test_nothing_is_left_out_when_hardly_anything_is_empty(size):
     assert len(feed["keep"]) == lean.OWN + rows * columns and not feed["weigh"].any() and part == (0, 0, rows, columns)
 
 
+def test_the_widest_measured_photos_are_run_the_way_they_were_measured():
+    feed, _ = lean.chosen(lean.framed(np.zeros((1364, 2048, 3), np.uint8))[1], **lean.WAYS["weigh2-crop2"])
+    assert feed["weigh"].any()
+
+
 @pytest.mark.skipif(not MODEL.exists(), reason="the model file is fetched by the app, once its room tab is used")
 def test_the_changed_file_says_the_same(tmp_path):
     pytest.importorskip("onnx")
