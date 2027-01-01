@@ -59,18 +59,22 @@ Lưu được ảnh có số đo (PNG) và căn phòng (GLB, đơn vị là mét
 
 | Sai số ở giữa (một nửa số lần đo lệch ít hơn) | không nhập số nào | 1 số thật | 2 số | 3 số |
 | --- | --- | --- | --- | --- |
-| Nhỏ, biết ống kính | 17,5% / 8,3% | 6,4% / 3,8% | 5,8% / 3,2% | 4,9% / 2,9% |
-| Nhỏ, phải đoán ống kính | 18,1% / 8,3% | 8,8% / 4,0% | 7,7% / 3,3% | 6,7% / 3,0% |
-| Lớn, biết ống kính | 14,9% / 7,4% | 5,0% / 3,0% | 4,5% / 2,6% | 3,8% / 2,4% |
-| Lớn, phải đoán ống kính | 15,1% / 7,5% | 7,9% / 3,2% | 7,0% / 2,8% | 6,0% / 2,5% |
+| Nhỏ, biết ống kính | 17,6% / 8,3% | 6,4% / 3,9% | 5,8% / 3,3% | 4,9% / 2,9% |
+| Nhỏ, phải đoán ống kính | 17,9% / 8,2% | 8,8% / 4,0% | 7,8% / 3,4% | 6,7% / 3,0% |
+| Lớn, biết ống kính | 15,1% / 7,5% | 5,0% / 3,0% | 4,5% / 2,6% | 3,9% / 2,4% |
+| Lớn, phải đoán ống kính | 15,3% / 7,5% | 7,9% / 3,2% | 7,0% / 2,8% | 6,1% / 2,5% |
 
 Số trước là trên 184 ảnh phòng từ bốn bộ dữ liệu, số sau là trên 130 ảnh iPad của 34 phòng khác. Độ dài thật ở đây lấy từ máy quét, bấm đúng điểm;
 ngoài đời còn thêm phần bấm lệch.
 
-| Mô hình | Tải | Chạy một ảnh trên máy cloud 4 nhân | Bộ nhớ thêm |
-| --- | --- | --- | --- |
-| Nhỏ | 151 MB | khoảng 4 giây | 0,8 GB |
-| Lớn | 1,65 GB | khoảng 20 giây | 3,8 GB |
+| Mô hình | Tải | Ảnh dọc 3:4 | Ảnh ngang 4:3 | Ảnh ngang 16:9 | Bộ nhớ lúc chạy |
+| --- | --- | --- | --- | --- | --- |
+| Nhỏ | 151 MB | 1,1 giây (trước là 2,9) | 2,1 giây (2,8) | 2,9 giây (2,7) | 0,5 đến 0,8 GB |
+| Lớn | 1,65 GB | 7,7 giây (trước là 14,2) | 11,9 giây (14,4) | 15,0 giây (14,1) | 2,3 đến 3,0 GB (trước là 3,8) |
+
+Thời gian đo trên máy cloud 4 nhân. Mô hình đo phòng nhận ảnh trong một khung ngang cố định. App không bắt nó xem kỹ phần khung trống quanh ảnh,
+nên ảnh dọc chạy nhanh gần gấp đôi trở lên. Sai số độ dài vì thế đổi không quá 0,04 điểm % khi biết 3 số
+(cách làm và số đo: ghi chú 08 trong `phong-3d/notes`).
 
 Mỗi lúc chỉ một mô hình đo phòng nằm trong bộ nhớ. Đổi ống kính hay nhập số thật thì không phải chạy lại mô hình.
 
@@ -169,7 +173,8 @@ mà ít nhất một bên giữ (100% là trùng khít):
 | Số ảnh có phần chung trên 90% | 77% | 80% |
 | Số ảnh cắt sai nhiều (phần chung dưới 70%) | 11% | 10% |
 
-Các ảnh sai nhiều phần lớn là người tựa vào tường, ngồi trên bệ hay đứng sát lan can: ở chỗ chạm nhau, người và vật gần xa như nhau nên app không biết cắt ở đâu. Chạy lại: `python tests/score_cutout.py`.
+Các ảnh sai nhiều phần lớn là người tựa vào tường, ngồi trên bệ hay đứng sát lan can: ở chỗ chạm nhau, người và vật gần xa như nhau nên app không biết cắt ở đâu. Các ngưỡng của phần này
+được chọn trên vài ảnh khác, không phải 125 ảnh này. Chạy lại: `python tests/score_cutout.py`.
 
 ## Giới hạn
 
@@ -179,6 +184,7 @@ Các ảnh sai nhiều phần lớn là người tựa vào tường, ngồi tr�
 - Ảnh đã cắt bớt mà vẫn còn ghi ống kính thì app dùng nhầm ống kính, trừ khi tệp cũng ghi cỡ ảnh gốc.
 - Ảnh lớn được thu về cạnh dài 3072 pixel trên máy, 2048 trong trình duyệt.
 - Với cửa kính và gương, app thấy cảnh ở phía sau hoặc trong gương chứ không thấy mặt kính. Đây là kiểu sai nặng nhất trong bài đo.
+- Bỏ sàn, mặt bàn có thể lấy luôn phần thấp của vật nằm sát mặt đó, như vành đĩa dưới tách cà phê. Bị vậy thì bỏ dấu ở ô này.
 - Tách nền cắt theo gần xa, không nhận ra vật là gì: hai vật chạm nhau ở cùng khoảng cách sẽ dính vào nhau, và vật dựa sát tường thì khó cắt.
 - Ảnh cho kính được dựng từ một ảnh duy nhất, phần nền lộ ra sau vật gần là app vẽ thêm. Mới kiểm bằng phép đo (chỗ càng gần thì hai mắt càng lệch), chưa xem qua kính thật.
 - Ảnh 3D và Nghịch vẽ bằng WebGL 2, trình duyệt nào mới cũng có. Máy không có card đồ họa vẫn chạy nhưng giật, app tự giảm nét cho đỡ.
@@ -196,6 +202,7 @@ Các ảnh sai nhiều phần lớn là người tựa vào tường, ngồi tr�
 | `do_sau/model.py` | tải và chạy mô hình, chạy mạng tìm mép |
 | `do_sau/imaging.py` | đọc ảnh, vẽ bản đồ, xóa phông, tách nền |
 | `do_sau/lens.py` | đọc tiêu cự ống kính từ thông tin trong tệp ảnh |
+| `do_sau/graphs/` | sơ đồ của hai mô hình đo phòng có thêm lối bỏ phần khung trống, không chứa trọng số; `phong-3d/phong_3d/lean.py` viết ra chúng |
 | `do_sau/metric.py`, `room.py` | tab Phòng: mô hình cho ra mét; tìm tường, nắn góc vuông, tìm hướng lên trên |
 | `do_sau/static/measure.js`, `room.js`, `space.js` | tab Phòng: thao tác; độ dài theo các số đã biết; dựng phòng 3D và tệp GLB |
 | `do_sau/server.py` | máy chủ chỉ nghe trên máy này, giữ ảnh trong bộ nhớ |
@@ -220,6 +227,7 @@ Sai số của tab Phòng được đo ở [`../phong-3d`](../phong-3d), qua ch�
   [onnx-community](https://huggingface.co/onnx-community/depth-anything-v2-small).
 - Đo phòng: [Metric3D v2](https://github.com/YvanYin/Metric3D) (Hu và cộng sự, 2024), BSD 2-Clause, bản ONNX
   [Small](https://huggingface.co/onnx-community/metric3d-vit-small) và [Large](https://huggingface.co/onnx-community/metric3d-vit-large) của onnx-community.
+  Sơ đồ trong `do_sau/graphs/` sửa từ hai bản đó.
 - Mạng tìm mép do dự án này tự dạy, từ ảnh và đường viền tách tay của hai bộ phát hành theo giấy phép MIT:
   [P3M-10k](https://github.com/JizhiziLi/P3M) (Li, Ma, Zhang, Tao, "Privacy-Preserving Portrait Matting", ACM MM 2021) và
   [AM-2k](https://github.com/JizhiziLi/GFM) (Li, Zhang, Maybank, Tao, "Bridging Composite and Real", IJCV 2022). Bản quyền từng ảnh vẫn

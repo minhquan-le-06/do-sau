@@ -220,6 +220,7 @@ body[data-view="room"] .details, body[data-view="room"] #timing { display: none;
   #start { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   #panel { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
   #machine { display: none; }
+  .tabs button { min-height: 44px; }
   .invite h2 { font-size: 28px; }
 }
 @media (prefers-reduced-motion: reduce) {

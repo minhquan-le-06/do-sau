@@ -210,19 +210,27 @@ def test_a_failed_download_says_so_and_can_be_tried_again(tmp_path, monkeypatch)
     assert rooms.model("nho") == content and rooms.status()["nho"]["here"]
 
 
-@pytest.mark.parametrize("size", [(400, 300), (300, 400), (900, 200)])
-def test_the_photo_is_handed_to_the_model_whole_and_in_the_middle(size):
+@pytest.mark.parametrize("every", [0, 2, 4])
+@pytest.mark.parametrize("size", [(400, 300), (300, 400), (900, 200), (160, 90), (172, 100), (100, 900)])
+def test_the_photo_is_handed_to_the_model_whole_and_in_the_middle(size, every):
     class Session:
         def get_inputs(self):
-            return [type("Input", (), {"name": "pixel_values"})]
+            return [type("Input", (), {"name": name}) for name in ("pixel_values", *(("keep", "weigh", "back", "grid") if every else ()))]
 
         def run(self, names, given):
-            (seen,) = given.values()
+            seen = given["pixel_values"]
             assert seen.shape == (1, 3, *metric.FRAME) and seen.dtype == np.float32
-            return [seen[:, 0]]  # as if depth were how red the photo is there
+            if not every:
+                return [seen[:, 0]]  # as if depth were how red the photo is there
+            # The same for the part that it was asked for, which lies where the square in its middle came from.
+            down, across = given["grid"]
+            middle = given["keep"][given["back"][metric.OWN + down // 2 * across + across // 2]] - metric.OWN
+            top, left = middle // (metric.FRAME[1] // metric.PATCH) - down // 2, middle % (metric.FRAME[1] // metric.PATCH) - across // 2
+            assert len(given["back"]) == metric.OWN + down * across and len(given["keep"]) == len(given["weigh"])
+            return [seen[:, 0, top * metric.PATCH : (top + down) * metric.PATCH, left * metric.PATCH : (left + across) * metric.PATCH]]
 
     made = metric.MetricModel.__new__(metric.MetricModel)
-    made.session, made.lock = Session(), threading.Lock()
+    made.session, made.every, made.lock = Session(), every, threading.Lock()
     red = np.zeros((size[1], size[0], 3), np.uint8)
     red[..., 0] = np.linspace(20, 220, size[0])[None] * 0.5 + np.linspace(20, 220, size[1])[:, None] * 0.5
     depth, _ = made.look(Image.fromarray(red))
@@ -230,6 +238,50 @@ def test_the_photo_is_handed_to_the_model_whole_and_in_the_middle(size):
     # The answer is for a lens of 1000 points; this many of the photo's heights fit into that.
     assert depth[0, 0] == pytest.approx(20 * depth.shape[0] / 1000, rel=0.1)
     assert depth[-1, -1] == pytest.approx(220 * depth.shape[0] / 1000, rel=0.03)
+
+
+@pytest.mark.parametrize("size", [(400, 300), (300, 400), (900, 200), (160, 90), (172, 100), (100, 900)])
+@pytest.mark.parametrize("every", [2, 4])
+def test_the_empty_squares_that_stay_out_are_counted(size, every):
+    scale = min(metric.FRAME[0] / size[1], metric.FRAME[1] / size[0])
+    width, height = (round(side * scale) for side in size)
+    told, _ = metric.squares((metric.FRAME[0] - height) // 2, (metric.FRAME[1] - width) // 2, height, width, every)
+    all_squares = metric.FRAME[0] * metric.FRAME[1] // metric.PATCH**2
+    assert np.exp(told["weigh"]).sum() == pytest.approx(metric.OWN + all_squares)
+    assert np.array_equal(np.unique(told["keep"]), told["keep"]) and told["keep"][-1] < metric.OWN + all_squares
+    assert size != (300, 400) or len(told["keep"]) < all_squares * 0.6
+
+
+def test_the_fetched_file_is_used_alone_when_the_graph_does_not_open(tmp_path, monkeypatch, capsys):
+    class Session:
+        def __init__(self, path, hold):
+            if broken and "graph" in path.name:
+                raise RuntimeError("no such thing here")
+            self.name = path.name
+
+        def get_modelmeta(self):
+            return type("Meta", (), {"custom_metadata_map": {"every": "4"} if "graph" in self.name else {}})
+
+    monkeypatch.setattr(metric, "GRAPHS", tmp_path / "graphs")
+    monkeypatch.setattr(model, "open_session", Session)
+    metric.GRAPHS.mkdir()
+    (tmp_path / "some.onnx").write_bytes(b"weights")
+    broken = False
+    made = metric.MetricModel(tmp_path / "some.onnx")
+    assert (made.session.name, made.every) == ("some.onnx", 0)
+    (metric.GRAPHS / "some.onnx").write_bytes(b"graph")
+    made = metric.MetricModel(tmp_path / "some.onnx")
+    assert (made.session.name, made.every) == ("some.graph.onnx", 4) and (tmp_path / "some.graph.onnx").read_bytes() == b"graph"
+    broken = True
+    made = metric.MetricModel(tmp_path / "some.onnx")
+    assert (made.session.name, made.every) == ("some.onnx", 0) and "no such thing here" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("kind", metric.FILES)
+def test_there_is_a_graph_for_each_file_that_is_fetched(kind):
+    file = metric.FILES[kind]
+    graph = (metric.GRAPHS / f"{file.path().stem}.onnx").read_bytes()
+    assert len(graph) < 2e6 and file.path().name.encode() in graph  # where it looks for the weights
 
 
 @pytest.mark.parametrize("nod", [-20, 0, 15, 30])
