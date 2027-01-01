@@ -1,6 +1,8 @@
 package app.dosau
 
 import android.app.WallpaperColors
+import android.app.WallpaperManager
+import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -10,6 +12,7 @@ import android.opengl.EGL14
 import android.opengl.EGLConfig
 import android.opengl.EGLExt
 import android.opengl.EGLSurface
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
@@ -23,8 +26,22 @@ import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
+class Wallpaper2 : Wallpaper()
+class Wallpaper3 : Wallpaper()
+
+/** Each has a picture of its own. The home screen and the lock screen use two at most, so one is always free for a new picture:
+ *  nothing on the phone changes before its owner says so in Android's preview. */
+val WALLS = listOf(Wallpaper::class.java, Wallpaper2::class.java, Wallpaper3::class.java)
+
+fun freeWall(context: Context): Class<out Wallpaper> {
+    val manager = WallpaperManager.getInstance(context)
+    val locked = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) manager.getWallpaperInfo(WallpaperManager.FLAG_LOCK) else null
+    val used = listOf(manager.wallpaperInfo, locked).map { it?.serviceName }
+    return WALLS.first { it.name !in used }
+}
+
 /** The 3D photo on the home screen. It follows the phone in the hand, and draws only while it is seen and the phone moves. */
-class Wallpaper : WallpaperService() {
+open class Wallpaper : WallpaperService() {
     override fun onCreateEngine(): Engine = Scene()
 
     private inner class Scene : Engine(), SensorEventListener, Choreographer.FrameCallback {
@@ -32,7 +49,9 @@ class Wallpaper : WallpaperService() {
         private val thread = HandlerThread("wallpaper").apply { start() }
         private val work = Handler(thread.looper)
         private val lean = Lean()
+        private var surface: Surface? = null // while Android lets it be drawn on
         private var canvas: Canvas? = null
+        private var tries = 0 // to make a canvas, since the last picture that came out well
         private var relief: Relief? = null
         private var shown = 0L // when the picture on the chip was made
         private var width = 0
@@ -43,10 +62,11 @@ class Wallpaper : WallpaperService() {
         private var lastFrame = 0L
 
         private fun paint() {
+            if (canvas == null && tries < 2) open()
             val canvas = canvas ?: return
             try {
                 canvas.use()
-                val file = onTheWall(filesDir)
+                val file = onTheWall(filesDir, this@Wallpaper.javaClass)
                 if (relief == null || file.lastModified() != shown) {
                     shown = file.lastModified()
                     relief?.clear()
@@ -60,10 +80,24 @@ class Wallpaper : WallpaperService() {
                     }
                 }
                 relief?.draw(lean.x, lean.y, width, height) ?: canvas.blank()
-                if (!canvas.show()) close() // the chip was taken away; the next picture starts anew
+                if (canvas.show()) {
+                    tries = 0
+                    return
+                }
+                Log.w("DoSau", "the graphics chip was taken away")
             } catch (error: Throwable) { // never take the phone's home screen down
                 Log.e("DoSau", "the wallpaper can't be drawn", error)
-                close()
+            }
+            close()
+            if (tries < 2) paint() // anew
+        }
+
+        private fun open() {
+            tries++
+            try {
+                canvas = Canvas(surface ?: return)
+            } catch (error: Exception) {
+                Log.e("DoSau", "no canvas for the wallpaper", error)
             }
         }
 
@@ -111,32 +145,28 @@ class Wallpaper : WallpaperService() {
             work.post {
                 this.width = width
                 this.height = height
-                open(holder.surface)
+                close()
+                surface = holder.surface
+                tries = 0
                 paint()
-            }
-        }
-
-        private fun open(surface: Surface) {
-            close()
-            try {
-                canvas = Canvas(surface)
-            } catch (error: Exception) {
-                Log.e("DoSau", "no canvas for the wallpaper", error)
             }
         }
 
         override fun onSurfaceRedrawNeeded(holder: SurfaceHolder) = finish { paint() }
 
         /** Android takes the surface back when this returns, so nothing may draw on it after that. */
-        override fun onSurfaceDestroyed(holder: SurfaceHolder) = finish { close() }
+        override fun onSurfaceDestroyed(holder: SurfaceHolder) = finish {
+            surface = null
+            close()
+        }
 
         override fun onVisibilityChanged(visible: Boolean) {
             work.post {
                 seen = visible
                 listen()
                 if (!visible) return@post
-                if (canvas == null && surfaceHolder.surface.isValid) open(surfaceHolder.surface)
-                if (onTheWall(filesDir).lastModified() != shown || relief == null) paint()
+                tries = 0
+                if (onTheWall(filesDir, this@Wallpaper.javaClass).lastModified() != shown || relief == null) paint()
             }
         }
 
@@ -146,6 +176,7 @@ class Wallpaper : WallpaperService() {
             finish {
                 seen = false
                 listen()
+                surface = null
                 close()
             }
             thread.quitSafely()
@@ -179,7 +210,11 @@ class Canvas(surface: Surface) {
         if (!EGL14.eglChooseConfig(display, wanted, 0, found, 0, 1, IntArray(1), 0) || found[0] == null) fail("choose a config")
         context = EGL14.eglCreateContext(display, found[0], EGL14.EGL_NO_CONTEXT, intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE), 0)
         if (context == EGL14.EGL_NO_CONTEXT) fail("make a context")
-        target = EGL14.eglCreateWindowSurface(display, found[0], surface, intArrayOf(EGL14.EGL_NONE), 0)
+        target = try {
+            EGL14.eglCreateWindowSurface(display, found[0], surface, intArrayOf(EGL14.EGL_NONE), 0)
+        } catch (error: IllegalArgumentException) { // Android has taken the surface back
+            EGL14.EGL_NO_SURFACE
+        }
         if (target == EGL14.EGL_NO_SURFACE) {
             EGL14.eglDestroyContext(display, context)
             fail("use the surface")

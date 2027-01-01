@@ -8,7 +8,6 @@ import android.content.Intent
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
@@ -49,8 +48,10 @@ class MainActivity : ComponentActivity() {
     private var web: WebView? = null
     private var page: JavaScriptReplyProxy? = null // there once the page listens
     private val unsaid = mutableListOf<String>() // for the page, until it listens
+    private var opened = 0L // when the page was made
     private val crashes = mutableListOf<Long>() // of the page, in the last ten minutes
     private var latest: Photo? = null // from another app; opened again when the page has to be made anew
+    private var place: JSONObject? = null // where the page was: for the same reason, see android.js
     private var shot: File? = null // where the camera puts its photo
     private var wanted = TO_OPEN // what the gallery was opened for: the id of an input of the page
 
@@ -64,11 +65,10 @@ class MainActivity : ComponentActivity() {
         shot = state?.getString("shot")?.let(::File)
         wanted = state?.getString("wanted") ?: TO_OPEN
         latest = state?.getString("photo")?.let(::File)?.takeIf(File::exists)?.let { Photo(it, state.getString("name", "anh"), TO_OPEN) }
+        place = state?.getString("place")?.let(::JSONObject)
         showPage()
-        latest?.let {
-            photos.stillWanted(it)
-            hand(it)
-        }
+        latest?.let(photos::stillWanted)
+        comeBack()
         // An app that comes back from the list of recent apps gets its old intent once more.
         if (state == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) bringFrom(intent)
     }
@@ -84,6 +84,7 @@ class MainActivity : ComponentActivity() {
         outState.putString("wanted", wanted)
         outState.putString("photo", latest?.file?.path)
         outState.putString("name", latest?.name)
+        outState.putString("place", place?.toString())
     }
 
     override fun onDestroy() {
@@ -107,7 +108,10 @@ class MainActivity : ComponentActivity() {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER)) {
             return say(frame, "Điện thoại này có Android System WebView quá cũ. Hãy cập nhật nó trong CH Play rồi mở lại app.")
         }
-        if (crashes.size >= 3) return say(frame, "Android System WebView của điện thoại này cứ bị dừng. Hãy cập nhật nó trong CH Play rồi mở lại app.")
+        if (crashes.size >= 3) {
+            return say(frame, "Android System WebView của điện thoại này cứ bị dừng, vì thiếu bộ nhớ hoặc vì đã cũ. Hãy đóng bớt app khác, cập nhật nó trong CH Play rồi mở lại app.")
+        }
+        opened = SystemClock.elapsedRealtime()
         WebView.setWebContentsDebuggingEnabled(applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0)
         val web = WebView(this)
         this.web = web
@@ -159,12 +163,19 @@ class MainActivity : ComponentActivity() {
             page = null
             val now = SystemClock.elapsedRealtime()
             crashes.removeAll { now - it > 600_000 }
-            if (detail.didCrash()) crashes.add(now) // one that crashes as soon as it opens would begin anew forever
+            if (detail.didCrash() || now - opened < 60_000) crashes.add(now) // one that ends as soon as it opens would begin anew forever
+            if (detail.didCrash()) place = null
             showPage()
             view.destroy()
-            if (!detail.didCrash()) latest?.let(::hand) // not a photo that may have caused it
+            if (!detail.didCrash()) comeBack() // not to a photo that may have caused it
             return true
         }
+    }
+
+    /** The new page opens what the old one had open. */
+    private fun comeBack() {
+        if (place?.optBoolean("sample") != true) latest?.let(::hand)
+        place?.let { tell("place", it) }
     }
 
     private fun tell(what: String, value: Any) = runOnUiThread {
@@ -181,6 +192,7 @@ class MainActivity : ComponentActivity() {
                     unsaid.forEach(reply::postMessage)
                     unsaid.clear()
                 }
+                "place" -> place = order.getJSONObject("place")
                 "pick" -> {
                     wanted = order.optString("for", TO_OPEN)
                     gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
@@ -253,10 +265,10 @@ class MainActivity : ComponentActivity() {
             if (getSystemService(SensorManager::class.java).getDefaultSensor(Sensor.TYPE_GYROSCOPE) == null) {
                 return@execute tell("problem", "Điện thoại này không có cảm biến xoay, nên hình nền 3D sẽ không nghiêng được.")
             }
-            hangUp(filesDir, bytes)
-            if (hangs()) return@execute tell("hung", true) // it shows the new picture the next time it is seen
+            val wall = freeWall(this)
+            hangUp(filesDir, wall, bytes)
             val ask = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER) // Android shows it first and has its own button to take it
-                .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, ComponentName(this, Wallpaper::class.java))
+                .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, ComponentName(this, wall))
             runOnUiThread {
                 try {
                     startActivity(ask)
@@ -269,12 +281,5 @@ class MainActivity : ComponentActivity() {
             Log.w("DoSau", "cannot hang", error)
             tell("problem", "Không đặt được hình nền. Có thể máy đã đầy.")
         }
-    }
-
-    /** Whether this app's wallpaper is already on the home screen or the lock screen. */
-    private fun hangs(): Boolean {
-        val manager = WallpaperManager.getInstance(this)
-        val locked = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) manager.getWallpaperInfo(WallpaperManager.FLAG_LOCK) else null
-        return listOf(manager.wallpaperInfo, locked).any { it?.packageName == packageName }
     }
 }

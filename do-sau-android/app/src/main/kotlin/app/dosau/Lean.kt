@@ -16,11 +16,12 @@ class Lean {
         private set
 
     /** Adds up how fast the phone turns (radians per second about its own axes) and slowly comes back to the middle,
-     *  so that every way to hold it is a good one. `turned`: how far the screen's picture is turned, in radians. */
+     *  so that every way to hold it is a good one. `turned`: how far the screen's picture is turned, in radians.
+     *  The face stays where it is: when the right edge goes away from it, it is left of the middle as the screen sees it. */
     fun turn(aboutX: Float, aboutY: Float, turned: Float, seconds: Float) {
         val passed = seconds.coerceIn(0f, 0.1f)
-        val across = aboutY * cos(turned) - aboutX * sin(turned)
-        val up = aboutX * cos(turned) + aboutY * sin(turned)
+        val across = -(aboutY * cos(turned) + aboutX * sin(turned))
+        val up = aboutX * cos(turned) - aboutY * sin(turned)
         val stay = exp(-passed / 4)
         toX = (toX * stay + across * passed / REACH).coerceIn(-1f, 1f)
         toY = (toY * stay + up * passed / REACH).coerceIn(-1f, 1f)

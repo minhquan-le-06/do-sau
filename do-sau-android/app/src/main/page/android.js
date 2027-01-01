@@ -81,6 +81,22 @@ async function openPhoto({ url, name, for: place }) {
   $(place).dispatchEvent(new Event("change"));
 }
 
+// Android may end this page at any time and make it anew. The app keeps the photo, and where the page was.
+
+const place = { view: "map", relief: $("relief").value, sample: false };
+const moved = (what) => order("place", { place: Object.assign(place, what) });
+new MutationObserver(() => document.body.dataset.view !== place.view && moved({ view: document.body.dataset.view })).observe(document.body, { attributeFilter: ["data-view"] });
+$("relief").addEventListener("change", () => moved({ relief: $("relief").value }));
+$("sample").addEventListener("click", () => moved({ sample: true }));
+$("file").addEventListener("change", () => place.sample && moved({ sample: false }));
+async function comeBack({ view, relief, sample }) {
+  Object.assign(place, { view, relief, sample });
+  await ready();
+  $("relief").value = relief;
+  document.querySelector(`[role=tab][data-view="${view}"]`)?.click();
+  if (sample) $("sample").click();
+}
+
 let quiet;
 function tell(text) {
   $("saved").hidden = true; // it lies in the same place
@@ -116,22 +132,16 @@ let away;
 for (const one of $("saved").querySelectorAll("button")) one.onclick = () => order(one.dataset.do, { uri: saved });
 function showSaved(uri) {
   saved = uri;
-  done("Đã lưu vào album Độ Sâu", true);
-}
-/** Good news. `file`: with buttons for the file just saved. */
-function done(text, file) {
-  $("saved").querySelector("span").textContent = text;
-  for (const one of $("saved").querySelectorAll("button")) one.hidden = !file;
   $("saved").hidden = false;
   clearTimeout(away);
   away = setTimeout(() => ($("saved").hidden = true), 6000);
 }
 
 phone.onmessage = ({ data }) => {
-  const { photo, saved, hung, problem } = JSON.parse(data);
+  const { photo, place, saved, problem } = JSON.parse(data);
   if (photo) openPhoto(photo);
+  if (place) comeBack(place);
   if (saved) showSaved(saved);
-  if (hung) done("Đã đổi hình nền");
   if (problem) tell(problem);
 };
 
@@ -156,7 +166,7 @@ function onTurn({ rotationRate, timeStamp }) {
   if (!rotationRate || rotationRate.alpha === null || document.body.dataset.view !== "solid" || $("solid").hidden) return;
   const degree = Math.PI / 180, turned = screen.orientation.angle * degree;
   const about = { x: rotationRate.alpha * degree, y: rotationRate.beta * degree }; // the axes of the phone held upright
-  const across = about.y * Math.cos(turned) - about.x * Math.sin(turned), up = about.x * Math.cos(turned) + about.y * Math.sin(turned);
+  const across = -(about.y * Math.cos(turned) + about.x * Math.sin(turned)), up = about.x * Math.cos(turned) - about.y * Math.sin(turned); // see Lean.kt
   const stay = Math.exp(-passed / 4);
   lean.x = Math.max(-1, Math.min(1, lean.x * stay + (across * passed) / REACH));
   lean.y = Math.max(-1, Math.min(1, lean.y * stay + (up * passed) / REACH));

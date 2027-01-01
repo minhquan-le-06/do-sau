@@ -75,7 +75,7 @@ class WallpaperOnPhoneTest {
     @Test
     fun androidShowsIt() {
         assumeTrue("nobody's own wallpaper is taken down for a test", Build.HARDWARE in listOf("ranchu", "goldfish"))
-        hangUp(app.filesDir, sample("parcel"))
+        hangUp(app.filesDir, Wallpaper::class.java, sample("parcel"))
         val shell = tools.uiAutomation
         // What the button of Android's own preview does. Only Android and the shell may do it without asking.
         shell.adoptShellPermissionIdentity("android.permission.SET_WALLPAPER_COMPONENT", Manifest.permission.SET_WALLPAPER)
@@ -83,6 +83,7 @@ class WallpaperOnPhoneTest {
         WallpaperManager::class.java.getMethod("setWallpaperComponent", ComponentName::class.java).invoke(manager, ComponentName(app, Wallpaper::class.java))
         shell.dropShellPermissionIdentity()
         assertEquals(app.packageName, manager.wallpaperInfo?.packageName)
+        assertTrue("the next picture goes to another one", freeWall(app) != Wallpaper::class.java)
         tools.context.startActivity(Intent(tools.context, Through::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         var seen: Bitmap? = null
         for (i in 1..60) { // an emulator without hardware help needs a while

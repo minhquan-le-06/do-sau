@@ -135,7 +135,8 @@ abstract class CheckOffline : DefaultTask() {
 
     @TaskAction
     fun check() {
-        val asked = Regex("uses-permission[^>]*android:name=\"(android\\.permission\\.[^\"]+)\"").findAll(manifest.get().asFile.readText()).map { it.groupValues[1] }.toList()
+        val own = "app.dosau.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" // by androidx, and known only to this app
+        val asked = Regex("uses-permission[^>]*android:name=\"([^\"]+)\"").findAll(manifest.get().asFile.readText()).map { it.groupValues[1] }.filter { it != own }.toList()
         if (asked.isNotEmpty()) throw GradleException("this app asks for no permission, but the merged manifest has $asked")
     }
 }

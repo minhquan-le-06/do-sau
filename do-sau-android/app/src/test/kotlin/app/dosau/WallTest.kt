@@ -61,12 +61,14 @@ class WallTest {
     }
 
     @Test
-    fun `a new picture takes the place of the old one`() {
-        assertFalse(onTheWall(folder.root).exists())
+    fun `a new picture takes the place of the old one, and leaves the other walls alone`() {
+        for (wall in WALLS) assertFalse(onTheWall(folder.root, wall).exists())
         for (content in listOf(byteArrayOf(1, 2, 3), byteArrayOf(4))) {
-            hangUp(folder.root, content)
-            assertArrayEquals(content, onTheWall(folder.root).readBytes())
+            hangUp(folder.root, Wallpaper::class.java, content)
+            assertArrayEquals(content, onTheWall(folder.root, Wallpaper::class.java).readBytes())
         }
-        assertEquals(1, folder.root.list()?.size)
+        hangUp(folder.root, Wallpaper3::class.java, byteArrayOf(5))
+        assertArrayEquals(byteArrayOf(4), onTheWall(folder.root, Wallpaper::class.java).readBytes())
+        assertEquals(2, folder.root.list()?.size)
     }
 }

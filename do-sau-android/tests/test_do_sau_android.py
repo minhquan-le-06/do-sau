@@ -69,6 +69,8 @@ def test_the_wallpaper_finds_what_it_takes_from_the_3d_tab():
     assert '($("relief").value / 100) * 1.6' in app and '($("relief").value / 100) * 1.6' in read(OWN / "android.js")
 
 
-def test_only_android_can_start_the_wallpaper():
-    service = re.search(r"<service.*?</service>", read(APP / "src" / "main" / "AndroidManifest.xml"), re.S)[0]
-    assert 'android:permission="android.permission.BIND_WALLPAPER"' in service
+def test_only_android_can_start_the_wallpapers():
+    services = re.findall(r"<service.*?</service>", read(APP / "src" / "main" / "AndroidManifest.xml"), re.S)
+    assert all('android:permission="android.permission.BIND_WALLPAPER"' in service for service in services)
+    walls = re.search(r"val WALLS = listOf\((.*?)\)", read(APP / "src" / "main" / "kotlin" / "app" / "dosau" / "Wallpaper.kt"))[1]
+    assert re.findall(r"(\w+)::", walls) == [re.search(r'android:name="\.(\w+)"', service)[1] for service in services]

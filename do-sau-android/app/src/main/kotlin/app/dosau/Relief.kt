@@ -13,16 +13,14 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-private const val NAME = "wallpaper"
-
-/** Keeps the page's parcel as the picture on the wall. The old one stays until the new one is whole. */
-fun hangUp(folder: File, parcel: ByteArray) {
-    val part = File(folder, "$NAME.part")
+/** Keeps the page's parcel as the picture of this wallpaper. The old one stays until the new one is whole. */
+fun hangUp(folder: File, wall: Class<out Wallpaper>, parcel: ByteArray) {
+    val part = File(folder, "wallpaper.part")
     part.writeBytes(parcel)
-    if (!part.renameTo(File(folder, NAME))) throw IOException("cannot replace the wallpaper")
+    if (!part.renameTo(onTheWall(folder, wall))) throw IOException("cannot replace the wallpaper")
 }
 
-fun onTheWall(folder: File) = File(folder, NAME)
+fun onTheWall(folder: File, wall: Class<out Wallpaper>) = File(folder, wall.simpleName)
 
 /** What the wallpaper draws from: colours and depth of the photo, and of what lies behind its near things. See solid.js. */
 class Layers(parcel: ByteArray) {

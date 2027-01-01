@@ -65,7 +65,7 @@ async function standIn() {
         const head = JSON.parse(new TextDecoder().decode(new Uint8Array(message, 4, size)));
         if (head.wallpaper) window.wall = { ...head, files: message.slice(4 + size) };
         else kept.push({ ...head, bytes: message.byteLength - 4 - size });
-        this.onmessage({ data: JSON.stringify(head.wallpaper ? { hung: true } : { saved: "content://media/1" }) });
+        if (!head.wallpaper) this.onmessage({ data: JSON.stringify({ saved: "content://media/1" }) }); // after a wallpaper Android shows its preview
       },
     };
     window.phoneNetworks = {
@@ -272,6 +272,27 @@ async function realPhone() {
     });
     await wait(1200);
     assert.notEqual(await look("#solid"), middle, "the photo follows the phone");
+    // Where the face is, as the screen sees it, once the phone has turned about its own x or y axis: the face itself stays where it was.
+    // `angle`: 90 is a phone lying on its left side, so the x axis points up and the y axis to the left.
+    for (const [angle, alpha, beta, x, y] of [[0, 0, 40, -1, 0], [0, 40, 0, 0, 1], [90, 40, 0, -1, 0], [90, 0, 40, 0, -1], [180, 0, 40, 1, 0], [180, 40, 0, 0, -1], [270, 40, 0, 1, 0], [270, 0, 40, 0, 1]]) {
+      await press("#sway");
+      await press("#lean");
+      const eye = await page.evaluate(async ([angle, alpha, beta]) => {
+        Object.defineProperty(screen.orientation, "angle", { value: angle, configurable: true });
+        let eye;
+        const box = document.getElementById("solid").getBoundingClientRect();
+        const see = ({ clientX, clientY }) => (eye = [(clientX - box.left) / box.width - 0.5, 0.5 - (clientY - box.top) / box.height]);
+        document.getElementById("solid").addEventListener("pointermove", see);
+        for (let i = 0; i < 5; i++) {
+          dispatchEvent(Object.assign(new Event("devicemotion"), { rotationRate: { alpha, beta, gamma: 0 } }));
+          await new Promise((go) => setTimeout(go, 20));
+        }
+        document.getElementById("solid").removeEventListener("pointermove", see);
+        delete screen.orientation.angle;
+        return eye;
+      }, [angle, alpha, beta]);
+      assert.deepEqual(eye.map((at) => (Math.abs(at) < 0.01 ? 0 : Math.sign(at))), [x, y], `turned ${angle}, about x ${alpha}, about y ${beta}: ${eye}`);
+    }
   }
   await press("#sway");
   assert(!(await page.isChecked("#lean")));
@@ -291,8 +312,6 @@ async function realPhone() {
     await page.evaluate(() => (window.wall = null));
     await press("#wallpaper");
     await page.waitForFunction(() => window.wall);
-    assert.equal(await page.textContent("#saved span"), "Đã đổi hình nền");
-    assert(!(await page.locator('[data-do="share"]').isVisible()), "a wallpaper isn't a file to share");
     const { files, head } = await page.evaluate(async () => {
       const { files, ...head } = window.wall;
       return { head, files: [...new Uint8Array(files)] };
@@ -424,6 +443,22 @@ async function realPhone() {
       await settled();
       assert.deepEqual((await hang(`hinh-nen-${name}`))[0], wanted);
     }
+    // Android ended the page and the app made it anew: the same photo, tab and depth come back, also for the sample
+    await page.locator("#relief").evaluate((range) => ((range.value = 80), range.dispatchEvent(new Event("input")), range.dispatchEvent(new Event("change"))));
+    for (const sample of [false, true]) {
+      const place = { ...(await page.evaluate(() => orders.filter((one) => one.do === "place").at(-1).place)), sample };
+      assert.deepEqual(place, { view: "solid", relief: "80", sample });
+      await page.goto(address);
+      await page.evaluate(([place, photo]) => {
+        if (photo) phone.onmessage({ data: JSON.stringify({ photo }) });
+        phone.onmessage({ data: JSON.stringify({ place }) });
+      }, [place, !sample && { url: "photo/1", name: "Ảnh chụp.jpg", for: "file" }]);
+      await page.waitForSelector("#solid:not([hidden])");
+      await settled();
+      assert.deepEqual(await page.evaluate(() => [document.body.dataset.view, document.getElementById("relief").value, document.getElementById("relief-value").textContent]), ["solid", "80", "80%"]);
+      await page.locator("#relief").evaluate((range) => range.dispatchEvent(new Event("change")));
+    }
+    note("came back");
   }
   assert.deepEqual(complaints, []);
   note("all fine");
