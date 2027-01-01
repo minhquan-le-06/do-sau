@@ -13,12 +13,14 @@ The file that is written holds no weights: it says where each of them lies in th
     python -m phong_3d.lean make FULL.onnx LEAN.onnx
     python -m phong_3d.lean predict FULL.onnx LEAN.onnx DATA OUT --name small --photos tune --ways full drop every4     as predict.py keeps its answers
     python -m phong_3d.lean unpack large-lean.zip OUT       what kernel/lean.py brought back, as if predict had been run here
-    python -m phong_3d.lean agree OUT results-lean.json --name small --photos tune --ways drop every4      how far each way is from the full answer
+    python -m phong_3d.lean agree DATA OUT results-lean.json --name small --photos tune --ways drop every4      how far each way is from the full answer
+    python -m phong_3d.lean choose DATA OUT results-lean.json --name small --photos tune --ways weigh2 weigh4   what that does to lengths
     python -m phong_3d.lean score DATA OUT results-lean.json --name small --photos t6 --ways weigh2        lengths through the app, as app.py
     python -m phong_3d.lean speed FULL.onnx LEAN.onnx results-lean.json --name small"""
 import argparse
 import io
 import json
+import math
 import pathlib
 import subprocess
 import sys
@@ -36,19 +38,21 @@ LAST = "/depth_model/encoder/norm/Add_1_output_0"  # what comes out of it
 SIDES = "/depth_model/encoder/Div_output_0", "/depth_model/encoder/Div_1_output_0"  # patches down and across
 
 
-def make(full, lean):
-    """Write the file that takes `keep`, `weigh`, `back` and `grid`."""
+def make(full, lean, every=None):
+    """Write the file that takes `keep`, `weigh`, `back` and `grid`. `every` is written into it for the app, see chosen()."""
     import mmap
 
     import onnx
-    from onnx import TensorProto, helper
+    from onnx import TensorProto, helper, numpy_helper
 
     net = onnx.load(str(full))
     graph = net.graph
     made = {o for n in graph.node for o in n.output}
     if not {TOKENS, LAST, *SIDES} <= made:
         raise ValueError(f"{full} is not the Metric3D file this was written for")
-    blocks, nodes, users = 0, [], {TOKENS: 0, LAST: 0, **dict.fromkeys(SIDES, 0)}
+    maker = {o: n for n in graph.node for o in n.output}
+    constants = {n.output[0]: n.attribute[0].t for n in graph.node if n.op_type == "Constant"} | {weight.name: weight for weight in graph.initializer}
+    scales, blocks, nodes, users = set(), 0, [], {TOKENS: 0, LAST: 0, **dict.fromkeys(SIDES, 0)}
     fresh = {TOKENS: "lean/tokens", LAST: "lean/last", SIDES[0]: "lean/down", SIDES[1]: "lean/across"}
     for node in graph.node:
         decoder = not node.name.startswith("/depth_model/encoder")
@@ -57,8 +61,16 @@ def make(full, lean):
                 node.input[i] = fresh[name]
                 users[name] += 1
         if node.op_type == "Softmax" and not decoder:
-            nodes.append(helper.make_node("Add", [node.input[0], "weigh"], [f"{node.name}/weighed"], f"{node.name}/weigh"))
-            node.input[0] = f"{node.name}/weighed"
+            # query x key + ln(how many) is the same as one more number in each query, 1, and in each key, ln(how many). Adding it afterwards would
+            # take one more table of all patches by all patches.
+            queries = maker[maker[node.input[0]].input[0]]
+            keys = maker[maker[node.input[0]].input[1]]
+            if (queries.op_type, keys.op_type) != ("Mul", "Transpose"):
+                raise ValueError(f"{node.name} is not fed as it was in the files this was written for")
+            for user, more in ((queries, "lean/ones"), (keys, "lean/weigh")):
+                nodes.insert(nodes.index(user), helper.make_node("Concat", [user.input[0], more], [f"{user.name}/more"], f"{user.name}/concat", axis=3))
+                user.input[0] = f"{user.name}/more"
+            scales.add(float(numpy_helper.to_array(constants[queries.input[1]])))
             blocks += 1
         nodes.append(node)
         if TOKENS in node.output:
@@ -67,9 +79,14 @@ def make(full, lean):
             nodes.append(helper.make_node("Gather", [LAST, "back"], [fresh[LAST]], "lean/back", axis=1))
     if not all(users.values()) or not blocks:
         raise ValueError(f"nothing uses {[name for name, count in users.items() if not count]}, {blocks} blocks")
-    zero, one = (helper.make_tensor(f"lean/{name}", TensorProto.INT64, [], [value]) for name, value in (("zero", 0), ("one", 1)))
-    graph.initializer.extend([zero, one])
-    nodes[:0] = [helper.make_node("Gather", ["grid", at.name], [fresh[side]], f"{fresh[side]}/take", axis=0) for side, at in zip(SIDES, (zero, one))]
+    (scale,) = scales  # 1 by the root of the numbers in a query
+    wide = next(math.prod(weight.dims) // 3 for weight in graph.initializer if weight.name.endswith("blocks.0.0.attn.qkv.bias"))
+    for name, kind, dims, values in (("zero", TensorProto.INT64, [], [0]), ("one", TensorProto.INT64, [], [1]), ("column", TensorProto.INT64, [4], [1, 1, -1, 1]), ("heads", TensorProto.INT64, [4], [1, round(wide * scale**2), 1, 1]),
+                                     ("none", TensorProto.FLOAT, [], [0]), ("unscaled", TensorProto.FLOAT, [], [1 / scale])):
+        graph.initializer.append(helper.make_tensor(f"lean/{name}", kind, dims, values))
+    first = [("Gather", ["grid", "lean/zero"], fresh[SIDES[0]]), ("Gather", ["grid", "lean/one"], fresh[SIDES[1]]), ("Reshape", ["weigh", "lean/column"], "lean/once"), ("Expand", ["lean/once", "lean/heads"], "lean/weigh"),
+             ("Mul", ["lean/weigh", "lean/none"], "lean/nothing"), ("Add", ["lean/nothing", "lean/unscaled"], "lean/ones")]
+    nodes[:0] = [helper.make_node(kind, takes, [gives], f"{gives}/make") for kind, takes, gives in first]
     del graph.node[:]
     graph.node.extend(nodes)
     graph.input.extend([helper.make_tensor_value_info("keep", TensorProto.INT64, ["kept"]), helper.make_tensor_value_info("weigh", TensorProto.FLOAT, ["kept"]), helper.make_tensor_value_info("back", TensorProto.INT64, ["seen"]), helper.make_tensor_value_info("grid", TensorProto.INT64, [2])])
@@ -85,6 +102,8 @@ def make(full, lean):
             weight.data_location = TensorProto.EXTERNAL
             for key, value in {"location": pathlib.Path(full).name, "offset": at, "length": len(raw)}.items():
                 weight.external_data.add(key=key, value=str(value))
+    if every:
+        net.metadata_props.add(key="every", value=str(every))
     onnx.save(net, str(lean))
 
 
@@ -101,6 +120,8 @@ def chosen(box, frame=predict.TRAINED, every=0, margin=None, weighed=False):
     kept = inside.copy()
     if every:
         kept |= np.outer(rows % every == every // 2, columns % every == every // 2)
+        if not (kept & ~inside).any():  # next to nothing is empty
+            kept[:] = True
     y, x = np.nonzero(kept)
     part = 0, 0, down, across
     if margin is not None:
@@ -153,10 +174,12 @@ def ask(net, photo, focal, way):
     return out[cut].astype(np.float32) * focal * box[2] / 1000, took
 
 
-def session(path, threads=0, gpu=False):
+def session(path, threads=0, gpu=False, pool=True):
+    """`pool`: keep memory for the next photo, as the runtime does unless told otherwise. Without, it goes back after each step."""
     import onnxruntime
 
     options = onnxruntime.SessionOptions()
+    options.enable_cpu_mem_arena = pool
     options.log_severity_level, options.intra_op_num_threads = 3, threads
     if not gpu:
         return onnxruntime.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
@@ -189,32 +212,54 @@ def unpack(source, out):
 SHAPES = {"upright 3:4": (1440, 1080), "wide 4:3": (1080, 1440), "wide 16:9": (1080, 1920)}
 
 
-def timed(path, way, shape, runs):
+def timed(path, way, shape, runs, pool):
     """In a process of its own, so that the memory is that of one file and one way."""
     import resource
 
     from PIL import Image
 
-    net, photo = session(path), np.asarray(Image.open(pathlib.Path(__file__).resolve().parents[2] / "do-sau" / "phong.jpg").convert("RGB").resize(SHAPES[shape][::-1]))
+    net, photo = session(path, pool=pool), np.asarray(Image.open(pathlib.Path(__file__).resolve().parents[2] / "do-sau" / "phong.jpg").convert("RGB").resize(SHAPES[shape][::-1]))
     ask(net, photo, 1.0, way)
     took = [ask(net, photo, 1.0, way)[1] for _ in range(runs)]
     return {"seconds": round(float(np.median(took)), 3), "peak MB": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)}
 
 
-def agree(out, name, which, ways):
-    """How far each way is from the answer of the whole frame, photo by photo: in depth, and in shape, which is once the size is made equal."""
-    files = sorted(file for file in (out / f"{name}-full").rglob("*.npz") if (file.parent.name == which if which.startswith("tablet") else not file.parent.name.startswith("tablet")))
+def agree(root, out, name, which, ways):
+    """How far each way is from the answer of the whole frame, photo by photo: in depth, and in shape, which is once the size is made equal.
+    In percent, for the middle photo and for the worst one."""
+    from . import steps
+
+    files = [data.answer(out, f"{name}-full", folder, source) for folder, source, _ in steps.photos(root, which)]
+    files = [file for file in files if file.exists()]
     found = {}
     for way in ways:
-        rows = {"upright": [], "wide": []}
+        rows, strays = {"upright": [], "wide": []}, []
         for file in files:
             other = out / f"{name}-{way}" / file.relative_to(out / f"{name}-full")
             if other.exists():
                 before, after = (np.load(each)["z"] for each in (file, other))
                 ratio = data.fit(after, before.shape) / before
-                off = np.abs(ratio - 1)
+                off, rim = np.abs(ratio - 1), np.ones(ratio.shape, bool)
+                rim[6:-6, 6:-6] = False
+                strays.append((off > 0.3, rim))
                 rows["upright" if before.shape[0] > before.shape[1] else "wide"].append([np.median(off), np.percentile(off, 99), np.median(np.abs(ratio / np.median(ratio) - 1))])
         found[way] = {shape: {"photos": len(some), **{what: [round(100 * float(x), 2) for x in (np.median(column), np.max(column))] for what, column in zip(("depth", "depth, 99th of 100 points", "shape"), np.transpose(some))}} for shape, some in rows.items() if some}
+        found[way]["points off by more than 30"] = round(100 * float(np.mean([far.mean() for far, _ in strays])), 3)
+        found[way]["of these in the outer 6 rows"] = round(100 * float(sum((far & rim).sum() for far, rim in strays) / max(1, sum(far.sum() for far, _ in strays))), 1)
+    return found
+
+
+def choose(root, out, name, which, ways):
+    """Lengths of the photos for choosing, as in steps.py with 3 known lengths and all that the app does to the shape: each way against the whole frame, paired, in points of a percent."""
+    from . import steps
+
+    what = "right angles, bend, 3 known"
+    told = {way: [steps.one_photo(job) for job in steps.choose(root, out, f"{name}-{way}", which)] for way in ("full", *ways)}
+    found = {}
+    for way in ways:
+        rows = [(one[0], {"before": one[1][what], "after": other[1][what]}) for one, other in zip(told["full"], told[way], strict=True) if one and what in one[1]]
+        both = steps.compare(rows, "before", "after")
+        found[way] = {"photos": both["photos"], "scenes": both["scenes"], **{key: round(100 * both[key], 2) for key in ("before", "after")}, "difference": [round(100 * x, 2) for x in both["difference"]]}
     return found
 
 
@@ -237,40 +282,42 @@ def score(root, out, name, which, way):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("do", choices=("make", "predict", "pack", "unpack", "agree", "score", "speed", "timed"))
+    parser.add_argument("do", choices=("make", "predict", "pack", "unpack", "agree", "choose", "score", "speed", "timed"))
     parser.add_argument("more", nargs="+")
     parser.add_argument("--name", default="small", choices=("small", "large"))
     parser.add_argument("--photos", default="tune", choices=("t6", "tune", "tablet-test", "tablet-tune"))
     parser.add_argument("--ways", nargs="+", choices=WAYS, default=("full", "drop"))
-    parser.add_argument("--every", type=int, default=1, help="only every so many photos")
+    parser.add_argument("--every", type=int, default=1, help="only every so many photos; for make: what the app is to use, 4 for small and 2 for large")
     parser.add_argument("--part", default="0/1")
     parser.add_argument("--threads", type=int, default=0)
     parser.add_argument("--gpu", action="store_true")
+    parser.add_argument("--no-pool", action="store_true", help="for speed: give memory back after each step")
     parser.add_argument("--runs", type=int, default=5)
     given = parser.parse_args()
-    if given.do in ("agree", "score", "speed"):
+    if given.do in ("agree", "choose", "score", "speed"):
         target = pathlib.Path(given.more.pop())
         results = json.loads(target.read_text()) if target.exists() else {}
         part = results.setdefault(given.do, {})
         keep = lambda: target.write_text(json.dumps(results, indent=1) + "\n")
     if given.do == "make":
-        make(*given.more)
+        make(*given.more, every=given.every if given.every > 1 else None)
     elif given.do == "pack":
         pack(*map(pathlib.Path, given.more), given.name)
     elif given.do == "unpack":
         print(unpack(*map(pathlib.Path, given.more)), "answers")
     elif given.do == "timed":
         full, lean, way, shape = given.more
-        print(json.dumps(timed(full if way == "full" else lean, way, shape, given.runs)))
+        print(json.dumps(timed(full if way == "full" else lean, way, shape, given.runs, not given.no_pool)))
     elif given.do == "speed":
         for shape in SHAPES:
             for way in given.ways:
-                run = subprocess.run([sys.executable, "-m", "phong_3d.lean", "timed", *given.more, way, shape, "--runs", str(given.runs)], check=True, capture_output=True, text=True)
-                part.setdefault(given.name, {}).setdefault(shape, {})[way] = json.loads(run.stdout.splitlines()[-1])
-                print(given.name, shape, way, part[given.name][shape][way], flush=True)
+                run = subprocess.run([sys.executable, "-m", "phong_3d.lean", "timed", *given.more, way, shape, "--runs", str(given.runs), *(["--no-pool"] if given.no_pool else [])], check=True, capture_output=True, text=True)
+                name = f"{way}, memory given back" if given.no_pool else way
+                part.setdefault(given.name, {}).setdefault(shape, {})[name] = json.loads(run.stdout.splitlines()[-1])
+                print(given.name, shape, name, part[given.name][shape][name], flush=True)
                 keep()
-    elif given.do == "agree":
-        part[f"{given.name}, {given.photos}"] = agree(pathlib.Path(given.more[0]), given.name, given.photos, given.ways)
+    elif given.do in ("agree", "choose"):
+        part[f"{given.name}, {given.photos}"] = {"agree": agree, "choose": choose}[given.do](*map(pathlib.Path, given.more), given.name, given.photos, given.ways)
         print(json.dumps(part[f"{given.name}, {given.photos}"], indent=1))
         keep()
     elif given.do == "score":

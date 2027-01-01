@@ -1,0 +1,1323 @@
+{
+ "agree": {
+  "small, tune": {
+   "drop": {
+    "wide": {
+     "photos": 46,
+     "depth": [
+      1.82,
+      9.29
+     ],
+     "depth, 99th of 100 points": [
+      6.67,
+      80.8
+     ],
+     "shape": [
+      0.64,
+      4.42
+     ]
+    },
+    "points off by more than 30": 0.335,
+    "of these in the outer 6 rows": 46.9
+   },
+   "weigh2": {
+    "wide": {
+     "photos": 46,
+     "depth": [
+      0.07,
+      0.52
+     ],
+     "depth, 99th of 100 points": [
+      0.49,
+      6.62
+     ],
+     "shape": [
+      0.03,
+      0.1
+     ]
+    },
+    "points off by more than 30": 0.016,
+    "of these in the outer 6 rows": 84.3
+   },
+   "weigh2-crop2": {
+    "wide": {
+     "photos": 46,
+     "depth": [
+      0.1,
+      0.55
+     ],
+     "depth, 99th of 100 points": [
+      0.88,
+      8.95
+     ],
+     "shape": [
+      0.05,
+      0.13
+     ]
+    },
+    "points off by more than 30": 0.011,
+    "of these in the outer 6 rows": 93.5
+   },
+   "weigh4": {
+    "wide": {
+     "photos": 46,
+     "depth": [
+      0.18,
+      1.09
+     ],
+     "depth, 99th of 100 points": [
+      1.12,
+      13.09
+     ],
+     "shape": [
+      0.08,
+      0.28
+     ]
+    },
+    "points off by more than 30": 0.047,
+    "of these in the outer 6 rows": 88.5
+   },
+   "weigh4-crop2": {
+    "wide": {
+     "photos": 46,
+     "depth": [
+      0.2,
+      1.14
+     ],
+     "depth, 99th of 100 points": [
+      1.41,
+      17.16
+     ],
+     "shape": [
+      0.1,
+      0.3
+     ]
+    },
+    "points off by more than 30": 0.038,
+    "of these in the outer 6 rows": 90.5
+   }
+  },
+  "small, tablet-tune": {
+   "drop": {
+    "upright": {
+     "photos": 19,
+     "depth": [
+      5.79,
+      35.59
+     ],
+     "depth, 99th of 100 points": [
+      16.47,
+      52.59
+     ],
+     "shape": [
+      1.97,
+      7.04
+     ]
+    },
+    "wide": {
+     "photos": 26,
+     "depth": [
+      3.56,
+      16.07
+     ],
+     "depth, 99th of 100 points": [
+      7.83,
+      44.16
+     ],
+     "shape": [
+      1.04,
+      4.05
+     ]
+    },
+    "points off by more than 30": 2.144,
+    "of these in the outer 6 rows": 5.9
+   },
+   "weigh2": {
+    "upright": {
+     "photos": 19,
+     "depth": [
+      0.07,
+      0.35
+     ],
+     "depth, 99th of 100 points": [
+      0.32,
+      1.54
+     ],
+     "shape": [
+      0.03,
+      0.12
+     ]
+    },
+    "wide": {
+     "photos": 26,
+     "depth": [
+      0.07,
+      0.15
+     ],
+     "depth, 99th of 100 points": [
+      0.22,
+      2.3
+     ],
+     "shape": [
+      0.02,
+      0.13
+     ]
+    },
+    "points off by more than 30": 0.001,
+    "of these in the outer 6 rows": 100.0
+   },
+   "weigh2-crop2": {
+    "upright": {
+     "photos": 19,
+     "depth": [
+      0.12,
+      0.62
+     ],
+     "depth, 99th of 100 points": [
+      0.83,
+      2.02
+     ],
+     "shape": [
+      0.07,
+      0.2
+     ]
+    },
+    "wide": {
+     "photos": 26,
+     "depth": [
+      0.07,
+      0.18
+     ],
+     "depth, 99th of 100 points": [
+      0.49,
+      2.61
+     ],
+     "shape": [
+      0.05,
+      0.2
+     ]
+    },
+    "points off by more than 30": 0.006,
+    "of these in the outer 6 rows": 82.1
+   },
+   "weigh4": {
+    "upright": {
+     "photos": 19,
+     "depth": [
+      0.45,
+      1.73
+     ],
+     "depth, 99th of 100 points": [
+      2.51,
+      14.28
+     ],
+     "shape": [
+      0.23,
+      0.75
+     ]
+    },
+    "wide": {
+     "photos": 26,
+     "depth": [
+      0.13,
+      0.62
+     ],
+     "depth, 99th of 100 points": [
+      0.57,
+      4.69
+     ],
+     "shape": [
+      0.05,
+      0.32
+     ]
+    },
+    "points off by more than 30": 0.112,
+    "of these in the outer 6 rows": 100.0
+   },
+   "weigh4-crop2": {
+    "upright": {
+     "photos": 19,
+     "depth": [
+      0.47,
+      1.86
+     ],
+     "depth, 99th of 100 points": [
+      2.74,
+      14.17
+     ],
+     "shape": [
+      0.25,
+      0.7
+     ]
+    },
+    "wide": {
+     "photos": 26,
+     "depth": [
+      0.15,
+      0.62
+     ],
+     "depth, 99th of 100 points": [
+      0.75,
+      4.57
+     ],
+     "shape": [
+      0.07,
+      0.35
+     ]
+    },
+    "points off by more than 30": 0.073,
+    "of these in the outer 6 rows": 98.1
+   }
+  },
+  "large, tune": {
+   "weigh2": {
+    "wide": {
+     "photos": 46,
+     "depth": [
+      0.34,
+      1.23
+     ],
+     "depth, 99th of 100 points": [
+      1.69,
+      98.89
+     ],
+     "shape": [
+      0.15,
+      0.65
+     ]
+    },
+    "points off by more than 30": 0.234,
+    "of these in the outer 6 rows": 96.2
+   },
+   "weigh2-crop2": {
+    "wide": {
+     "photos": 46,
+     "depth": [
+      0.38,
+      1.26
+     ],
+     "depth, 99th of 100 points": [
+      1.83,
+      98.81
+     ],
+     "shape": [
+      0.15,
+      0.67
+     ]
+    },
+    "points off by more than 30": 0.197,
+    "of these in the outer 6 rows": 94.3
+   },
+   "weigh4": {
+    "wide": {
+     "photos": 46,
+     "depth": [
+      1.08,
+      4.81
+     ],
+     "depth, 99th of 100 points": [
+      4.22,
+      64.64
+     ],
+     "shape": [
+      0.4,
+      2.15
+     ]
+    },
+    "points off by more than 30": 0.383,
+    "of these in the outer 6 rows": 73.9
+   },
+   "weigh4-crop2": {
+    "wide": {
+     "photos": 46,
+     "depth": [
+      1.09,
+      4.81
+     ],
+     "depth, 99th of 100 points": [
+      4.22,
+      61.38
+     ],
+     "shape": [
+      0.39,
+      2.1
+     ]
+    },
+    "points off by more than 30": 0.375,
+    "of these in the outer 6 rows": 75.4
+   }
+  },
+  "large, tablet-tune": {
+   "weigh2": {
+    "upright": {
+     "photos": 19,
+     "depth": [
+      0.22,
+      1.69
+     ],
+     "depth, 99th of 100 points": [
+      1.28,
+      2.63
+     ],
+     "shape": [
+      0.13,
+      0.52
+     ]
+    },
+    "wide": {
+     "photos": 26,
+     "depth": [
+      0.18,
+      0.8
+     ],
+     "depth, 99th of 100 points": [
+      1.03,
+      2.99
+     ],
+     "shape": [
+      0.1,
+      0.3
+     ]
+    },
+    "points off by more than 30": 0.247,
+    "of these in the outer 6 rows": 99.4
+   },
+   "weigh2-crop2": {
+    "upright": {
+     "photos": 19,
+     "depth": [
+      0.25,
+      1.69
+     ],
+     "depth, 99th of 100 points": [
+      1.59,
+      3.48
+     ],
+     "shape": [
+      0.15,
+      0.72
+     ]
+    },
+    "wide": {
+     "photos": 26,
+     "depth": [
+      0.19,
+      0.8
+     ],
+     "depth, 99th of 100 points": [
+      1.03,
+      2.89
+     ],
+     "shape": [
+      0.12,
+      0.3
+     ]
+    },
+    "points off by more than 30": 0.16,
+    "of these in the outer 6 rows": 97.8
+   },
+   "weigh4": {
+    "upright": {
+     "photos": 19,
+     "depth": [
+      0.78,
+      3.61
+     ],
+     "depth, 99th of 100 points": [
+      6.4,
+      97.1
+     ],
+     "shape": [
+      0.35,
+      1.22
+     ]
+    },
+    "wide": {
+     "photos": 26,
+     "depth": [
+      0.55,
+      4.89
+     ],
+     "depth, 99th of 100 points": [
+      2.28,
+      14.68
+     ],
+     "shape": [
+      0.31,
+      1.41
+     ]
+    },
+    "points off by more than 30": 0.501,
+    "of these in the outer 6 rows": 97.9
+   },
+   "weigh4-crop2": {
+    "upright": {
+     "photos": 19,
+     "depth": [
+      0.78,
+      3.67
+     ],
+     "depth, 99th of 100 points": [
+      5.0,
+      97.08
+     ],
+     "shape": [
+      0.37,
+      1.36
+     ]
+    },
+    "wide": {
+     "photos": 26,
+     "depth": [
+      0.56,
+      4.89
+     ],
+     "depth, 99th of 100 points": [
+      2.3,
+      8.0
+     ],
+     "shape": [
+      0.31,
+      1.41
+     ]
+    },
+    "points off by more than 30": 0.441,
+    "of these in the outer 6 rows": 98.0
+   }
+  }
+ },
+ "choose": {
+  "small, tune": {
+   "weigh2-crop2": {
+    "photos": 46,
+    "scenes": 38,
+    "before": 5.01,
+    "after": 4.99,
+    "difference": [
+     -0.02,
+     -0.05,
+     0.02
+    ]
+   },
+   "weigh4-crop2": {
+    "photos": 46,
+    "scenes": 38,
+    "before": 5.01,
+    "after": 5.02,
+    "difference": [
+     0.01,
+     -0.01,
+     0.04
+    ]
+   }
+  },
+  "small, tablet-tune": {
+   "weigh2-crop2": {
+    "photos": 45,
+    "scenes": 31,
+    "before": 2.79,
+    "after": 2.8,
+    "difference": [
+     0.01,
+     -0.02,
+     0.03
+    ]
+   },
+   "weigh4-crop2": {
+    "photos": 45,
+    "scenes": 31,
+    "before": 2.79,
+    "after": 2.81,
+    "difference": [
+     0.02,
+     -0.04,
+     0.07
+    ]
+   }
+  },
+  "large, tune": {
+   "weigh2-crop2": {
+    "photos": 46,
+    "scenes": 38,
+    "before": 3.82,
+    "after": 3.86,
+    "difference": [
+     0.04,
+     -0.02,
+     0.1
+    ]
+   },
+   "weigh4-crop2": {
+    "photos": 46,
+    "scenes": 38,
+    "before": 3.82,
+    "after": 4.16,
+    "difference": [
+     0.34,
+     0.23,
+     0.48
+    ]
+   }
+  },
+  "large, tablet-tune": {
+   "weigh2-crop2": {
+    "photos": 45,
+    "scenes": 31,
+    "before": 2.46,
+    "after": 2.44,
+    "difference": [
+     -0.02,
+     -0.05,
+     0.01
+    ]
+   },
+   "weigh4-crop2": {
+    "photos": 45,
+    "scenes": 31,
+    "before": 2.46,
+    "after": 2.49,
+    "difference": [
+     0.03,
+     -0.06,
+     0.13
+    ]
+   }
+  }
+ },
+ "score": {
+  "small, t6, weigh4-crop2": {
+   "read lens, 0 known": {
+    "photos": 184,
+    "scenes": 101,
+    "before": 17.53,
+    "after": 17.58,
+    "difference": [
+     0.06,
+     -0.09,
+     0.26
+    ],
+    "90th percentile": [
+     65.6,
+     65.42
+    ]
+   },
+   "read lens, 1 known": {
+    "photos": 184,
+    "scenes": 101,
+    "before": 6.4,
+    "after": 6.42,
+    "difference": [
+     0.03,
+     -0.04,
+     0.06
+    ],
+    "90th percentile": [
+     34.43,
+     34.39
+    ]
+   },
+   "read lens, 2 known": {
+    "photos": 184,
+    "scenes": 101,
+    "before": 5.82,
+    "after": 5.85,
+    "difference": [
+     0.02,
+     -0.01,
+     0.05
+    ],
+    "90th percentile": [
+     30.91,
+     30.96
+    ]
+   },
+   "read lens, 3 known": {
+    "photos": 184,
+    "scenes": 101,
+    "before": 4.9,
+    "after": 4.91,
+    "difference": [
+     0.01,
+     -0.01,
+     0.03
+    ],
+    "90th percentile": [
+     25.57,
+     25.61
+    ]
+   },
+   "read lens, 5 known": {
+    "photos": 184,
+    "scenes": 101,
+    "before": 4.37,
+    "after": 4.37,
+    "difference": [
+     0.0,
+     -0.02,
+     0.02
+    ],
+    "90th percentile": [
+     23.15,
+     23.27
+    ]
+   },
+   "guessed lens, 0 known": {
+    "photos": 184,
+    "scenes": 101,
+    "before": 18.0,
+    "after": 17.95,
+    "difference": [
+     -0.05,
+     -0.26,
+     0.15
+    ],
+    "90th percentile": [
+     63.4,
+     63.43
+    ]
+   },
+   "guessed lens, 1 known": {
+    "photos": 184,
+    "scenes": 101,
+    "before": 8.8,
+    "after": 8.82,
+    "difference": [
+     0.02,
+     -0.04,
+     0.08
+    ],
+    "90th percentile": [
+     38.91,
+     39.23
+    ]
+   },
+   "guessed lens, 2 known": {
+    "photos": 184,
+    "scenes": 101,
+    "before": 7.72,
+    "after": 7.76,
+    "difference": [
+     0.04,
+     -0.0,
+     0.08
+    ],
+    "90th percentile": [
+     34.1,
+     34.29
+    ]
+   },
+   "guessed lens, 3 known": {
+    "photos": 184,
+    "scenes": 101,
+    "before": 6.67,
+    "after": 6.69,
+    "difference": [
+     0.02,
+     -0.01,
+     0.06
+    ],
+    "90th percentile": [
+     29.53,
+     29.61
+    ]
+   },
+   "guessed lens, 5 known": {
+    "photos": 184,
+    "scenes": 101,
+    "before": 5.99,
+    "after": 6.0,
+    "difference": [
+     0.01,
+     -0.01,
+     0.04
+    ],
+    "90th percentile": [
+     26.58,
+     26.81
+    ]
+   }
+  },
+  "small, tablet-test, weigh4-crop2": {
+   "read lens, 0 known": {
+    "photos": 130,
+    "scenes": 34,
+    "before": 8.28,
+    "after": 8.32,
+    "difference": [
+     0.04,
+     -0.19,
+     0.36
+    ],
+    "90th percentile": [
+     29.04,
+     29.57
+    ]
+   },
+   "read lens, 1 known": {
+    "photos": 130,
+    "scenes": 34,
+    "before": 3.82,
+    "after": 3.88,
+    "difference": [
+     0.06,
+     0.0,
+     0.12
+    ],
+    "90th percentile": [
+     19.49,
+     20.31
+    ]
+   },
+   "read lens, 2 known": {
+    "photos": 130,
+    "scenes": 34,
+    "before": 3.2,
+    "after": 3.28,
+    "difference": [
+     0.07,
+     0.02,
+     0.13
+    ],
+    "90th percentile": [
+     16.39,
+     17.11
+    ]
+   },
+   "read lens, 3 known": {
+    "photos": 130,
+    "scenes": 34,
+    "before": 2.85,
+    "after": 2.9,
+    "difference": [
+     0.04,
+     0.01,
+     0.08
+    ],
+    "90th percentile": [
+     14.72,
+     15.25
+    ]
+   },
+   "read lens, 5 known": {
+    "photos": 130,
+    "scenes": 34,
+    "before": 2.57,
+    "after": 2.61,
+    "difference": [
+     0.04,
+     0.01,
+     0.07
+    ],
+    "90th percentile": [
+     13.37,
+     13.78
+    ]
+   },
+   "guessed lens, 0 known": {
+    "photos": 130,
+    "scenes": 34,
+    "before": 8.25,
+    "after": 8.21,
+    "difference": [
+     -0.03,
+     -0.28,
+     0.24
+    ],
+    "90th percentile": [
+     28.15,
+     28.38
+    ]
+   },
+   "guessed lens, 1 known": {
+    "photos": 130,
+    "scenes": 34,
+    "before": 3.96,
+    "after": 4.02,
+    "difference": [
+     0.06,
+     0.01,
+     0.12
+    ],
+    "90th percentile": [
+     19.96,
+     20.64
+    ]
+   },
+   "guessed lens, 2 known": {
+    "photos": 130,
+    "scenes": 34,
+    "before": 3.33,
+    "after": 3.38,
+    "difference": [
+     0.06,
+     0.0,
+     0.11
+    ],
+    "90th percentile": [
+     16.77,
+     17.33
+    ]
+   },
+   "guessed lens, 3 known": {
+    "photos": 130,
+    "scenes": 34,
+    "before": 2.98,
+    "after": 3.01,
+    "difference": [
+     0.04,
+     0.0,
+     0.08
+    ],
+    "90th percentile": [
+     15.05,
+     15.47
+    ]
+   },
+   "guessed lens, 5 known": {
+    "photos": 130,
+    "scenes": 34,
+    "before": 2.68,
+    "after": 2.71,
+    "difference": [
+     0.03,
+     0.0,
+     0.06
+    ],
+    "90th percentile": [
+     13.53,
+     13.84
+    ]
+   }
+  },
+  "large, t6, weigh2-crop2": {
+   "read lens, 0 known": {
+    "photos": 184,
+    "scenes": 101,
+    "before": 14.96,
+    "after": 15.07,
+    "difference": [
+     0.11,
+     -0.13,
+     0.49
+    ],
+    "90th percentile": [
+     57.87,
+     58.12
+    ]
+   },
+   "read lens, 1 known": {
+    "photos": 184,
+    "scenes": 101,
+    "before": 5.0,
+    "after": 5.04,
+    "difference": [
+     0.04,
+     -0.01,
+     0.09
+    ],
+    "90th percentile": [
+     26.27,
+     26.35
+    ]
+   },
+   "read lens, 2 known": {
+    "photos": 184,
+    "scenes": 101,
+    "before": 4.49,
+    "after": 4.51,
+    "difference": [
+     0.03,
+     -0.01,
+     0.07
+    ],
+    "90th percentile": [
+     24.05,
+     24.01
+    ]
+   },
+   "read lens, 3 known": {
+    "photos": 184,
+    "scenes": 101,
+    "before": 3.83,
+    "after": 3.86,
+    "difference": [
+     0.03,
+     0.01,
+     0.06
+    ],
+    "90th percentile": [
+     19.6,
+     19.75
+    ]
+   },
+   "read lens, 5 known": {
+    "photos": 184,
+    "scenes": 101,
+    "before": 3.41,
+    "after": 3.44,
+    "difference": [
+     0.03,
+     0.01,
+     0.05
+    ],
+    "90th percentile": [
+     17.96,
+     18.03
+    ]
+   },
+   "guessed lens, 0 known": {
+    "photos": 184,
+    "scenes": 101,
+    "before": 15.13,
+    "after": 15.26,
+    "difference": [
+     0.14,
+     -0.04,
+     0.51
+    ],
+    "90th percentile": [
+     51.42,
+     51.42
+    ]
+   },
+   "guessed lens, 1 known": {
+    "photos": 184,
+    "scenes": 101,
+    "before": 7.94,
+    "after": 7.92,
+    "difference": [
+     -0.03,
+     -0.11,
+     0.07
+    ],
+    "90th percentile": [
+     33.82,
+     33.86
+    ]
+   },
+   "guessed lens, 2 known": {
+    "photos": 184,
+    "scenes": 101,
+    "before": 7.0,
+    "after": 6.99,
+    "difference": [
+     -0.01,
+     -0.06,
+     0.05
+    ],
+    "90th percentile": [
+     29.85,
+     29.81
+    ]
+   },
+   "guessed lens, 3 known": {
+    "photos": 184,
+    "scenes": 101,
+    "before": 6.05,
+    "after": 6.07,
+    "difference": [
+     0.02,
+     -0.01,
+     0.06
+    ],
+    "90th percentile": [
+     25.9,
+     25.93
+    ]
+   },
+   "guessed lens, 5 known": {
+    "photos": 184,
+    "scenes": 101,
+    "before": 5.4,
+    "after": 5.44,
+    "difference": [
+     0.03,
+     -0.0,
+     0.07
+    ],
+    "90th percentile": [
+     23.54,
+     23.66
+    ]
+   }
+  },
+  "large, tablet-test, weigh2-crop2": {
+   "read lens, 0 known": {
+    "photos": 130,
+    "scenes": 34,
+    "before": 7.48,
+    "after": 7.51,
+    "difference": [
+     0.03,
+     -0.25,
+     0.23
+    ],
+    "90th percentile": [
+     20.66,
+     20.67
+    ]
+   },
+   "read lens, 1 known": {
+    "photos": 130,
+    "scenes": 34,
+    "before": 3.0,
+    "after": 2.98,
+    "difference": [
+     -0.02,
+     -0.1,
+     0.05
+    ],
+    "90th percentile": [
+     14.45,
+     13.53
+    ]
+   },
+   "read lens, 2 known": {
+    "photos": 130,
+    "scenes": 34,
+    "before": 2.62,
+    "after": 2.58,
+    "difference": [
+     -0.04,
+     -0.08,
+     0.01
+    ],
+    "90th percentile": [
+     12.88,
+     11.99
+    ]
+   },
+   "read lens, 3 known": {
+    "photos": 130,
+    "scenes": 34,
+    "before": 2.37,
+    "after": 2.35,
+    "difference": [
+     -0.02,
+     -0.05,
+     0.01
+    ],
+    "90th percentile": [
+     10.93,
+     10.46
+    ]
+   },
+   "read lens, 5 known": {
+    "photos": 130,
+    "scenes": 34,
+    "before": 2.12,
+    "after": 2.11,
+    "difference": [
+     -0.01,
+     -0.03,
+     0.01
+    ],
+    "90th percentile": [
+     10.09,
+     9.72
+    ]
+   },
+   "guessed lens, 0 known": {
+    "photos": 130,
+    "scenes": 34,
+    "before": 7.48,
+    "after": 7.46,
+    "difference": [
+     -0.02,
+     -0.26,
+     0.16
+    ],
+    "90th percentile": [
+     20.49,
+     20.36
+    ]
+   },
+   "guessed lens, 1 known": {
+    "photos": 130,
+    "scenes": 34,
+    "before": 3.24,
+    "after": 3.19,
+    "difference": [
+     -0.06,
+     -0.11,
+     -0.01
+    ],
+    "90th percentile": [
+     14.84,
+     14.08
+    ]
+   },
+   "guessed lens, 2 known": {
+    "photos": 130,
+    "scenes": 34,
+    "before": 2.82,
+    "after": 2.77,
+    "difference": [
+     -0.05,
+     -0.09,
+     -0.02
+    ],
+    "90th percentile": [
+     13.12,
+     12.29
+    ]
+   },
+   "guessed lens, 3 known": {
+    "photos": 130,
+    "scenes": 34,
+    "before": 2.55,
+    "after": 2.51,
+    "difference": [
+     -0.03,
+     -0.06,
+     -0.01
+    ],
+    "90th percentile": [
+     11.15,
+     10.76
+    ]
+   },
+   "guessed lens, 5 known": {
+    "photos": 130,
+    "scenes": 34,
+    "before": 2.29,
+    "after": 2.26,
+    "difference": [
+     -0.03,
+     -0.05,
+     -0.0
+    ],
+    "90th percentile": [
+     10.32,
+     9.96
+    ]
+   }
+  }
+ },
+ "speed": {
+  "small": {
+   "upright 3:4": {
+    "full": {
+     "seconds": 2.865,
+     "peak MB": 845
+    },
+    "weigh2-crop2": {
+     "seconds": 1.341,
+     "peak MB": 694
+    },
+    "weigh4-crop2": {
+     "seconds": 1.146,
+     "peak MB": 619
+    },
+    "full, memory given back": {
+     "seconds": 2.797,
+     "peak MB": 746
+    },
+    "weigh4-crop2, memory given back": {
+     "seconds": 1.104,
+     "peak MB": 524
+    },
+    "weigh2-crop2, memory given back": {
+     "seconds": 1.311,
+     "peak MB": 519
+    }
+   },
+   "wide 4:3": {
+    "full": {
+     "seconds": 2.803,
+     "peak MB": 847
+    },
+    "weigh2-crop2": {
+     "seconds": 2.278,
+     "peak MB": 1003
+    },
+    "weigh4-crop2": {
+     "seconds": 2.167,
+     "peak MB": 967
+    },
+    "full, memory given back": {
+     "seconds": 2.777,
+     "peak MB": 746
+    },
+    "weigh4-crop2, memory given back": {
+     "seconds": 2.144,
+     "peak MB": 619
+    },
+    "weigh2-crop2, memory given back": {
+     "seconds": 2.233,
+     "peak MB": 628
+    }
+   },
+   "wide 16:9": {
+    "full": {
+     "seconds": 2.747,
+     "peak MB": 850
+    },
+    "weigh2-crop2": {
+     "seconds": 2.84,
+     "peak MB": 784
+    },
+    "weigh4-crop2": {
+     "seconds": 2.824,
+     "peak MB": 784
+    },
+    "full, memory given back": {
+     "seconds": 2.727,
+     "peak MB": 758
+    },
+    "weigh4-crop2, memory given back": {
+     "seconds": 2.879,
+     "peak MB": 808
+    },
+    "weigh2-crop2, memory given back": {
+     "seconds": 2.862,
+     "peak MB": 808
+    }
+   }
+  },
+  "large": {
+   "upright 3:4": {
+    "full": {
+     "seconds": 14.175,
+     "peak MB": 3757
+    },
+    "weigh4-crop2, memory given back": {
+     "seconds": 6.445,
+     "peak MB": 2172
+    },
+    "weigh2-crop2, memory given back": {
+     "seconds": 7.714,
+     "peak MB": 2290
+    }
+   },
+   "wide 4:3": {
+    "full": {
+     "seconds": 14.407,
+     "peak MB": 3725
+    },
+    "weigh4-crop2, memory given back": {
+     "seconds": 11.542,
+     "peak MB": 2580
+    },
+    "weigh2-crop2, memory given back": {
+     "seconds": 11.867,
+     "peak MB": 2583
+    }
+   },
+   "wide 16:9": {
+    "full": {
+     "seconds": 14.08,
+     "peak MB": 3741
+    },
+    "weigh4-crop2, memory given back": {
+     "seconds": 14.8,
+     "peak MB": 2967
+    },
+    "weigh2-crop2, memory given back": {
+     "seconds": 15.011,
+     "peak MB": 2967
+    }
+   }
+  }
+ }
+}

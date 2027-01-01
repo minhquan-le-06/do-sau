@@ -5,7 +5,7 @@ import shutil
 import numpy as np
 import pytest
 
-from phong_3d import data, lean, predict
+from phong_3d import data, lean, predict, steps
 
 MODEL = pathlib.Path(__file__).resolve().parents[2] / "do-sau" / "models" / "metric3d-v2-small-674a6650.onnx"
 SHAPES = {"upright": (4, 3), "square": (1, 1), "wide": (3, 4), "very wide": (9, 16), "very upright": (2, 1)}
@@ -49,13 +49,14 @@ def test_an_answer_is_kept_within_a_part_in_a_thousand(tmp_path):
     assert np.allclose(np.load(tmp_path / "back/small-full/x/a.npz")["z"], z, rtol=2e-4)
 
 
-def test_how_far_apart_is_told_in_depth_and_in_shape(tmp_path):
+def test_how_far_apart_is_told_in_depth_and_in_shape(tmp_path, monkeypatch):
+    monkeypatch.setattr(steps, "photos", lambda root, which: [(tmp_path / "a", "iBims-1", "x")])
     z = np.linspace(1, 5, 64 * 48, dtype=np.float32).reshape(64, 48)
     for way, much in (("full", 1), ("drop", 1.1)):
         target = data.answer(tmp_path, f"small-{way}", tmp_path / "a", "iBims-1")
         target.parent.mkdir(parents=True)
         np.savez(target, z=z * much)
-    (one,) = lean.agree(tmp_path, "small", "tune", ["drop"])["drop"].values()
+    (one,) = lean.agree(tmp_path, tmp_path, "small", "tune", ["drop"])["drop"].values()
     assert one["photos"] == 1 and one["depth"][0] == pytest.approx(10, abs=0.01) and one["shape"][0] < 0.01
 
 

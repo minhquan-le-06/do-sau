@@ -74,6 +74,12 @@ Cần biết khi đọc các số này:
 - Ảnh iPad là khung hình cắt từ video, chọn theo quét laser là nhìn ngang và thấy được phòng. Người dùng được coi là đo và bấm điểm chính xác.
 - Chưa có phòng ở Việt Nam, chưa thử kính trong ảnh thật.
 
+## Chạy nhanh hơn, 01/01/2027
+
+Hơn nửa công sức của Metric3D với một ảnh dọc là dành cho phần khung trống quanh ảnh. Để mạng chỉ xem vài ô trống làm đại diện thì bản Lớn chạy
+7,7 giây thay vì 14,2 giây, bản Nhỏ 1,1 giây thay vì 2,9 giây (ảnh dọc, CPU 4 nhân), còn sai số độ dài đổi không quá 0,04 điểm % khi biết 3 đoạn.
+Không huấn luyện gì. Cách làm, số liệu và phần chưa biết: [ghi chú 08](notes/08-metric3d-bo-phan-vien-trong.md), [`results-lean.json`](results-lean.json).
+
 ## Vì sao cần ba thứ đó
 
 Mô hình không trả ra mét. Nó trả ra `d`, và chỉ hứa rằng `1 / khoảng cách = cỡ × (d + khoảng bù)`.
