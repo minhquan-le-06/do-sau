@@ -4,10 +4,10 @@
 itself takes the lens for}. Either can be missing. Depth is in metres only where the model promises that. Models that take several photos of a room
 have `.together(photos)`: for each photo also how its camera stood (turn, shift: room to camera, in the unit of z). The code is expected on the path:
 
-    da3-*         github.com/ByteDance-Seed/Depth-Anything-3     Apache 2.0 (mono, metric, large-1.1, base, small)
+    da3-*         github.com/ByteDance-Seed/Depth-Anything-3     Apache 2.0 (mono, metric, base, small); weights of large CC BY-NC 4.0
     moge2, moge3  github.com/microsoft/MoGe                      code MIT, weights CC BY-NC-SA 4.0
     map-anything  github.com/facebookresearch/map-anything       Apache 2.0 (the "apache" weights)
-    pi3           github.com/yyfz/Pi3                            BSD 2-Clause
+    pi3           github.com/yyfz/Pi3                            code BSD 3-Clause, weights CC BY-NC 4.0
     anycalib      github.com/javrtg/AnyCalib                     Apache 2.0
     geocalib      github.com/cvg/GeoCalib                        code Apache 2.0, weights CC BY 4.0
 
@@ -229,9 +229,13 @@ def main():
     jobs = data.find_rooms(given.data, 150) if "bench" in given.sets else []
     jobs += data.find_tablet_rooms(given.data, [name for name in given.sets if name != "bench"])
     rooms, lenses = {}, {}
-    for job in data.find_tablet_rooms(given.data, given.together):
+    for job in data.find_tablet_rooms(given.data, [name for name in given.together if name != "ETH3D"]):
         rooms.setdefault(job[2], []).append(job)
     rooms = {scene: some for scene, some in rooms.items() if len(some) > 1}
+    if "ETH3D" in given.together:  # no video frames of a tablet, so these are photos that no model here has learnt from
+        from .rooms import groups
+
+        rooms |= {f"ETH3D {k}": some for k, some in enumerate(groups(given.data, "ETH3D"))}
     if given.few:
         jobs, rooms = jobs[:: max(1, len(jobs) // 6)][:6], dict(list(rooms.items())[:1])
 

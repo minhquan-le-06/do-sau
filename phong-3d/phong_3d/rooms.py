@@ -61,7 +61,7 @@ def one_room(job):
     if len(rooms) < 2:
         return None
     joined = join.join(views)
-    result = {"scene": jobs[0][2], "photos": len(rooms), "groups": [len(group) for group in joined], "turn": [], "errors": {}}
+    result = {"scene": jobs[0][2], "photos": len(rooms), "groups": [len(group) for group in joined], "which": [sorted(group) for group in joined], "turn": [], "errors": {}}
     for group in joined:
         judge(group, rooms, views, places, result)
     return result

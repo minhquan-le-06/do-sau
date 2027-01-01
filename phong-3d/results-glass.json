@@ -1,0 +1,58 @@
+{
+ "pictures": 33,
+ "overlap of the glass found with the true glass": {
+  "CLIPSeg": 0.255,
+  "glass-made": 0.459,
+  "glass-made-photos": 0.465
+ },
+ "as the model says": {
+  "points seen through": [
+   0.5723,
+   0.4506,
+   0.6764
+  ],
+  "distance error elsewhere": 0.0409
+ },
+ "told where the glass is": {
+  "points seen through": [
+   0.3372,
+   0.2289,
+   0.4452
+  ],
+  "distance error elsewhere": 0.0409
+ },
+ "glass found by CLIPSeg": {
+  "points seen through": [
+   0.4235,
+   0.3227,
+   0.5375
+  ],
+  "distance error elsewhere": 0.0445
+ },
+ "glass found by glass-made": {
+  "points seen through": [
+   0.3962,
+   0.2858,
+   0.5157
+  ],
+  "distance error elsewhere": 0.041
+ },
+ "glass found by glass-made-photos": {
+  "points seen through": [
+   0.359,
+   0.2527,
+   0.4877
+  ],
+  "distance error elsewhere": 0.0408
+ },
+ "glass-made against CLIPSeg": [
+  -0.0273,
+  -0.0993,
+  0.0583
+ ],
+ "glass-made-photos against CLIPSeg": [
+  -0.0645,
+  -0.1519,
+  0.0247
+ ]
+}
