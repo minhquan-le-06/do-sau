@@ -78,7 +78,7 @@ def opened(model, kept=None):
 
 
 def errors(jobs, model, folder=None, name=None):
-    """For each photo: its scene, the seconds the model took, and how far off its lengths are, by (way the lens was told, known lengths).
+    """For each photo: what steps.photos() says of it, the seconds the model took, and how far off its lengths are, by (way the lens was told, known lengths).
     With a folder and a name, the depth that was kept there takes the place of the model."""
     kept = Kept() if folder else None
     client, code = opened(model, kept), page()
@@ -104,7 +104,7 @@ def errors(jobs, model, folder=None, name=None):
                 row[some] = np.nan
             for count in COUNTS:
                 rows[way, count] = bench.spread(off[[c == count for c, _ in known]])
-        yield job[2], seconds, rows
+        yield job, seconds, rows
     code.stdin.close()
 
 

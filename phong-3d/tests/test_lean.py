@@ -5,7 +5,7 @@ import shutil
 import numpy as np
 import pytest
 
-from phong_3d import data, lean, predict, steps
+from phong_3d import app, data, lean, predict, steps
 
 MODEL = pathlib.Path(__file__).resolve().parents[2] / "do-sau" / "models" / "metric3d-v2-small-674a6650.onnx"
 SHAPES = {"upright": (4, 3), "square": (1, 1), "wide": (3, 4), "very wide": (9, 16), "very upright": (2, 1)}
@@ -58,6 +58,34 @@ def test_how_far_apart_is_told_in_depth_and_in_shape(tmp_path, monkeypatch):
         np.savez(target, z=z * much)
     one = lean.agree(tmp_path, tmp_path, "small", "tune", ["drop"])["drop"]["upright"]
     assert one["photos"] == 1 and one["depth"][0] == pytest.approx(10, abs=0.01) and one["shape"][0] < 0.01
+
+
+def test_upright_photos_are_told_by_themselves(tmp_path, monkeypatch):
+    """A way that is worse only on upright photos must not hide behind the wide ones."""
+    jobs = [(tmp_path / f"{i}", "iBims-1", f"iBims-1/{i}") for i in range(9)]
+    for i, job in enumerate(jobs):
+        target = data.answer(tmp_path, "small-full", *job[:2])
+        target.parent.mkdir(parents=True, exist_ok=True)
+        np.savez(target, z=np.ones((4, 3) if i < 3 else (3, 4)))
+
+    def errors(some, model, out, name):
+        for i, job in enumerate(some):
+            off = 0.03 if i < 3 and name == "small-drop" else 0.02
+            yield job, [0], {(lens, count): np.full(200, off) for lens in ("read", "guessed") for count in app.COUNTS}
+
+    monkeypatch.setattr(steps, "photos", lambda root, which: jobs)
+    monkeypatch.setattr(app, "errors", errors)
+    told = {some: part["read lens, 3 known"] for some, part in lean.score(tmp_path, tmp_path, "small", "t6", ["drop"])["drop"].items()}
+    assert told["all"]["photos"] == 9 and told["all"]["difference"][0] == 0
+    assert told["upright"]["photos"] == 3 and told["upright"]["difference"][0] == pytest.approx(1) and told["wide"]["difference"] == [0, 0, 0]
+
+
+@pytest.mark.parametrize("size", [(160, 100), (172, 100), (160, 90)])
+def test_nothing_is_left_out_when_hardly_anything_is_empty(size):
+    place = lean.framed(np.zeros((size[1] * 5, size[0] * 5, 3), np.uint8))[1]
+    feed, part = lean.chosen(place, every=4, margin=2, weighed=True)
+    rows, columns = (side // lean.PATCH for side in predict.TRAINED)
+    assert len(feed["keep"]) == lean.OWN + rows * columns and not feed["weigh"].any() and part == (0, 0, rows, columns)
 
 
 @pytest.mark.skipif(not MODEL.exists(), reason="the model file is fetched by the app, once its room tab is used")

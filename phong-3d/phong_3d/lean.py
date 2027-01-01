@@ -32,6 +32,7 @@ import numpy as np
 from . import data, predict
 
 PATCH = 14
+FEW = 1 / 8  # with less of the frame than this empty there is nothing to win, and all of it stays
 OWN = 5  # tokens that belong to no patch: one for the whole picture and four registers
 TOKENS = "/depth_model/encoder/Concat_8_output_0"  # what goes into the first block of the transformer
 LAST = "/depth_model/encoder/norm/Add_1_output_0"  # what comes out of it
@@ -118,10 +119,10 @@ def chosen(box, frame=predict.TRAINED, every=0, margin=None, weighed=False):
     rows, columns = np.arange(down), np.arange(across)
     inside = np.outer((rows * PATCH < top + height) & ((rows + 1) * PATCH > top), (columns * PATCH < left + width) & ((columns + 1) * PATCH > left))
     kept = inside.copy()
+    if every > 1 and (~inside).mean() < FEW:
+        kept[:], margin = True, None
     if every:
         kept |= np.outer(rows % every == every // 2, columns % every == every // 2)
-        if not (kept & ~inside).any():  # next to nothing is empty
-            kept[:] = True
     y, x = np.nonzero(kept)
     part = 0, 0, down, across
     if margin is not None:
@@ -221,7 +222,7 @@ def timed(path, way, shape, runs, pool):
     net, photo = session(path, pool=pool), np.asarray(Image.open(pathlib.Path(__file__).resolve().parents[2] / "do-sau" / "phong.jpg").convert("RGB").resize(SHAPES[shape][::-1]))
     ask(net, photo, 1.0, way)
     took = [ask(net, photo, 1.0, way)[1] for _ in range(runs)]
-    return {"seconds": round(float(np.median(took)), 3), "peak MB": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)}
+    return {"seconds": round(float(np.median(took)), 3), "runs": runs, "peak MB": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)}
 
 
 def agree(root, out, name, which, ways):
@@ -263,20 +264,29 @@ def choose(root, out, name, which, ways):
     return found
 
 
-def score(root, out, name, which, way):
-    """Lengths through the app for the whole frame and for one way, and the paired difference with its 95 % range over scenes. In percent."""
+def score(root, out, name, which, ways):
+    """Lengths through the app for the whole frame and for each way, and the paired difference with its 95 % range over scenes. In percent.
+    Upright photos also by themselves: most is left out of these, and they are the smaller part."""
     from . import app, bench, steps
 
-    model = {"small": "nho", "large": "lon"}[name]
-    before, after = (list(app.errors(steps.photos(root, which), model, out, f"{name}-{each}")) for each in ("full", way))
-    assert [scene for scene, *_ in before] == [scene for scene, *_ in after]
+    jobs, model = steps.photos(root, which), {"small": "nho", "large": "lon"}[name]
+    told = {way: list(app.errors(jobs, model, out, f"{name}-{way}")) for way in ("full", *ways)}
+    shapes = [np.load(data.answer(out, f"{name}-full", *job[:2]))["z"].shape for job, *_ in told["full"]]
     found = {}
-    for told in ("read", "guessed"):
-        for count in app.COUNTS:
-            rows = [(scene, {"before": one[told, count], "after": other[told, count]}) for (scene, _, one), (*_, other) in zip(before, after)]
-            both = steps.compare(rows, "before", "after")
-            tails = [round(100 * float(bench.middle([row[key] for _, row in rows])[1]), 2) for key in ("before", "after")]
-            found[f"{told} lens, {count} known"] = {"photos": both["photos"], "scenes": both["scenes"], **{key: round(100 * both[key], 2) for key in ("before", "after")}, "difference": [round(100 * x, 2) for x in both["difference"]], "90th percentile": tails}
+    for way in ways:
+        assert [job for job, *_ in told["full"]] == [job for job, *_ in told[way]]
+        for some, fits in (("all", lambda high, wide: True), ("upright", lambda high, wide: high > wide), ("wide", lambda high, wide: high <= wide)):
+            part = {}
+            for lens in ("read", "guessed"):
+                for count in app.COUNTS:
+                    rows = [(job[2], {"before": one[lens, count], "after": other[lens, count]}) for (job, _, one), (*_, other), shape in zip(told["full"], told[way], shapes) if fits(*shape)]
+                    if not rows:
+                        continue
+                    both = steps.compare(rows, "before", "after")
+                    tails = [round(100 * float(bench.middle([row[key] for _, row in rows])[1]), 2) for key in ("before", "after")]
+                    part[f"{lens} lens, {count} known"] = {"photos": both["photos"], "scenes": both["scenes"], **{key: round(100 * both[key], 2) for key in ("before", "after")}, "difference": [round(100 * x, 2) for x in both["difference"]], "90th percentile": tails}
+            if part:
+                found.setdefault(way, {})[some] = part
     return found
 
 
@@ -316,15 +326,10 @@ def main():
                 part.setdefault(given.name, {}).setdefault(shape, {})[name] = json.loads(run.stdout.splitlines()[-1])
                 print(given.name, shape, name, part[given.name][shape][name], flush=True)
                 keep()
-    elif given.do in ("agree", "choose"):
-        part[f"{given.name}, {given.photos}"] = {"agree": agree, "choose": choose}[given.do](*map(pathlib.Path, given.more), given.name, given.photos, given.ways)
+    elif given.do in ("agree", "choose", "score"):
+        part[f"{given.name}, {given.photos}"] = {"agree": agree, "choose": choose, "score": score}[given.do](*map(pathlib.Path, given.more), given.name, given.photos, given.ways)
         print(json.dumps(part[f"{given.name}, {given.photos}"], indent=1))
         keep()
-    elif given.do == "score":
-        for way in given.ways:
-            part[f"{given.name}, {given.photos}, {way}"] = found = score(*map(pathlib.Path, given.more), given.name, given.photos, way)
-            print(given.name, given.photos, way, json.dumps(found, indent=1), flush=True)
-            keep()
     else:
         from . import steps
 
