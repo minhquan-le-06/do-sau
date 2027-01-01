@@ -544,7 +544,7 @@ function thing() {
   picked = { photo: state.photo, ground: ground && [...ground], spot: old?.spot ?? subjectSpot(state.depth), back: old?.back };
   if (!old) pick(picked.spot);
   $("no-ground").disabled = !ground;
-  $("no-ground-why").textContent = ground ? "" : "(ảnh này không thấy rõ)";
+  $("no-ground-why").textContent = ground ? "" : "(không thấy trong ảnh này)";
   return picked;
 }
 

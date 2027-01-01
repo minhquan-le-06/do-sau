@@ -69,7 +69,16 @@ const [address, photo, folder] = process.argv.slice(2);
   await page.click("text=Nhiệt");
   await page.waitForFunction((old) => document.getElementById("picture").src !== old, before);
   await save("map");
-  await save("depth16");
+  const depthFile = await save("depth16");
+  const nearest = await page.evaluate(async (src) => { // the nearest place of the photo, away from its border
+    const one = new Image(); one.src = src; await one.decode();
+    const pen = new OffscreenCanvas(40, 30).getContext("2d");
+    pen.drawImage(one, 0, 0, 40, 30);
+    const all = pen.getImageData(0, 0, 40, 30).data;
+    let best = [0, 0.5, 0.5];
+    for (let y = 4; y < 26; y++) for (let x = 4; x < 36; x++) if (all[4 * (y * 40 + x)] > best[0]) best = [all[4 * (y * 40 + x)], (x + 0.5) / 40, (y + 0.5) / 30];
+    return best.slice(1);
+  }, `data:image/png;base64,${fs.readFileSync(depthFile).toString("base64")}`);
 
   before = await source();
   await page.focus("#original");
@@ -90,7 +99,8 @@ const [address, photo, folder] = process.argv.slice(2);
   for (const [view, controls] of Object.entries({
     map: ["#open", "#tab-map", "label:has([value=xam])", '[data-save="map"]', '[data-save="depth16"]', "#original", "label:has([value=ky])"],
     focus: ["#tab-focus", '[data-save="focus"]'],
-    solid: ['[data-save="solid"]', '[data-save="solid-video"]'],
+    cutout: ["label:has([value=colour])", '[data-save="cutout"]'],
+    solid: ["label:has([value=pair])", '[data-save="solid"]', '[data-save="solid-video"]'],
     play: ['[data-toy="lamp"]', '[data-toy="fog"]', "label:has([value=hong])", "#lucky", "#toys-off", '[data-save="play"]', '[data-save="play-video"]'],
   })) {
     await page.click(`#tab-${view}`);
@@ -194,6 +204,114 @@ const [address, photo, folder] = process.argv.slice(2);
   assert(frames.length > 3 && frames.end < frames.halfway / 2, `the 3D video can be played in a loop ${JSON.stringify(frames)}`);
   await page.waitForTimeout(1500);
   await shot("6a-3d-sau-video");
+
+  // Glasses: the red-cyan picture and the pair each hold two eyes, and near things lie further right for the left eye than for the right one.
+  const url = (file) => `data:image/${file.endsWith("png") ? "png" : "jpeg"};base64,${fs.readFileSync(file).toString("base64")}`;
+  /** How well the sideways distance between the eyes' pictures goes along with nearness, over patches with something to see in them. */
+  const eyesApart = (file, kind) => page.evaluate(async ([file, near, kind]) => {
+    const W = 800, load = async (src) => { const one = new Image(); one.src = src; await one.decode(); return one; };
+    const picture = await load(file), map = await load(near), half = kind === "pair" ? picture.naturalWidth / 2 : picture.naturalWidth;
+    const H = Math.round((W * picture.naturalHeight) / half), pen = new OffscreenCanvas(W, H).getContext("2d", { willReadFrequently: true });
+    const grey = (source, from, channel) => {
+      pen.drawImage(source, from, 0, source === map ? map.naturalWidth : half, source.naturalHeight, 0, 0, W, H);
+      return Float32Array.from({ length: W * H }, (_, i) => 0).map(((data) => (_, i) => data[i * 4 + channel])(pen.getImageData(0, 0, W, H).data));
+    };
+    const left = grey(picture, 0, kind === "pair" ? 1 : 0), right = grey(picture, kind === "pair" ? half : 0, 1), depth = grey(map, 0, 0);
+    const P = 20, R = 40, shifts = [], nears = [];
+    const alike = (x, y, d) => {
+      let a = 0, b = 0, aa = 0, bb = 0, ab = 0, n = 0;
+      for (let j = y - P; j <= y + P; j += 2) for (let i = x - P; i <= x + P; i += 2) {
+        const u = left[j * W + i], v = right[j * W + i + d];
+        a += u; b += v; aa += u * u; bb += v * v; ab += u * v; n++;
+      }
+      return aa / n - (a / n) ** 2 < 150 ? NaN : (ab / n - (a * b) / n / n) / Math.sqrt((aa / n - (a / n) ** 2) * (bb / n - (b / n) ** 2) + 1);
+    };
+    for (let y = P + 20; y < H - P - 20; y += 30) for (let x = P + R + 30; x < W - P - R - 30; x += 30) {
+      let best = -1, at = 0;
+      for (let d = -R; d <= R; d++) { const now = alike(x, y, d); if (now > best) [best, at] = [now, d]; }
+      if (best > 0.9) shifts.push(-at), nears.push(depth[y * W + x]);
+    }
+    const mean = (list) => list.reduce((sum, one) => sum + one, 0) / list.length, a = mean(shifts), b = mean(nears);
+    const part = (f) => mean(shifts.map((_, i) => f(shifts[i] - a, nears[i] - b)));
+    return { patches: shifts.length, goesAlong: part((u, v) => u * v) / Math.sqrt(part((u) => u * u) * part((_, v) => v * v)), from: Math.min(...shifts), to: Math.max(...shifts), width: picture.naturalWidth, height: picture.naturalHeight };
+  }, [url(file), url(depthFile), kind]);
+  await page.mouse.move(3, 300);
+  for (const kind of ["glasses", "pair"]) {
+    await page.click(`label:has([name=eyes][value=${kind}])`);
+    await page.waitForTimeout(1500);
+    await shot(`6b-3d-${kind}`);
+    const seen = await eyesApart(await save("solid"), kind);
+    console.log(kind, JSON.stringify(seen));
+    assert(seen.patches > 30 && seen.goesAlong > 0.7 && seen.to - seen.from > 4, `${kind}: near things don't stand out`);
+    if (kind === "pair") assert(Math.abs(seen.width / 2 / seen.height - natural[0] / natural[1]) < 0.02, "each eye of the pair sees the whole photo");
+  }
+  await page.click('label:has([name=eyes][value=""])');
+
+  // Cutting out: a click picks the thing, the ruler and the slider say how deep it is, and what is saved is the photo's own size.
+  before = await page.getAttribute("#picture", "src");
+  await page.click("#tab-cutout");
+  await page.waitForFunction((old) => document.getElementById("picture").src !== old, before);
+  await source();
+  /** The colours at these places (shares of width and height) of a saved picture, its size, and how much of it is see-through. */
+  const colours = (file, places) => page.evaluate(async ([src, places]) => {
+    const one = new Image(); one.src = src; await one.decode();
+    const { naturalWidth: w, naturalHeight: h } = one, pen = new OffscreenCanvas(w, h).getContext("2d", { willReadFrequently: true });
+    pen.drawImage(one, 0, 0);
+    const all = pen.getImageData(0, 0, w, h).data;
+    let clear = 0, clearest = -1;
+    for (let i = 3; i < all.length; i += 4) if (all[i] === 0) clear++, clearest = clearest < 0 && (i >> 2) % w > 20 && i / 4 / w > 20 ? i >> 2 : clearest;
+    return { w, h, clear: clear / w / h, hole: [((clearest % w) + 0.5) / w, (Math.floor(clearest / w) + 0.5) / h], at: places.map(([x, y]) => [...all.slice(4 * (Math.floor(y * h) * w + Math.floor(x * w)), 4 * (Math.floor(y * h) * w + Math.floor(x * w)) + 4)]) };
+  }, [url(file), places]);
+  const cutBox = await page.locator("#frame").boundingBox();
+  const spot = nearest; // the nearest place of the photo, which is certainly in front of something
+  await page.mouse.click(cutBox.x + cutBox.width * spot[0], cutBox.y + cutBox.height * spot[1]);
+  await settled();
+  await source();
+  await shot("6c-tach-nen");
+  const cut = await colours(await save("cutout"), [spot]), own = await colours(photo, []);
+  console.log("cut-out:", JSON.stringify(cut));
+  assert.deepEqual([cut.w, cut.h], [own.w, own.h], "the cut-out has the photo's own size");
+  assert(cut.at[0][3] > 250, "what was clicked is kept");
+  assert(cut.clear > 0.05 && cut.clear < 0.99, `the rest is see-through (${cut.clear})`);
+  // Every control changes the picture: the ruler, the slider in front, and keeping more than the thing clicked.
+  const changes = async (what, act) => {
+    const old = await source();
+    await act();
+    await page.waitForFunction((old) => document.getElementById("picture").src !== old, old).catch(() => assert.fail(`${what} changes nothing`));
+    await settled();
+    return source();
+  };
+  await changes("the ruler", async () => (await page.focus("#handle"), page.keyboard.press("PageUp")));
+  await changes("the slider in front", () => page.fill("#before", "30"));
+  await changes("the slider back", () => page.fill("#before", "0"));
+  await page.mouse.click(cutBox.x + cutBox.width * spot[0], cutBox.y + cutBox.height * spot[1]);
+  await settled();
+  // A new backdrop: one colour, then another photo.
+  await page.click("label:has([name=backdrop][value=colour])");
+  await page.fill("#backdrop-colour", "#20c040");
+  await page.waitForTimeout(500);
+  await shot("6d-nen-mau");
+  const coloured = await colours(await save("cutout"), [spot, cut.hole]);
+  const like = (a, b) => a.slice(0, 3).every((value, i) => Math.abs(value - b[i]) < 14);
+  assert(like(coloured.at[1], [0x20, 0xc0, 0x40]), `the backdrop has the chosen colour (${coloured.at[1]})`);
+  assert(like(coloured.at[0], cut.at[0]), "what was clicked keeps its colours");
+  assert.deepEqual([coloured.w, coloured.h], [own.w, own.h]);
+  const onScreen = `data:image/png;base64,${(await page.locator("#frame").screenshot()).toString("base64")}`;
+  const screened = await page.evaluate(async ([src, [x, y]]) => {
+    const one = new Image(); one.src = src; await one.decode();
+    const pen = new OffscreenCanvas(one.naturalWidth, one.naturalHeight).getContext("2d");
+    pen.drawImage(one, 0, 0);
+    return [...pen.getImageData(Math.floor(x * one.naturalWidth), Math.floor(y * one.naturalHeight), 1, 1).data];
+  }, [onScreen, cut.hole]);
+  assert(like(screened, [0x20, 0xc0, 0x40]), `the page shows the chosen colour too (${screened})`);
+  const flat = await page.evaluate(() => { const pen = Object.assign(document.createElement("canvas"), { width: 300, height: 500 }), on = pen.getContext("2d"); on.fillStyle = "#c02060"; on.fillRect(0, 0, 300, 500); return pen.toDataURL("image/png").split(",")[1]; });
+  await page.setInputFiles("#backdrop-file", { name: "nen.png", mimeType: "image/png", buffer: Buffer.from(flat, "base64") });
+  await page.waitForTimeout(800);
+  await shot("6e-nen-anh");
+  const onPhoto = await colours(await save("cutout"), [spot, cut.hole]);
+  assert(like(onPhoto.at[1], [0xc0, 0x20, 0x60]) && like(onPhoto.at[0], cut.at[0]), `the other photo lies behind (${onPhoto.at})`);
+  await page.click('label:has([name=backdrop][value=none])');
+  console.log("cut-out, backdrops, glasses: OK");
 
   // Toys. With all of them off the photo shows unchanged; each one changes it, and so does moving it.
   /** How much the canvas differs from `other`, another shot of it or the address of a picture, per colour value of 0 to 255. */
