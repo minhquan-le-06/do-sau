@@ -228,13 +228,14 @@ def cut(depth):
 GROUND = 0.03  # what stands out less than this from the floor or table counts as part of it
 
 
-def cutout(photo, depth, share, low, high, spot=None, ground=None):
+def cutout(photo, depth, share, low, high, spot=None, ground=None, marks=()):
     """What lies between the depths `low` and `high`, as a see-through picture (red, green, blue, cover).
 
     A point at an edge, such as a hair, shows a bit of the thing and a bit of what is behind it: it counts by the `share` of the
     side that is chosen, and its colour is cleaned of the other side, or the old background would follow as a rim.
     `low` 0 and `high` 1 are no limits. `ground`: the depth of the floor or table as x * across + y * down + start, x and y from 0 to 1;
-    what lies on it goes too. `spot`: x and y from 0 to 1; then only the thing that is joined to the point there stays."""
+    what lies on it goes too. `spot`: x and y from 0 to 1; then only the thing that is joined to the point there stays.
+    `marks`: what the person painted, oldest first, see _painted()."""
     cover, nearest = np.zeros(depth.shape, np.float32), np.full(depth.shape, low if low > 0 else -1, np.float32)
     if ground is not None:
         height, width = depth.shape
@@ -247,6 +248,9 @@ def cutout(photo, depth, share, low, high, spot=None, ground=None):
         cover += chosen * part
     if spot is not None:
         cover *= _joined(cover > 0.5, *spot)
+    for keep, size, *points in marks:
+        part = _painted(cover.shape, size, points)
+        cover = np.maximum(cover, part) if keep else np.minimum(cover, 1 - part)
     colour = np.asarray(photo).astype(np.float32)
     reach = max(1, round(max(depth.shape) * 0.015))
     own, rest = cover[..., None], 1 - cover[..., None]
@@ -261,6 +265,25 @@ def cutout(photo, depth, share, low, high, spot=None, ground=None):
     out = np.clip(np.dstack([colour, cover * 255]) + 0.5, 0, 255).astype(np.uint8)
     out[out[..., 3] == 0] = 0  # or the old background could be read from the file
     return out
+
+
+def _painted(shape, size, points):
+    """1 where a round brush went along the points x, y, x, y, ... (0 to 1), softer at its rim. `size`: its radius as a part of the photo's long side."""
+    height, width = shape
+    long = max(shape)
+    radius, soft = size * long, max(1, long * 0.002)
+    x, y = np.array(points[::2]) * width, np.array(points[1::2]) * height
+    part = np.zeros(shape, np.float32)
+    for i in range(max(1, len(x) - 1)):
+        (left, right), (top, bottom) = (sorted((along[i], along[min(i + 1, len(x) - 1)])) for along in (x, y))
+        x0, x1 = (min(max(int(at), 0), width) for at in (left - radius - soft, right + radius + soft + 1))
+        y0, y1 = (min(max(int(at), 0), height) for at in (top - radius - soft, bottom + radius + soft + 1))
+        across, down = np.arange(x0, x1) + 0.5 - x[i], (np.arange(y0, y1) + 0.5 - y[i])[:, None]
+        dx, dy = x[min(i + 1, len(x) - 1)] - x[i], y[min(i + 1, len(x) - 1)] - y[i]
+        along = np.clip((across * dx + down * dy) / max(dx * dx + dy * dy, 1e-9), 0, 1)  # the closest point of the line, from its start to its end
+        away = np.sqrt((across - along * dx) ** 2 + (down - along * dy) ** 2)
+        part[y0:y1, x0:x1] = np.maximum(part[y0:y1, x0:x1], np.clip((radius - away) / soft + 0.5, 0, 1))
+    return part
 
 
 def _joined(chosen, x, y):

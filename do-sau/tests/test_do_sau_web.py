@@ -14,7 +14,8 @@ from do_sau import imaging, model
 HERE = pathlib.Path(__file__).parent
 STATIC = HERE.parent / "do_sau" / "static"
 # low, high, spot, ground: as the page asks for them
-CUTOUTS = {"behind": [0.3, 1, None, None], "between": [0.35, 0.8, [0.25, 0.5], None], "ground": [0, 1, [0.72, 0.5], [0.02, 0.2, 0.0]], "nothing": [0.5, 0.5, [0.1, 0.1], None]}
+CUTOUTS = {"behind": [0.3, 1, None, None], "between": [0.35, 0.8, [0.25, 0.5], None], "ground": [0, 1, [0.72, 0.5], [0.02, 0.2, 0.0]], "nothing": [0.5, 0.5, [0.1, 0.1], None],
+           "painted": [0.3, 1, [0.5, 0.9], None, [[1, 0.06, 0.1, 0.1, 0.5, 0.3, 0.45, 0.02], [0, 0.03, 0.3, 0.2], [0, 0.1, 0.9, 1, 1, 0.8], [1, 0.01, 0.95, 0.9]]]}
 FOCUSES = [0.1, 0.5, 0.9]  # on what is behind, in the middle, on what is in front
 
 

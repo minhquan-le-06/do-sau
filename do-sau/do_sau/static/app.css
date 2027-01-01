@@ -90,7 +90,7 @@ button.main:active:not(:disabled) { background: #0a2b4d; }
 
 #figure { display: flex; gap: 14px; }
 #frame { position: relative; background: #0a1f3c; }
-#picture, #solid, #play, #space, #lines { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; }
+#picture, #beneath, #strokes, #solid, #play, #space, #lines { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; }
 #solid, #play, #space, #lines { touch-action: none; }
 #solid, #space { cursor: grab; }
 #play { cursor: crosshair; }
@@ -100,6 +100,11 @@ body:is([data-view="focus"], [data-view="cutout"]) #picture { cursor: crosshair;
 body[data-view="cutout"] #frame { background: repeating-conic-gradient(#c3ccd1 0 25%, #fff 0 50%) 0 0 / 24px 24px; }
 body[data-view="cutout"] #aim { animation: seen 1.6s ease-in forwards; } /* or it would hide part of what was cut out */
 @keyframes seen { 50% { opacity: 1; } to { opacity: 0; } }
+#beneath { opacity: 0.35; }
+#strokes { pointer-events: none; }
+#brush { position: absolute; transform: translate(-50%, -50%); border: 1.5px solid #fff; outline: 1.5px solid var(--magenta); border-radius: 50%; pointer-events: none; }
+body[data-brushing] #picture { touch-action: none; }
+body[data-brushing] #frame { overflow: hidden; }
 #solid { object-fit: contain; } /* a picture for each eye is half as tall as the frame */
 #busy { position: absolute; left: 0; bottom: 0; padding: 8px 14px 10px; background: var(--sheet); font-weight: 600; pointer-events: none; overflow: hidden; }
 #busy::after { content: ""; position: absolute; left: 0; bottom: 0; width: 40%; height: 3px; background: var(--deep); animation: busy 1s ease-in-out infinite alternate; }

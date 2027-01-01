@@ -367,7 +367,7 @@ function drawContours(colour, depth, width, height, contours) {
 }
 
 /** What lies between two depths, with its cover as the fourth number of each point. See cutout() in imaging.py. */
-export function cutout(pixels, depth, shares, width, height, low, high, spot, ground) {
+export function cutout(pixels, depth, shares, width, height, low, high, spot, ground, marks = []) {
   const count = depth.length, cover = new Float32Array(count), nearest = new Float32Array(count).fill(low > 0 ? low : -1);
   if (ground)
     for (let i = 0; i < count; i++) {
@@ -388,6 +388,7 @@ export function cutout(pixels, depth, shares, width, height, low, high, spot, gr
       for (let i = 0; i < count; i++) if (!near[i] || (chosen[i] && !thing[i])) cover[i] = 0;
     }
   }
+  for (const [keep, size, ...points] of marks) paint(cover, width, height, keep, size, points);
   const reach = Math.max(1, pythonRound(Math.max(width, height) * 0.015)), rest = cover.map((value) => 1 - value);
   // The colour of either side near every point, mostly from points that are all on it.
   const weights = [cover, rest].map((part) => part.map((value) => value ** 8)), wholes = weights.map((weight) => average(weight, width, height, reach));
@@ -404,6 +405,28 @@ export function cutout(pixels, depth, shares, width, height, low, high, spot, gr
     if (!out[i * 4 + 3]) out.fill(0, i * 4, i * 4 + 3); // or the old background could be read from the file
   }
   return out;
+}
+
+/** One stroke of the brush over the cover. See _painted() in imaging.py. */
+function paint(cover, width, height, keep, size, points) {
+  const long = Math.max(width, height), radius = size * long, soft = Math.max(1, long * 0.002), last = points.length / 2 - 1;
+  const part = new Map(); // row: what the stroke covers there. A stroke crosses itself, but counts only once at every point
+  for (let i = 0; i < Math.max(1, last); i++) {
+    const next = Math.min(i + 1, last), [x, toX] = [i, next].map((k) => points[2 * k] * width), [y, toY] = [i, next].map((k) => points[2 * k + 1] * height);
+    const [dx, dy] = [toX - x, toY - y], [x0, x1] = [Math.min(x, toX) - radius - soft, Math.max(x, toX) + radius + soft + 1].map((at) => clamp(Math.trunc(at), 0, width));
+    const [y0, y1] = [Math.min(y, toY) - radius - soft, Math.max(y, toY) + radius + soft + 1].map((at) => clamp(Math.trunc(at), 0, height));
+    for (let row = y0; row < y1; row++) {
+      if (!part.has(row)) part.set(row, new Float32Array(width));
+      const line = part.get(row), down = row + 0.5 - y;
+      for (let column = x0; column < x1; column++) {
+        const across = column + 0.5 - x, along = clamp((across * dx + down * dy) / Math.max(dx * dx + dy * dy, 1e-9), 0, 1);
+        const covered = clamp((radius - Math.hypot(across - along * dx, down - along * dy)) / soft + 0.5, 0, 1);
+        if (covered > line[column]) line[column] = covered;
+      }
+    }
+  }
+  for (const [row, line] of part)
+    for (let column = 0, at = row * width; column < width; column++, at++) cover[at] = keep ? Math.max(cover[at], line[column]) : Math.min(cover[at], 1 - line[column]);
 }
 
 // Refocus. See refocus() in imaging.py for why the photo is blurred in layers.

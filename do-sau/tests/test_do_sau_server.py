@@ -154,6 +154,23 @@ def test_cutout_over_the_network(client):
         assert client.get(f"{base}?{wrong}").status_code == 400
 
 
+def test_what_is_painted_by_hand_has_the_last_word(client):
+    base = f"/api/photos/{client.post('/api/photos', content=jpeg()).json()['id']}/cutout"
+    plain, painted = (np.asarray(picture(client.get(f"{base}?low=0.5{more}"))).astype(int) for more in ("", "&marks=1,0.05,0.3,0.1,0.6,0.1;0,0.05,0.5,0.9;0,0.02,0.6,0.1"))
+    height, width = plain.shape[:2]
+    at = lambda picture, x, y: picture[int(y * height), int(x * width)]  # noqa: E731
+    photo = np.asarray(picture(client.get(base)))  # without limits everything stays
+    assert at(plain, 0.45, 0.1)[3] == 0 and at(painted, 0.45, 0.1)[3] == 255 and np.abs(at(painted, 0.45, 0.1) - at(photo, 0.45, 0.1)).max() <= 1
+    assert at(plain, 0.5, 0.9)[3] == 255 and not at(painted, 0.5, 0.9).any()
+    assert at(painted, 0.6, 0.1)[3] == 0 and at(painted, 0.64, 0.1)[3] == 255  # a later stroke goes over an earlier one
+    far = np.ones((height, width), bool)
+    far[: height // 3] = far[height * 2 // 3 :] = False
+    assert np.array_equal(plain[far], painted[far])
+    assert client.get(f"{base}?marks=" + ";".join(["1,0.05" + ",0.1234,0.4321" * 249] * 9)).status_code == 200  # a long address too
+    for wrong in ("1", "1,0.1,0.5", "2,0.1,0.5,0.5", "1,0.1,0.5,1.5", "1,0.1,nan,0", "a", "1,0.1,0.5,0.5;;,", ";".join(["1,0.1" + ",0.5" * 998] * 6)):
+        assert client.get(f"{base}?marks={wrong}").status_code == 400, wrong[:30]
+
+
 def test_options_change_the_picture(client):
     base = f"/api/photos/{client.post('/api/photos', content=jpeg()).json()['id']}"
     assert client.get(f"{base}/map").content != client.get(f"{base}/map?palette=nhiet").content

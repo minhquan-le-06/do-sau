@@ -25,6 +25,7 @@ STATIC = pathlib.Path(__file__).parent / "static"
 MAX_UPLOAD = 60 * 1024 * 1024
 KEEP = 4  # photos held in memory
 PREVIEW = 1280  # long side of what the page shows; downloads use the full size
+MOST_MARKS = 5000  # numbers in all strokes of the brush together
 DRAFT = {"map": 800, "focus": 480, "cutout": 640}  # the same for the small pictures that are shown first
 
 
@@ -314,6 +315,7 @@ def create_app(loader=None, hosts=("127.0.0.1", "localhost"), rooms=None):
             "high": number(request, "high", 1, 0, 1),
             "spot": numbers(request, "spot", 2, 0, 1),
             "ground": numbers(request, "ground", 3, -100, 100),
+            "marks": strokes(request, "marks"),
         }
         if view not in VIEWS:
             raise HTTPException(404, "Không có kiểu xem này.")
@@ -363,7 +365,7 @@ VIEWS = {
     "photo": ("jpg", lambda s, photo, depth, o: (np.asarray(photo), s.profile)),
     "map": ("png", lambda s, photo, depth, o: (imaging.draw_map(depth, o["palette"], o["contours"]), None)),
     "focus": ("jpg", lambda s, photo, depth, o: (imaging.refocus(photo, depth, imaging.fit_to_photo(s.share, photo), o["focus"], o["strength"]), s.profile)),
-    "cutout": ("png", lambda s, photo, depth, o: (imaging.cutout(photo, depth, imaging.fit_to_photo(s.share, photo), o["low"], o["high"], o["spot"], o["ground"]), s.profile)),
+    "cutout": ("png", lambda s, photo, depth, o: (imaging.cutout(photo, depth, imaging.fit_to_photo(s.share, photo), o["low"], o["high"], o["spot"], o["ground"], o["marks"]), s.profile)),
     "depth": ("png", lambda s, photo, depth, o: (np.round(depth * 255).astype(np.uint8), None)),
     "relief": ("png", lambda s, photo, depth, o: (np.round(imaging.relief(depth) * 255).astype(np.uint8), None)),
     "deep": ("png", lambda s, photo, depth, o: (imaging.for_toys(imaging.cut(depth), imaging.fit_to_photo(s.share, photo, PREVIEW)), None)),
@@ -386,6 +388,18 @@ def number(request, name, default, low, high):
     if not low <= value <= high:
         raise HTTPException(400, f"Giá trị '{name}' phải từ {low} đến {high}.")
     return value
+
+
+def strokes(request, name):
+    """What was painted on the photo: strokes with ; between them, each as keep (1) or not (0), size of the brush, x, y, x, y, ..."""
+    try:
+        marks = [[float(value) for value in stroke.split(",")] for stroke in request.query_params.get(name, "").split(";") if stroke]
+    except ValueError:
+        marks = [[]]
+    right = all(len(mark) >= 4 and len(mark) % 2 == 0 and mark[0] in (0, 1) and all(0 <= value <= 1 for value in mark) for mark in marks)
+    if not right or sum(map(len, marks)) > MOST_MARKS:
+        raise HTTPException(400, f"Giá trị '{name}' không phải là các nét cọ trên ảnh.")
+    return marks
 
 
 def numbers(request, name, count, low, high):
