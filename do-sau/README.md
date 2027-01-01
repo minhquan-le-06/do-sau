@@ -158,6 +158,17 @@ Mép vật, đo trên 125 ảnh chân dung có đường viền tách bằng tay
 
 Chạy lại: `python tests/score_edges.py`.
 
+Tách nền, trên cùng 125 ảnh chân dung, mở bằng chính trang của app. Phần chung là phần mà ảnh tách và đường viền tách tay cùng giữ, chia cho phần
+mà ít nhất một bên giữ (100% là trùng khít):
+
+| | Vừa mở tab, chưa bấm | Bấm một lần vào người |
+| --- | --- | --- |
+| Phần chung ở ảnh giữa | 98,0% | 98,1% |
+| Số ảnh có phần chung trên 90% | 77% | 80% |
+| Số ảnh cắt sai nhiều (phần chung dưới 70%) | 11% | 10% |
+
+Các ảnh sai nhiều phần lớn là người tựa vào tường, ngồi trên bệ hay đứng sát lan can: ở chỗ chạm nhau, người và vật gần xa như nhau nên app không biết cắt ở đâu. Chạy lại: `python tests/score_cutout.py`.
+
 ## Giới hạn
 
 - Độ sâu là tương đối trong từng ảnh (0 là xa nhất, 100 là gần nhất), không phải mét. Chỉ tab Phòng có mét.
