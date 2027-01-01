@@ -399,7 +399,10 @@ export function cutout(pixels, depth, shares, width, height, low, high, spot, gr
       out[i * 4 + c] = Math.floor(clamp(mine + cover[i] * (own - mine * cover[i] - theirs * rest[i]), 0, 255) + 0.5);
     }
   }
-  for (let i = 0; i < count; i++) out[i * 4 + 3] = Math.floor(cover[i] * 255 + 0.5);
+  for (let i = 0; i < count; i++) {
+    out[i * 4 + 3] = Math.floor(cover[i] * 255 + 0.5);
+    if (!out[i * 4 + 3]) out.fill(0, i * 4, i * 4 + 3); // or the old background could be read from the file
+  }
   return out;
 }
 

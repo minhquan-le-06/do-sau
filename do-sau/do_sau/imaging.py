@@ -258,7 +258,9 @@ def cutout(photo, depth, share, low, high, spot=None, ground=None):
 
     thing, behind = around(own), around(rest)
     colour = thing + own * (colour - thing * own - behind * rest)
-    return np.clip(np.dstack([colour, cover * 255]) + 0.5, 0, 255).astype(np.uint8)
+    out = np.clip(np.dstack([colour, cover * 255]) + 0.5, 0, 255).astype(np.uint8)
+    out[out[..., 3] == 0] = 0  # or the old background could be read from the file
+    return out
 
 
 def _joined(chosen, x, y):

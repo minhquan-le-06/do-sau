@@ -167,7 +167,8 @@ mà ít nhất một bên giữ (100% là trùng khít):
 | Số ảnh có phần chung trên 90% | 77% | 80% |
 | Số ảnh cắt sai nhiều (phần chung dưới 70%) | 11% | 10% |
 
-Các ảnh sai nhiều phần lớn là người tựa vào tường, ngồi trên bệ hay đứng sát lan can: ở chỗ chạm nhau, người và vật gần xa như nhau nên app không biết cắt ở đâu. Chạy lại: `python tests/score_cutout.py`.
+Các ảnh sai nhiều phần lớn là người tựa vào tường, ngồi trên bệ hay đứng sát lan can: ở chỗ chạm nhau, người và vật gần xa như nhau nên app không biết cắt ở đâu. Các ngưỡng của phần này
+được chọn trên vài ảnh khác, không phải 125 ảnh này. Chạy lại: `python tests/score_cutout.py`.
 
 ## Giới hạn
 
@@ -177,6 +178,7 @@ Các ảnh sai nhiều phần lớn là người tựa vào tường, ngồi tr�
 - Ảnh đã cắt bớt mà vẫn còn ghi ống kính thì app dùng nhầm ống kính, trừ khi tệp cũng ghi cỡ ảnh gốc.
 - Ảnh lớn được thu về cạnh dài 3072 pixel trên máy, 2048 trong trình duyệt.
 - Với cửa kính và gương, app thấy cảnh ở phía sau hoặc trong gương chứ không thấy mặt kính. Đây là kiểu sai nặng nhất trong bài đo.
+- Bỏ sàn, mặt bàn có thể lấy luôn phần thấp của vật nằm sát mặt đó, như vành đĩa dưới tách cà phê. Bị vậy thì bỏ dấu ở ô này.
 - Tách nền cắt theo gần xa, không nhận ra vật là gì: hai vật chạm nhau ở cùng khoảng cách sẽ dính vào nhau, và vật dựa sát tường thì khó cắt.
 - Ảnh cho kính được dựng từ một ảnh duy nhất, phần nền lộ ra sau vật gần là app vẽ thêm. Mới kiểm bằng phép đo (chỗ càng gần thì hai mắt càng lệch), chưa xem qua kính thật.
 - Ảnh 3D và Nghịch vẽ bằng WebGL 2, trình duyệt nào mới cũng có. Máy không có card đồ họa vẫn chạy nhưng giật, app tự giảm nét cho đỡ.

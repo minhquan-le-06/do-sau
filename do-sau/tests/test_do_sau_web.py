@@ -141,8 +141,10 @@ def test_same_cutout(both, name):
     ours = imaging.cutout(photo, depth, share, *CUTOUTS[name]).astype(int)
     theirs = np.fromfile(folder / f"cutout-{name}", np.uint8).reshape(ours.shape).astype(int)
     assert np.abs(ours - theirs)[..., 3].max() <= 2
-    seen = ours[..., 3] > 8  # the colour of what can't be seen means nothing
+    seen = ours[..., 3] > 8  # below this the colour hardly means anything
     assert np.abs(ours - theirs)[..., :3][seen].max(initial=0) <= 3
+    for one in (ours, theirs):  # what was cut away is not in the file at all
+        assert not one[one[..., 3] == 0].any() and (name == "all" or (one[..., 3] == 0).any())
 
 
 def test_the_limit_behind_a_thing_lies_between_it_and_what_is_behind(both):

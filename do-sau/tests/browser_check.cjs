@@ -33,6 +33,14 @@ const [address, photo, folder] = process.argv.slice(2);
     await page.waitForSelector('#frame[data-draft="false"]');
     return page.getAttribute("#picture", "src");
   };
+  /** Do this and see that another picture comes. */
+  const changes = async (what, act) => {
+    const old = await source();
+    await act();
+    await page.waitForFunction((old) => document.getElementById("picture").src !== old, old).catch(() => assert.fail(`${what} changes nothing`));
+    await settled();
+    return source();
+  };
   /** Click the button that saves this. Returns where the file is. */
   const save = async (kind) => {
     const [file] = await Promise.all([page.waitForEvent("download"), page.click(`[data-save="${kind}"]`)]);
@@ -52,6 +60,23 @@ const [address, photo, folder] = process.argv.slice(2);
   await page.click("#sample");
   await settled();
   await shot("2-anh-mau");
+  await page.click("#tab-cutout");
+  await page.waitForFunction(() => document.getElementById("picture").alt !== "" && document.body.dataset.view === "cutout");
+  await settled();
+  const kept = () => page.evaluate(async () => { // how much of the picture on screen isn't see-through
+    const one = document.getElementById("picture"), pen = new OffscreenCanvas(200, 200).getContext("2d");
+    await one.decode();
+    pen.drawImage(one, 0, 0, 200, 200);
+    return pen.getImageData(0, 0, 200, 200).data.reduce((sum, value, i) => sum + (i % 4 === 3 ? value : 0), 0) / 255 / 40000;
+  });
+  const without = (await source(), await kept());
+  await changes("the box for the floor", () => page.uncheck("#no-ground"));
+  const withTable = await kept();
+  assert(withTable > without + 0.05, `the table comes back (${without} and ${withTable})`);
+  await changes("the box for the floor, back", () => page.check("#no-ground"));
+  await shot("2a-tach-nen-anh-mau");
+  await page.click("#tab-map");
+  await settled();
 
   await page.setInputFiles("#file", photo);
   await settled();
@@ -273,17 +298,12 @@ const [address, photo, folder] = process.argv.slice(2);
   assert.deepEqual([cut.w, cut.h], [own.w, own.h], "the cut-out has the photo's own size");
   assert(cut.at[0][3] > 250, "what was clicked is kept");
   assert(cut.clear > 0.05 && cut.clear < 0.99, `the rest is see-through (${cut.clear})`);
-  // Every control changes the picture: the ruler, the slider in front, and keeping more than the thing clicked.
-  const changes = async (what, act) => {
-    const old = await source();
-    await act();
-    await page.waitForFunction((old) => document.getElementById("picture").src !== old, old).catch(() => assert.fail(`${what} changes nothing`));
-    await settled();
-    return source();
-  };
+  // Every control changes the picture. The box for the floor was tried on the sample, which has a table.
   await changes("the ruler", async () => (await page.focus("#handle"), page.keyboard.press("PageUp")));
   await changes("the slider in front", () => page.fill("#before", "30"));
   await changes("the slider back", () => page.fill("#before", "0"));
+  await changes("keeping other things too", () => page.uncheck("#alone"));
+  await changes("only the thing clicked again", () => page.check("#alone"));
   await page.mouse.click(cutBox.x + cutBox.width * spot[0], cutBox.y + cutBox.height * spot[1]);
   await settled();
   // A new backdrop: one colour, then another photo.
