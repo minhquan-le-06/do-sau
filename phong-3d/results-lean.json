@@ -585,612 +585,2304 @@
   }
  },
  "score": {
-  "small, t6, weigh4-crop2": {
-   "read lens, 0 known": {
-    "photos": 184,
-    "scenes": 101,
-    "before": 17.53,
-    "after": 17.58,
-    "difference": [
-     0.06,
-     -0.09,
-     0.26
-    ],
-    "90th percentile": [
-     65.6,
-     65.42
-    ]
+  "small, t6": {
+   "weigh2-crop2": {
+    "all": {
+     "read lens, 0 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 17.53,
+      "after": 17.6,
+      "difference": [
+       0.07,
+       -0.04,
+       0.15
+      ],
+      "90th percentile": [
+       65.6,
+       65.48
+      ]
+     },
+     "read lens, 1 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 6.4,
+      "after": 6.41,
+      "difference": [
+       0.01,
+       -0.03,
+       0.04
+      ],
+      "90th percentile": [
+       34.43,
+       34.48
+      ]
+     },
+     "read lens, 2 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 5.82,
+      "after": 5.83,
+      "difference": [
+       0.01,
+       -0.01,
+       0.02
+      ],
+      "90th percentile": [
+       30.91,
+       30.89
+      ]
+     },
+     "read lens, 3 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 4.9,
+      "after": 4.9,
+      "difference": [
+       -0.0,
+       -0.01,
+       0.02
+      ],
+      "90th percentile": [
+       25.57,
+       25.65
+      ]
+     },
+     "read lens, 5 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 4.37,
+      "after": 4.37,
+      "difference": [
+       -0.0,
+       -0.01,
+       0.01
+      ],
+      "90th percentile": [
+       23.15,
+       23.12
+      ]
+     },
+     "guessed lens, 0 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 18.0,
+      "after": 17.86,
+      "difference": [
+       -0.15,
+       -0.36,
+       0.06
+      ],
+      "90th percentile": [
+       63.4,
+       63.09
+      ]
+     },
+     "guessed lens, 1 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 8.8,
+      "after": 8.84,
+      "difference": [
+       0.04,
+       -0.01,
+       0.09
+      ],
+      "90th percentile": [
+       38.91,
+       38.84
+      ]
+     },
+     "guessed lens, 2 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 7.72,
+      "after": 7.75,
+      "difference": [
+       0.03,
+       -0.0,
+       0.07
+      ],
+      "90th percentile": [
+       34.1,
+       34.02
+      ]
+     },
+     "guessed lens, 3 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 6.67,
+      "after": 6.7,
+      "difference": [
+       0.03,
+       0.0,
+       0.06
+      ],
+      "90th percentile": [
+       29.53,
+       29.5
+      ]
+     },
+     "guessed lens, 5 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 5.99,
+      "after": 6.0,
+      "difference": [
+       0.01,
+       -0.01,
+       0.03
+      ],
+      "90th percentile": [
+       26.58,
+       26.58
+      ]
+     }
+    },
+    "wide": {
+     "read lens, 0 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 17.53,
+      "after": 17.6,
+      "difference": [
+       0.07,
+       -0.04,
+       0.15
+      ],
+      "90th percentile": [
+       65.6,
+       65.48
+      ]
+     },
+     "read lens, 1 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 6.4,
+      "after": 6.41,
+      "difference": [
+       0.01,
+       -0.03,
+       0.04
+      ],
+      "90th percentile": [
+       34.43,
+       34.48
+      ]
+     },
+     "read lens, 2 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 5.82,
+      "after": 5.83,
+      "difference": [
+       0.01,
+       -0.01,
+       0.02
+      ],
+      "90th percentile": [
+       30.91,
+       30.89
+      ]
+     },
+     "read lens, 3 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 4.9,
+      "after": 4.9,
+      "difference": [
+       -0.0,
+       -0.01,
+       0.02
+      ],
+      "90th percentile": [
+       25.57,
+       25.65
+      ]
+     },
+     "read lens, 5 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 4.37,
+      "after": 4.37,
+      "difference": [
+       -0.0,
+       -0.01,
+       0.01
+      ],
+      "90th percentile": [
+       23.15,
+       23.12
+      ]
+     },
+     "guessed lens, 0 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 18.0,
+      "after": 17.86,
+      "difference": [
+       -0.15,
+       -0.36,
+       0.06
+      ],
+      "90th percentile": [
+       63.4,
+       63.09
+      ]
+     },
+     "guessed lens, 1 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 8.8,
+      "after": 8.84,
+      "difference": [
+       0.04,
+       -0.01,
+       0.09
+      ],
+      "90th percentile": [
+       38.91,
+       38.84
+      ]
+     },
+     "guessed lens, 2 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 7.72,
+      "after": 7.75,
+      "difference": [
+       0.03,
+       -0.0,
+       0.07
+      ],
+      "90th percentile": [
+       34.1,
+       34.02
+      ]
+     },
+     "guessed lens, 3 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 6.67,
+      "after": 6.7,
+      "difference": [
+       0.03,
+       0.0,
+       0.06
+      ],
+      "90th percentile": [
+       29.53,
+       29.5
+      ]
+     },
+     "guessed lens, 5 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 5.99,
+      "after": 6.0,
+      "difference": [
+       0.01,
+       -0.01,
+       0.03
+      ],
+      "90th percentile": [
+       26.58,
+       26.58
+      ]
+     }
+    }
    },
-   "read lens, 1 known": {
-    "photos": 184,
-    "scenes": 101,
-    "before": 6.4,
-    "after": 6.42,
-    "difference": [
-     0.03,
-     -0.04,
-     0.06
-    ],
-    "90th percentile": [
-     34.43,
-     34.39
-    ]
-   },
-   "read lens, 2 known": {
-    "photos": 184,
-    "scenes": 101,
-    "before": 5.82,
-    "after": 5.85,
-    "difference": [
-     0.02,
-     -0.01,
-     0.05
-    ],
-    "90th percentile": [
-     30.91,
-     30.96
-    ]
-   },
-   "read lens, 3 known": {
-    "photos": 184,
-    "scenes": 101,
-    "before": 4.9,
-    "after": 4.91,
-    "difference": [
-     0.01,
-     -0.01,
-     0.03
-    ],
-    "90th percentile": [
-     25.57,
-     25.61
-    ]
-   },
-   "read lens, 5 known": {
-    "photos": 184,
-    "scenes": 101,
-    "before": 4.37,
-    "after": 4.37,
-    "difference": [
-     0.0,
-     -0.02,
-     0.02
-    ],
-    "90th percentile": [
-     23.15,
-     23.27
-    ]
-   },
-   "guessed lens, 0 known": {
-    "photos": 184,
-    "scenes": 101,
-    "before": 18.0,
-    "after": 17.95,
-    "difference": [
-     -0.05,
-     -0.26,
-     0.15
-    ],
-    "90th percentile": [
-     63.4,
-     63.43
-    ]
-   },
-   "guessed lens, 1 known": {
-    "photos": 184,
-    "scenes": 101,
-    "before": 8.8,
-    "after": 8.82,
-    "difference": [
-     0.02,
-     -0.04,
-     0.08
-    ],
-    "90th percentile": [
-     38.91,
-     39.23
-    ]
-   },
-   "guessed lens, 2 known": {
-    "photos": 184,
-    "scenes": 101,
-    "before": 7.72,
-    "after": 7.76,
-    "difference": [
-     0.04,
-     -0.0,
-     0.08
-    ],
-    "90th percentile": [
-     34.1,
-     34.29
-    ]
-   },
-   "guessed lens, 3 known": {
-    "photos": 184,
-    "scenes": 101,
-    "before": 6.67,
-    "after": 6.69,
-    "difference": [
-     0.02,
-     -0.01,
-     0.06
-    ],
-    "90th percentile": [
-     29.53,
-     29.61
-    ]
-   },
-   "guessed lens, 5 known": {
-    "photos": 184,
-    "scenes": 101,
-    "before": 5.99,
-    "after": 6.0,
-    "difference": [
-     0.01,
-     -0.01,
-     0.04
-    ],
-    "90th percentile": [
-     26.58,
-     26.81
-    ]
+   "weigh4-crop2": {
+    "all": {
+     "read lens, 0 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 17.53,
+      "after": 17.58,
+      "difference": [
+       0.06,
+       -0.09,
+       0.26
+      ],
+      "90th percentile": [
+       65.6,
+       65.42
+      ]
+     },
+     "read lens, 1 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 6.4,
+      "after": 6.42,
+      "difference": [
+       0.03,
+       -0.04,
+       0.06
+      ],
+      "90th percentile": [
+       34.43,
+       34.39
+      ]
+     },
+     "read lens, 2 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 5.82,
+      "after": 5.85,
+      "difference": [
+       0.02,
+       -0.01,
+       0.05
+      ],
+      "90th percentile": [
+       30.91,
+       30.96
+      ]
+     },
+     "read lens, 3 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 4.9,
+      "after": 4.91,
+      "difference": [
+       0.01,
+       -0.01,
+       0.03
+      ],
+      "90th percentile": [
+       25.57,
+       25.61
+      ]
+     },
+     "read lens, 5 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 4.37,
+      "after": 4.37,
+      "difference": [
+       0.0,
+       -0.02,
+       0.02
+      ],
+      "90th percentile": [
+       23.15,
+       23.27
+      ]
+     },
+     "guessed lens, 0 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 18.0,
+      "after": 17.95,
+      "difference": [
+       -0.05,
+       -0.26,
+       0.15
+      ],
+      "90th percentile": [
+       63.4,
+       63.43
+      ]
+     },
+     "guessed lens, 1 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 8.8,
+      "after": 8.82,
+      "difference": [
+       0.02,
+       -0.04,
+       0.08
+      ],
+      "90th percentile": [
+       38.91,
+       39.23
+      ]
+     },
+     "guessed lens, 2 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 7.72,
+      "after": 7.76,
+      "difference": [
+       0.04,
+       -0.0,
+       0.08
+      ],
+      "90th percentile": [
+       34.1,
+       34.29
+      ]
+     },
+     "guessed lens, 3 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 6.67,
+      "after": 6.69,
+      "difference": [
+       0.02,
+       -0.01,
+       0.06
+      ],
+      "90th percentile": [
+       29.53,
+       29.61
+      ]
+     },
+     "guessed lens, 5 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 5.99,
+      "after": 6.0,
+      "difference": [
+       0.01,
+       -0.01,
+       0.04
+      ],
+      "90th percentile": [
+       26.58,
+       26.81
+      ]
+     }
+    },
+    "wide": {
+     "read lens, 0 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 17.53,
+      "after": 17.58,
+      "difference": [
+       0.06,
+       -0.09,
+       0.26
+      ],
+      "90th percentile": [
+       65.6,
+       65.42
+      ]
+     },
+     "read lens, 1 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 6.4,
+      "after": 6.42,
+      "difference": [
+       0.03,
+       -0.04,
+       0.06
+      ],
+      "90th percentile": [
+       34.43,
+       34.39
+      ]
+     },
+     "read lens, 2 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 5.82,
+      "after": 5.85,
+      "difference": [
+       0.02,
+       -0.01,
+       0.05
+      ],
+      "90th percentile": [
+       30.91,
+       30.96
+      ]
+     },
+     "read lens, 3 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 4.9,
+      "after": 4.91,
+      "difference": [
+       0.01,
+       -0.01,
+       0.03
+      ],
+      "90th percentile": [
+       25.57,
+       25.61
+      ]
+     },
+     "read lens, 5 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 4.37,
+      "after": 4.37,
+      "difference": [
+       0.0,
+       -0.02,
+       0.02
+      ],
+      "90th percentile": [
+       23.15,
+       23.27
+      ]
+     },
+     "guessed lens, 0 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 18.0,
+      "after": 17.95,
+      "difference": [
+       -0.05,
+       -0.26,
+       0.15
+      ],
+      "90th percentile": [
+       63.4,
+       63.43
+      ]
+     },
+     "guessed lens, 1 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 8.8,
+      "after": 8.82,
+      "difference": [
+       0.02,
+       -0.04,
+       0.08
+      ],
+      "90th percentile": [
+       38.91,
+       39.23
+      ]
+     },
+     "guessed lens, 2 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 7.72,
+      "after": 7.76,
+      "difference": [
+       0.04,
+       -0.0,
+       0.08
+      ],
+      "90th percentile": [
+       34.1,
+       34.29
+      ]
+     },
+     "guessed lens, 3 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 6.67,
+      "after": 6.69,
+      "difference": [
+       0.02,
+       -0.01,
+       0.06
+      ],
+      "90th percentile": [
+       29.53,
+       29.61
+      ]
+     },
+     "guessed lens, 5 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 5.99,
+      "after": 6.0,
+      "difference": [
+       0.01,
+       -0.01,
+       0.04
+      ],
+      "90th percentile": [
+       26.58,
+       26.81
+      ]
+     }
+    }
    }
   },
-  "small, tablet-test, weigh4-crop2": {
-   "read lens, 0 known": {
-    "photos": 130,
-    "scenes": 34,
-    "before": 8.28,
-    "after": 8.32,
-    "difference": [
-     0.04,
-     -0.19,
-     0.36
-    ],
-    "90th percentile": [
-     29.04,
-     29.57
-    ]
+  "small, tablet-test": {
+   "weigh2-crop2": {
+    "all": {
+     "read lens, 0 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 8.28,
+      "after": 8.18,
+      "difference": [
+       -0.09,
+       -0.27,
+       0.07
+      ],
+      "90th percentile": [
+       29.04,
+       29.03
+      ]
+     },
+     "read lens, 1 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 3.82,
+      "after": 3.81,
+      "difference": [
+       -0.02,
+       -0.05,
+       0.02
+      ],
+      "90th percentile": [
+       19.49,
+       19.41
+      ]
+     },
+     "read lens, 2 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 3.2,
+      "after": 3.2,
+      "difference": [
+       -0.01,
+       -0.03,
+       0.01
+      ],
+      "90th percentile": [
+       16.39,
+       16.33
+      ]
+     },
+     "read lens, 3 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 2.85,
+      "after": 2.85,
+      "difference": [
+       -0.0,
+       -0.02,
+       0.01
+      ],
+      "90th percentile": [
+       14.72,
+       14.67
+      ]
+     },
+     "read lens, 5 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 2.57,
+      "after": 2.57,
+      "difference": [
+       -0.0,
+       -0.01,
+       0.01
+      ],
+      "90th percentile": [
+       13.37,
+       13.33
+      ]
+     },
+     "guessed lens, 0 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 8.25,
+      "after": 8.18,
+      "difference": [
+       -0.07,
+       -0.15,
+       0.08
+      ],
+      "90th percentile": [
+       28.15,
+       28.06
+      ]
+     },
+     "guessed lens, 1 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 3.96,
+      "after": 3.95,
+      "difference": [
+       -0.0,
+       -0.04,
+       0.02
+      ],
+      "90th percentile": [
+       19.96,
+       19.8
+      ]
+     },
+     "guessed lens, 2 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 3.33,
+      "after": 3.32,
+      "difference": [
+       -0.01,
+       -0.02,
+       0.01
+      ],
+      "90th percentile": [
+       16.77,
+       16.66
+      ]
+     },
+     "guessed lens, 3 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 2.98,
+      "after": 2.96,
+      "difference": [
+       -0.01,
+       -0.03,
+       0.0
+      ],
+      "90th percentile": [
+       15.05,
+       14.95
+      ]
+     },
+     "guessed lens, 5 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 2.68,
+      "after": 2.67,
+      "difference": [
+       -0.01,
+       -0.02,
+       -0.0
+      ],
+      "90th percentile": [
+       13.53,
+       13.44
+      ]
+     }
+    },
+    "upright": {
+     "read lens, 0 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 7.99,
+      "after": 7.77,
+      "difference": [
+       -0.21,
+       -0.63,
+       0.04
+      ],
+      "90th percentile": [
+       30.47,
+       30.37
+      ]
+     },
+     "read lens, 1 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 4.21,
+      "after": 4.2,
+      "difference": [
+       -0.01,
+       -0.1,
+       0.05
+      ],
+      "90th percentile": [
+       22.44,
+       22.29
+      ]
+     },
+     "read lens, 2 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 3.47,
+      "after": 3.47,
+      "difference": [
+       -0.0,
+       -0.05,
+       0.03
+      ],
+      "90th percentile": [
+       19.23,
+       19.21
+      ]
+     },
+     "read lens, 3 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 3.06,
+      "after": 3.06,
+      "difference": [
+       -0.0,
+       -0.03,
+       0.02
+      ],
+      "90th percentile": [
+       17.39,
+       17.34
+      ]
+     },
+     "read lens, 5 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 2.72,
+      "after": 2.72,
+      "difference": [
+       0.0,
+       -0.02,
+       0.02
+      ],
+      "90th percentile": [
+       15.94,
+       15.9
+      ]
+     },
+     "guessed lens, 0 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 7.71,
+      "after": 7.59,
+      "difference": [
+       -0.11,
+       -0.2,
+       0.06
+      ],
+      "90th percentile": [
+       29.73,
+       29.5
+      ]
+     },
+     "guessed lens, 1 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 4.21,
+      "after": 4.21,
+      "difference": [
+       0.01,
+       -0.03,
+       0.04
+      ],
+      "90th percentile": [
+       22.96,
+       22.67
+      ]
+     },
+     "guessed lens, 2 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 3.58,
+      "after": 3.59,
+      "difference": [
+       0.0,
+       -0.03,
+       0.03
+      ],
+      "90th percentile": [
+       19.54,
+       19.42
+      ]
+     },
+     "guessed lens, 3 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 3.16,
+      "after": 3.14,
+      "difference": [
+       -0.01,
+       -0.05,
+       0.01
+      ],
+      "90th percentile": [
+       17.55,
+       17.39
+      ]
+     },
+     "guessed lens, 5 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 2.81,
+      "after": 2.8,
+      "difference": [
+       -0.01,
+       -0.03,
+       0.01
+      ],
+      "90th percentile": [
+       15.94,
+       15.83
+      ]
+     }
+    },
+    "wide": {
+     "read lens, 0 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 8.58,
+      "after": 8.66,
+      "difference": [
+       0.08,
+       -0.07,
+       0.16
+      ],
+      "90th percentile": [
+       27.83,
+       27.87
+      ]
+     },
+     "read lens, 1 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 3.61,
+      "after": 3.6,
+      "difference": [
+       -0.01,
+       -0.06,
+       0.01
+      ],
+      "90th percentile": [
+       17.46,
+       17.39
+      ]
+     },
+     "read lens, 2 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 3.06,
+      "after": 3.05,
+      "difference": [
+       -0.01,
+       -0.03,
+       0.0
+      ],
+      "90th percentile": [
+       14.46,
+       14.4
+      ]
+     },
+     "read lens, 3 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 2.74,
+      "after": 2.73,
+      "difference": [
+       -0.01,
+       -0.02,
+       0.01
+      ],
+      "90th percentile": [
+       12.86,
+       12.81
+      ]
+     },
+     "read lens, 5 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 2.48,
+      "after": 2.48,
+      "difference": [
+       -0.0,
+       -0.02,
+       0.01
+      ],
+      "90th percentile": [
+       11.62,
+       11.55
+      ]
+     },
+     "guessed lens, 0 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 8.72,
+      "after": 8.72,
+      "difference": [
+       0.0,
+       -0.17,
+       0.12
+      ],
+      "90th percentile": [
+       27.52,
+       27.51
+      ]
+     },
+     "guessed lens, 1 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 3.82,
+      "after": 3.8,
+      "difference": [
+       -0.02,
+       -0.05,
+       0.02
+      ],
+      "90th percentile": [
+       18.11,
+       17.97
+      ]
+     },
+     "guessed lens, 2 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 3.19,
+      "after": 3.17,
+      "difference": [
+       -0.01,
+       -0.04,
+       0.0
+      ],
+      "90th percentile": [
+       14.86,
+       14.78
+      ]
+     },
+     "guessed lens, 3 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 2.87,
+      "after": 2.86,
+      "difference": [
+       -0.01,
+       -0.03,
+       0.01
+      ],
+      "90th percentile": [
+       13.28,
+       13.17
+      ]
+     },
+     "guessed lens, 5 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 2.61,
+      "after": 2.6,
+      "difference": [
+       -0.01,
+       -0.02,
+       0.0
+      ],
+      "90th percentile": [
+       11.89,
+       11.82
+      ]
+     }
+    }
    },
-   "read lens, 1 known": {
-    "photos": 130,
-    "scenes": 34,
-    "before": 3.82,
-    "after": 3.88,
-    "difference": [
-     0.06,
-     0.0,
-     0.12
-    ],
-    "90th percentile": [
-     19.49,
-     20.31
-    ]
-   },
-   "read lens, 2 known": {
-    "photos": 130,
-    "scenes": 34,
-    "before": 3.2,
-    "after": 3.28,
-    "difference": [
-     0.07,
-     0.02,
-     0.13
-    ],
-    "90th percentile": [
-     16.39,
-     17.11
-    ]
-   },
-   "read lens, 3 known": {
-    "photos": 130,
-    "scenes": 34,
-    "before": 2.85,
-    "after": 2.9,
-    "difference": [
-     0.04,
-     0.01,
-     0.08
-    ],
-    "90th percentile": [
-     14.72,
-     15.25
-    ]
-   },
-   "read lens, 5 known": {
-    "photos": 130,
-    "scenes": 34,
-    "before": 2.57,
-    "after": 2.61,
-    "difference": [
-     0.04,
-     0.01,
-     0.07
-    ],
-    "90th percentile": [
-     13.37,
-     13.78
-    ]
-   },
-   "guessed lens, 0 known": {
-    "photos": 130,
-    "scenes": 34,
-    "before": 8.25,
-    "after": 8.21,
-    "difference": [
-     -0.03,
-     -0.28,
-     0.24
-    ],
-    "90th percentile": [
-     28.15,
-     28.38
-    ]
-   },
-   "guessed lens, 1 known": {
-    "photos": 130,
-    "scenes": 34,
-    "before": 3.96,
-    "after": 4.02,
-    "difference": [
-     0.06,
-     0.01,
-     0.12
-    ],
-    "90th percentile": [
-     19.96,
-     20.64
-    ]
-   },
-   "guessed lens, 2 known": {
-    "photos": 130,
-    "scenes": 34,
-    "before": 3.33,
-    "after": 3.38,
-    "difference": [
-     0.06,
-     0.0,
-     0.11
-    ],
-    "90th percentile": [
-     16.77,
-     17.33
-    ]
-   },
-   "guessed lens, 3 known": {
-    "photos": 130,
-    "scenes": 34,
-    "before": 2.98,
-    "after": 3.01,
-    "difference": [
-     0.04,
-     0.0,
-     0.08
-    ],
-    "90th percentile": [
-     15.05,
-     15.47
-    ]
-   },
-   "guessed lens, 5 known": {
-    "photos": 130,
-    "scenes": 34,
-    "before": 2.68,
-    "after": 2.71,
-    "difference": [
-     0.03,
-     0.0,
-     0.06
-    ],
-    "90th percentile": [
-     13.53,
-     13.84
-    ]
+   "weigh4-crop2": {
+    "all": {
+     "read lens, 0 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 8.28,
+      "after": 8.32,
+      "difference": [
+       0.04,
+       -0.19,
+       0.36
+      ],
+      "90th percentile": [
+       29.04,
+       29.57
+      ]
+     },
+     "read lens, 1 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 3.82,
+      "after": 3.88,
+      "difference": [
+       0.06,
+       0.0,
+       0.12
+      ],
+      "90th percentile": [
+       19.49,
+       20.31
+      ]
+     },
+     "read lens, 2 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 3.2,
+      "after": 3.28,
+      "difference": [
+       0.07,
+       0.02,
+       0.13
+      ],
+      "90th percentile": [
+       16.39,
+       17.11
+      ]
+     },
+     "read lens, 3 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 2.85,
+      "after": 2.9,
+      "difference": [
+       0.04,
+       0.01,
+       0.08
+      ],
+      "90th percentile": [
+       14.72,
+       15.25
+      ]
+     },
+     "read lens, 5 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 2.57,
+      "after": 2.61,
+      "difference": [
+       0.04,
+       0.01,
+       0.07
+      ],
+      "90th percentile": [
+       13.37,
+       13.78
+      ]
+     },
+     "guessed lens, 0 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 8.25,
+      "after": 8.21,
+      "difference": [
+       -0.03,
+       -0.28,
+       0.24
+      ],
+      "90th percentile": [
+       28.15,
+       28.38
+      ]
+     },
+     "guessed lens, 1 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 3.96,
+      "after": 4.02,
+      "difference": [
+       0.06,
+       0.01,
+       0.12
+      ],
+      "90th percentile": [
+       19.96,
+       20.64
+      ]
+     },
+     "guessed lens, 2 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 3.33,
+      "after": 3.38,
+      "difference": [
+       0.06,
+       0.0,
+       0.11
+      ],
+      "90th percentile": [
+       16.77,
+       17.33
+      ]
+     },
+     "guessed lens, 3 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 2.98,
+      "after": 3.01,
+      "difference": [
+       0.04,
+       0.0,
+       0.08
+      ],
+      "90th percentile": [
+       15.05,
+       15.47
+      ]
+     },
+     "guessed lens, 5 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 2.68,
+      "after": 2.71,
+      "difference": [
+       0.03,
+       0.0,
+       0.06
+      ],
+      "90th percentile": [
+       13.53,
+       13.84
+      ]
+     }
+    },
+    "upright": {
+     "read lens, 0 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 7.99,
+      "after": 8.07,
+      "difference": [
+       0.09,
+       -0.47,
+       0.69
+      ],
+      "90th percentile": [
+       30.47,
+       31.92
+      ]
+     },
+     "read lens, 1 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 4.21,
+      "after": 4.41,
+      "difference": [
+       0.2,
+       0.09,
+       0.32
+      ],
+      "90th percentile": [
+       22.44,
+       24.5
+      ]
+     },
+     "read lens, 2 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 3.47,
+      "after": 3.72,
+      "difference": [
+       0.25,
+       0.15,
+       0.35
+      ],
+      "90th percentile": [
+       19.23,
+       21.05
+      ]
+     },
+     "read lens, 3 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 3.06,
+      "after": 3.22,
+      "difference": [
+       0.15,
+       0.08,
+       0.24
+      ],
+      "90th percentile": [
+       17.39,
+       18.56
+      ]
+     },
+     "read lens, 5 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 2.72,
+      "after": 2.84,
+      "difference": [
+       0.12,
+       0.08,
+       0.19
+      ],
+      "90th percentile": [
+       15.94,
+       16.86
+      ]
+     },
+     "guessed lens, 0 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 7.71,
+      "after": 7.72,
+      "difference": [
+       0.02,
+       -0.57,
+       0.5
+      ],
+      "90th percentile": [
+       29.73,
+       30.84
+      ]
+     },
+     "guessed lens, 1 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 4.21,
+      "after": 4.4,
+      "difference": [
+       0.19,
+       0.06,
+       0.37
+      ],
+      "90th percentile": [
+       22.96,
+       24.85
+      ]
+     },
+     "guessed lens, 2 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 3.58,
+      "after": 3.78,
+      "difference": [
+       0.2,
+       0.07,
+       0.32
+      ],
+      "90th percentile": [
+       19.54,
+       21.11
+      ]
+     },
+     "guessed lens, 3 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 3.16,
+      "after": 3.29,
+      "difference": [
+       0.13,
+       0.05,
+       0.26
+      ],
+      "90th percentile": [
+       17.55,
+       18.51
+      ]
+     },
+     "guessed lens, 5 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 2.81,
+      "after": 2.92,
+      "difference": [
+       0.11,
+       0.05,
+       0.19
+      ],
+      "90th percentile": [
+       15.94,
+       16.73
+      ]
+     }
+    },
+    "wide": {
+     "read lens, 0 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 8.58,
+      "after": 8.59,
+      "difference": [
+       0.01,
+       -0.14,
+       0.14
+      ],
+      "90th percentile": [
+       27.83,
+       27.73
+      ]
+     },
+     "read lens, 1 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 3.61,
+      "after": 3.6,
+      "difference": [
+       -0.01,
+       -0.05,
+       0.03
+      ],
+      "90th percentile": [
+       17.46,
+       17.44
+      ]
+     },
+     "read lens, 2 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 3.06,
+      "after": 3.05,
+      "difference": [
+       -0.01,
+       -0.04,
+       0.01
+      ],
+      "90th percentile": [
+       14.46,
+       14.49
+      ]
+     },
+     "read lens, 3 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 2.74,
+      "after": 2.73,
+      "difference": [
+       -0.01,
+       -0.03,
+       0.01
+      ],
+      "90th percentile": [
+       12.86,
+       12.9
+      ]
+     },
+     "read lens, 5 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 2.48,
+      "after": 2.48,
+      "difference": [
+       -0.01,
+       -0.03,
+       0.01
+      ],
+      "90th percentile": [
+       11.62,
+       11.63
+      ]
+     },
+     "guessed lens, 0 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 8.72,
+      "after": 8.71,
+      "difference": [
+       -0.01,
+       -0.23,
+       0.1
+      ],
+      "90th percentile": [
+       27.52,
+       27.32
+      ]
+     },
+     "guessed lens, 1 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 3.82,
+      "after": 3.81,
+      "difference": [
+       -0.0,
+       -0.03,
+       0.03
+      ],
+      "90th percentile": [
+       18.11,
+       18.05
+      ]
+     },
+     "guessed lens, 2 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 3.19,
+      "after": 3.18,
+      "difference": [
+       -0.01,
+       -0.04,
+       0.01
+      ],
+      "90th percentile": [
+       14.86,
+       14.88
+      ]
+     },
+     "guessed lens, 3 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 2.87,
+      "after": 2.86,
+      "difference": [
+       -0.01,
+       -0.03,
+       0.01
+      ],
+      "90th percentile": [
+       13.28,
+       13.28
+      ]
+     },
+     "guessed lens, 5 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 2.61,
+      "after": 2.6,
+      "difference": [
+       -0.01,
+       -0.02,
+       0.01
+      ],
+      "90th percentile": [
+       11.89,
+       11.91
+      ]
+     }
+    }
    }
   },
-  "large, t6, weigh2-crop2": {
-   "read lens, 0 known": {
-    "photos": 184,
-    "scenes": 101,
-    "before": 14.96,
-    "after": 15.07,
-    "difference": [
-     0.11,
-     -0.13,
-     0.49
-    ],
-    "90th percentile": [
-     57.87,
-     58.12
-    ]
-   },
-   "read lens, 1 known": {
-    "photos": 184,
-    "scenes": 101,
-    "before": 5.0,
-    "after": 5.04,
-    "difference": [
-     0.04,
-     -0.01,
-     0.09
-    ],
-    "90th percentile": [
-     26.27,
-     26.35
-    ]
-   },
-   "read lens, 2 known": {
-    "photos": 184,
-    "scenes": 101,
-    "before": 4.49,
-    "after": 4.51,
-    "difference": [
-     0.03,
-     -0.01,
-     0.07
-    ],
-    "90th percentile": [
-     24.05,
-     24.01
-    ]
-   },
-   "read lens, 3 known": {
-    "photos": 184,
-    "scenes": 101,
-    "before": 3.83,
-    "after": 3.86,
-    "difference": [
-     0.03,
-     0.01,
-     0.06
-    ],
-    "90th percentile": [
-     19.6,
-     19.75
-    ]
-   },
-   "read lens, 5 known": {
-    "photos": 184,
-    "scenes": 101,
-    "before": 3.41,
-    "after": 3.44,
-    "difference": [
-     0.03,
-     0.01,
-     0.05
-    ],
-    "90th percentile": [
-     17.96,
-     18.03
-    ]
-   },
-   "guessed lens, 0 known": {
-    "photos": 184,
-    "scenes": 101,
-    "before": 15.13,
-    "after": 15.26,
-    "difference": [
-     0.14,
-     -0.04,
-     0.51
-    ],
-    "90th percentile": [
-     51.42,
-     51.42
-    ]
-   },
-   "guessed lens, 1 known": {
-    "photos": 184,
-    "scenes": 101,
-    "before": 7.94,
-    "after": 7.92,
-    "difference": [
-     -0.03,
-     -0.11,
-     0.07
-    ],
-    "90th percentile": [
-     33.82,
-     33.86
-    ]
-   },
-   "guessed lens, 2 known": {
-    "photos": 184,
-    "scenes": 101,
-    "before": 7.0,
-    "after": 6.99,
-    "difference": [
-     -0.01,
-     -0.06,
-     0.05
-    ],
-    "90th percentile": [
-     29.85,
-     29.81
-    ]
-   },
-   "guessed lens, 3 known": {
-    "photos": 184,
-    "scenes": 101,
-    "before": 6.05,
-    "after": 6.07,
-    "difference": [
-     0.02,
-     -0.01,
-     0.06
-    ],
-    "90th percentile": [
-     25.9,
-     25.93
-    ]
-   },
-   "guessed lens, 5 known": {
-    "photos": 184,
-    "scenes": 101,
-    "before": 5.4,
-    "after": 5.44,
-    "difference": [
-     0.03,
-     -0.0,
-     0.07
-    ],
-    "90th percentile": [
-     23.54,
-     23.66
-    ]
+  "large, t6": {
+   "weigh2-crop2": {
+    "all": {
+     "read lens, 0 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 14.96,
+      "after": 15.07,
+      "difference": [
+       0.11,
+       -0.13,
+       0.49
+      ],
+      "90th percentile": [
+       57.87,
+       58.12
+      ]
+     },
+     "read lens, 1 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 5.0,
+      "after": 5.04,
+      "difference": [
+       0.04,
+       -0.01,
+       0.09
+      ],
+      "90th percentile": [
+       26.27,
+       26.35
+      ]
+     },
+     "read lens, 2 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 4.49,
+      "after": 4.51,
+      "difference": [
+       0.03,
+       -0.01,
+       0.07
+      ],
+      "90th percentile": [
+       24.05,
+       24.01
+      ]
+     },
+     "read lens, 3 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 3.83,
+      "after": 3.86,
+      "difference": [
+       0.03,
+       0.01,
+       0.06
+      ],
+      "90th percentile": [
+       19.6,
+       19.75
+      ]
+     },
+     "read lens, 5 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 3.41,
+      "after": 3.44,
+      "difference": [
+       0.03,
+       0.01,
+       0.05
+      ],
+      "90th percentile": [
+       17.96,
+       18.03
+      ]
+     },
+     "guessed lens, 0 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 15.13,
+      "after": 15.26,
+      "difference": [
+       0.14,
+       -0.04,
+       0.51
+      ],
+      "90th percentile": [
+       51.42,
+       51.42
+      ]
+     },
+     "guessed lens, 1 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 7.94,
+      "after": 7.92,
+      "difference": [
+       -0.03,
+       -0.11,
+       0.07
+      ],
+      "90th percentile": [
+       33.82,
+       33.86
+      ]
+     },
+     "guessed lens, 2 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 7.0,
+      "after": 6.99,
+      "difference": [
+       -0.01,
+       -0.06,
+       0.05
+      ],
+      "90th percentile": [
+       29.85,
+       29.81
+      ]
+     },
+     "guessed lens, 3 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 6.05,
+      "after": 6.07,
+      "difference": [
+       0.02,
+       -0.01,
+       0.06
+      ],
+      "90th percentile": [
+       25.9,
+       25.93
+      ]
+     },
+     "guessed lens, 5 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 5.4,
+      "after": 5.44,
+      "difference": [
+       0.03,
+       -0.0,
+       0.07
+      ],
+      "90th percentile": [
+       23.54,
+       23.66
+      ]
+     }
+    },
+    "wide": {
+     "read lens, 0 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 14.96,
+      "after": 15.07,
+      "difference": [
+       0.11,
+       -0.13,
+       0.49
+      ],
+      "90th percentile": [
+       57.87,
+       58.12
+      ]
+     },
+     "read lens, 1 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 5.0,
+      "after": 5.04,
+      "difference": [
+       0.04,
+       -0.01,
+       0.09
+      ],
+      "90th percentile": [
+       26.27,
+       26.35
+      ]
+     },
+     "read lens, 2 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 4.49,
+      "after": 4.51,
+      "difference": [
+       0.03,
+       -0.01,
+       0.07
+      ],
+      "90th percentile": [
+       24.05,
+       24.01
+      ]
+     },
+     "read lens, 3 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 3.83,
+      "after": 3.86,
+      "difference": [
+       0.03,
+       0.01,
+       0.06
+      ],
+      "90th percentile": [
+       19.6,
+       19.75
+      ]
+     },
+     "read lens, 5 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 3.41,
+      "after": 3.44,
+      "difference": [
+       0.03,
+       0.01,
+       0.05
+      ],
+      "90th percentile": [
+       17.96,
+       18.03
+      ]
+     },
+     "guessed lens, 0 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 15.13,
+      "after": 15.26,
+      "difference": [
+       0.14,
+       -0.04,
+       0.51
+      ],
+      "90th percentile": [
+       51.42,
+       51.42
+      ]
+     },
+     "guessed lens, 1 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 7.94,
+      "after": 7.92,
+      "difference": [
+       -0.03,
+       -0.11,
+       0.07
+      ],
+      "90th percentile": [
+       33.82,
+       33.86
+      ]
+     },
+     "guessed lens, 2 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 7.0,
+      "after": 6.99,
+      "difference": [
+       -0.01,
+       -0.06,
+       0.05
+      ],
+      "90th percentile": [
+       29.85,
+       29.81
+      ]
+     },
+     "guessed lens, 3 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 6.05,
+      "after": 6.07,
+      "difference": [
+       0.02,
+       -0.01,
+       0.06
+      ],
+      "90th percentile": [
+       25.9,
+       25.93
+      ]
+     },
+     "guessed lens, 5 known": {
+      "photos": 184,
+      "scenes": 101,
+      "before": 5.4,
+      "after": 5.44,
+      "difference": [
+       0.03,
+       -0.0,
+       0.07
+      ],
+      "90th percentile": [
+       23.54,
+       23.66
+      ]
+     }
+    }
    }
   },
-  "large, tablet-test, weigh2-crop2": {
-   "read lens, 0 known": {
-    "photos": 130,
-    "scenes": 34,
-    "before": 7.48,
-    "after": 7.51,
-    "difference": [
-     0.03,
-     -0.25,
-     0.23
-    ],
-    "90th percentile": [
-     20.66,
-     20.67
-    ]
-   },
-   "read lens, 1 known": {
-    "photos": 130,
-    "scenes": 34,
-    "before": 3.0,
-    "after": 2.98,
-    "difference": [
-     -0.02,
-     -0.1,
-     0.05
-    ],
-    "90th percentile": [
-     14.45,
-     13.53
-    ]
-   },
-   "read lens, 2 known": {
-    "photos": 130,
-    "scenes": 34,
-    "before": 2.62,
-    "after": 2.58,
-    "difference": [
-     -0.04,
-     -0.08,
-     0.01
-    ],
-    "90th percentile": [
-     12.88,
-     11.99
-    ]
-   },
-   "read lens, 3 known": {
-    "photos": 130,
-    "scenes": 34,
-    "before": 2.37,
-    "after": 2.35,
-    "difference": [
-     -0.02,
-     -0.05,
-     0.01
-    ],
-    "90th percentile": [
-     10.93,
-     10.46
-    ]
-   },
-   "read lens, 5 known": {
-    "photos": 130,
-    "scenes": 34,
-    "before": 2.12,
-    "after": 2.11,
-    "difference": [
-     -0.01,
-     -0.03,
-     0.01
-    ],
-    "90th percentile": [
-     10.09,
-     9.72
-    ]
-   },
-   "guessed lens, 0 known": {
-    "photos": 130,
-    "scenes": 34,
-    "before": 7.48,
-    "after": 7.46,
-    "difference": [
-     -0.02,
-     -0.26,
-     0.16
-    ],
-    "90th percentile": [
-     20.49,
-     20.36
-    ]
-   },
-   "guessed lens, 1 known": {
-    "photos": 130,
-    "scenes": 34,
-    "before": 3.24,
-    "after": 3.19,
-    "difference": [
-     -0.06,
-     -0.11,
-     -0.01
-    ],
-    "90th percentile": [
-     14.84,
-     14.08
-    ]
-   },
-   "guessed lens, 2 known": {
-    "photos": 130,
-    "scenes": 34,
-    "before": 2.82,
-    "after": 2.77,
-    "difference": [
-     -0.05,
-     -0.09,
-     -0.02
-    ],
-    "90th percentile": [
-     13.12,
-     12.29
-    ]
-   },
-   "guessed lens, 3 known": {
-    "photos": 130,
-    "scenes": 34,
-    "before": 2.55,
-    "after": 2.51,
-    "difference": [
-     -0.03,
-     -0.06,
-     -0.01
-    ],
-    "90th percentile": [
-     11.15,
-     10.76
-    ]
-   },
-   "guessed lens, 5 known": {
-    "photos": 130,
-    "scenes": 34,
-    "before": 2.29,
-    "after": 2.26,
-    "difference": [
-     -0.03,
-     -0.05,
-     -0.0
-    ],
-    "90th percentile": [
-     10.32,
-     9.96
-    ]
+  "large, tablet-test": {
+   "weigh2-crop2": {
+    "all": {
+     "read lens, 0 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 7.48,
+      "after": 7.51,
+      "difference": [
+       0.03,
+       -0.25,
+       0.23
+      ],
+      "90th percentile": [
+       20.66,
+       20.67
+      ]
+     },
+     "read lens, 1 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 3.0,
+      "after": 2.98,
+      "difference": [
+       -0.02,
+       -0.1,
+       0.05
+      ],
+      "90th percentile": [
+       14.45,
+       13.53
+      ]
+     },
+     "read lens, 2 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 2.62,
+      "after": 2.58,
+      "difference": [
+       -0.04,
+       -0.08,
+       0.01
+      ],
+      "90th percentile": [
+       12.88,
+       11.99
+      ]
+     },
+     "read lens, 3 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 2.37,
+      "after": 2.35,
+      "difference": [
+       -0.02,
+       -0.05,
+       0.01
+      ],
+      "90th percentile": [
+       10.93,
+       10.46
+      ]
+     },
+     "read lens, 5 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 2.12,
+      "after": 2.11,
+      "difference": [
+       -0.01,
+       -0.03,
+       0.01
+      ],
+      "90th percentile": [
+       10.09,
+       9.72
+      ]
+     },
+     "guessed lens, 0 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 7.48,
+      "after": 7.46,
+      "difference": [
+       -0.02,
+       -0.26,
+       0.16
+      ],
+      "90th percentile": [
+       20.49,
+       20.36
+      ]
+     },
+     "guessed lens, 1 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 3.24,
+      "after": 3.19,
+      "difference": [
+       -0.06,
+       -0.11,
+       -0.01
+      ],
+      "90th percentile": [
+       14.84,
+       14.08
+      ]
+     },
+     "guessed lens, 2 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 2.82,
+      "after": 2.77,
+      "difference": [
+       -0.05,
+       -0.09,
+       -0.02
+      ],
+      "90th percentile": [
+       13.12,
+       12.29
+      ]
+     },
+     "guessed lens, 3 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 2.55,
+      "after": 2.51,
+      "difference": [
+       -0.03,
+       -0.06,
+       -0.01
+      ],
+      "90th percentile": [
+       11.15,
+       10.76
+      ]
+     },
+     "guessed lens, 5 known": {
+      "photos": 130,
+      "scenes": 34,
+      "before": 2.29,
+      "after": 2.26,
+      "difference": [
+       -0.03,
+       -0.05,
+       -0.0
+      ],
+      "90th percentile": [
+       10.32,
+       9.96
+      ]
+     }
+    },
+    "upright": {
+     "read lens, 0 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 6.89,
+      "after": 7.21,
+      "difference": [
+       0.33,
+       -0.06,
+       0.56
+      ],
+      "90th percentile": [
+       22.05,
+       22.58
+      ]
+     },
+     "read lens, 1 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 2.92,
+      "after": 2.93,
+      "difference": [
+       0.01,
+       -0.11,
+       0.14
+      ],
+      "90th percentile": [
+       15.94,
+       15.19
+      ]
+     },
+     "read lens, 2 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 2.49,
+      "after": 2.52,
+      "difference": [
+       0.03,
+       -0.05,
+       0.1
+      ],
+      "90th percentile": [
+       13.93,
+       13.26
+      ]
+     },
+     "read lens, 3 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 2.25,
+      "after": 2.26,
+      "difference": [
+       0.01,
+       -0.05,
+       0.06
+      ],
+      "90th percentile": [
+       11.5,
+       11.14
+      ]
+     },
+     "read lens, 5 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 1.99,
+      "after": 2.01,
+      "difference": [
+       0.01,
+       -0.04,
+       0.05
+      ],
+      "90th percentile": [
+       10.42,
+       10.16
+      ]
+     },
+     "guessed lens, 0 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 6.52,
+      "after": 6.84,
+      "difference": [
+       0.31,
+       -0.04,
+       0.49
+      ],
+      "90th percentile": [
+       20.44,
+       20.74
+      ]
+     },
+     "guessed lens, 1 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 3.18,
+      "after": 3.17,
+      "difference": [
+       -0.01,
+       -0.08,
+       0.06
+      ],
+      "90th percentile": [
+       15.93,
+       15.21
+      ]
+     },
+     "guessed lens, 2 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 2.72,
+      "after": 2.71,
+      "difference": [
+       -0.01,
+       -0.07,
+       0.03
+      ],
+      "90th percentile": [
+       13.86,
+       13.27
+      ]
+     },
+     "guessed lens, 3 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 2.43,
+      "after": 2.42,
+      "difference": [
+       -0.01,
+       -0.07,
+       0.03
+      ],
+      "90th percentile": [
+       11.56,
+       11.25
+      ]
+     },
+     "guessed lens, 5 known": {
+      "photos": 51,
+      "scenes": 13,
+      "before": 2.16,
+      "after": 2.16,
+      "difference": [
+       -0.0,
+       -0.05,
+       0.04
+      ],
+      "90th percentile": [
+       10.6,
+       10.33
+      ]
+     }
+    },
+    "wide": {
+     "read lens, 0 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 7.97,
+      "after": 7.76,
+      "difference": [
+       -0.21,
+       -0.49,
+       0.09
+      ],
+      "90th percentile": [
+       19.74,
+       19.51
+      ]
+     },
+     "read lens, 1 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 3.05,
+      "after": 3.0,
+      "difference": [
+       -0.05,
+       -0.13,
+       0.03
+      ],
+      "90th percentile": [
+       13.69,
+       12.64
+      ]
+     },
+     "read lens, 2 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 2.7,
+      "after": 2.62,
+      "difference": [
+       -0.08,
+       -0.12,
+       -0.04
+      ],
+      "90th percentile": [
+       12.22,
+       11.23
+      ]
+     },
+     "read lens, 3 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 2.44,
+      "after": 2.4,
+      "difference": [
+       -0.04,
+       -0.07,
+       -0.01
+      ],
+      "90th percentile": [
+       10.58,
+       10.05
+      ]
+     },
+     "read lens, 5 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 2.2,
+      "after": 2.17,
+      "difference": [
+       -0.03,
+       -0.04,
+       -0.0
+      ],
+      "90th percentile": [
+       9.85,
+       9.46
+      ]
+     },
+     "guessed lens, 0 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 8.25,
+      "after": 8.01,
+      "difference": [
+       -0.24,
+       -0.47,
+       -0.02
+      ],
+      "90th percentile": [
+       20.51,
+       20.1
+      ]
+     },
+     "guessed lens, 1 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 3.28,
+      "after": 3.19,
+      "difference": [
+       -0.09,
+       -0.16,
+       -0.03
+      ],
+      "90th percentile": [
+       14.27,
+       13.39
+      ]
+     },
+     "guessed lens, 2 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 2.88,
+      "after": 2.81,
+      "difference": [
+       -0.08,
+       -0.12,
+       -0.04
+      ],
+      "90th percentile": [
+       12.68,
+       11.77
+      ]
+     },
+     "guessed lens, 3 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 2.62,
+      "after": 2.57,
+      "difference": [
+       -0.05,
+       -0.08,
+       -0.02
+      ],
+      "90th percentile": [
+       10.9,
+       10.46
+      ]
+     },
+     "guessed lens, 5 known": {
+      "photos": 79,
+      "scenes": 21,
+      "before": 2.37,
+      "after": 2.32,
+      "difference": [
+       -0.04,
+       -0.07,
+       -0.02
+      ],
+      "90th percentile": [
+       10.16,
+       9.78
+      ]
+     }
+    }
    }
   }
  },
@@ -1199,78 +2891,96 @@
    "upright 3:4": {
     "full": {
      "seconds": 2.865,
+     "runs": 3,
      "peak MB": 845
     },
     "weigh2-crop2": {
      "seconds": 1.341,
+     "runs": 3,
      "peak MB": 694
     },
     "weigh4-crop2": {
      "seconds": 1.146,
+     "runs": 3,
      "peak MB": 619
     },
     "full, memory given back": {
      "seconds": 2.797,
+     "runs": 3,
      "peak MB": 746
     },
     "weigh4-crop2, memory given back": {
      "seconds": 1.104,
+     "runs": 3,
      "peak MB": 524
     },
     "weigh2-crop2, memory given back": {
      "seconds": 1.311,
+     "runs": 3,
      "peak MB": 519
     }
    },
    "wide 4:3": {
     "full": {
      "seconds": 2.803,
+     "runs": 3,
      "peak MB": 847
     },
     "weigh2-crop2": {
      "seconds": 2.278,
+     "runs": 3,
      "peak MB": 1003
     },
     "weigh4-crop2": {
      "seconds": 2.167,
+     "runs": 3,
      "peak MB": 967
     },
     "full, memory given back": {
      "seconds": 2.777,
+     "runs": 3,
      "peak MB": 746
     },
     "weigh4-crop2, memory given back": {
      "seconds": 2.144,
+     "runs": 3,
      "peak MB": 619
     },
     "weigh2-crop2, memory given back": {
      "seconds": 2.233,
+     "runs": 3,
      "peak MB": 628
     }
    },
    "wide 16:9": {
     "full": {
      "seconds": 2.747,
+     "runs": 3,
      "peak MB": 850
     },
     "weigh2-crop2": {
      "seconds": 2.84,
+     "runs": 3,
      "peak MB": 784
     },
     "weigh4-crop2": {
      "seconds": 2.824,
+     "runs": 3,
      "peak MB": 784
     },
     "full, memory given back": {
      "seconds": 2.727,
+     "runs": 3,
      "peak MB": 758
     },
     "weigh4-crop2, memory given back": {
      "seconds": 2.879,
+     "runs": 3,
      "peak MB": 808
     },
     "weigh2-crop2, memory given back": {
      "seconds": 2.862,
+     "runs": 3,
      "peak MB": 808
     }
    }
@@ -1279,43 +2989,67 @@
    "upright 3:4": {
     "full": {
      "seconds": 14.175,
+     "runs": 2,
      "peak MB": 3757
     },
     "weigh4-crop2, memory given back": {
      "seconds": 6.445,
+     "runs": 2,
      "peak MB": 2172
     },
     "weigh2-crop2, memory given back": {
      "seconds": 7.714,
+     "runs": 2,
      "peak MB": 2290
+    },
+    "full, memory given back": {
+     "seconds": 14.474,
+     "runs": 2,
+     "peak MB": 3619
     }
    },
    "wide 4:3": {
     "full": {
      "seconds": 14.407,
+     "runs": 2,
      "peak MB": 3725
     },
     "weigh4-crop2, memory given back": {
      "seconds": 11.542,
+     "runs": 2,
      "peak MB": 2580
     },
     "weigh2-crop2, memory given back": {
      "seconds": 11.867,
+     "runs": 2,
      "peak MB": 2583
+    },
+    "full, memory given back": {
+     "seconds": 14.42,
+     "runs": 2,
+     "peak MB": 3619
     }
    },
    "wide 16:9": {
     "full": {
      "seconds": 14.08,
+     "runs": 2,
      "peak MB": 3741
     },
     "weigh4-crop2, memory given back": {
      "seconds": 14.8,
+     "runs": 2,
      "peak MB": 2967
     },
     "weigh2-crop2, memory given back": {
      "seconds": 15.011,
+     "runs": 2,
      "peak MB": 2967
+    },
+    "full, memory given back": {
+     "seconds": 14.405,
+     "runs": 2,
+     "peak MB": 3659
     }
    }
   }

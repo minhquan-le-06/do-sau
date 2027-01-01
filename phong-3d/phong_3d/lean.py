@@ -297,7 +297,7 @@ def main():
     parser.add_argument("--name", default="small", choices=("small", "large"))
     parser.add_argument("--photos", default="tune", choices=("t6", "tune", "tablet-test", "tablet-tune"))
     parser.add_argument("--ways", nargs="+", choices=WAYS, default=("full", "drop"))
-    parser.add_argument("--every", type=int, default=1, help="only every so many photos; for make: what the app is to use, 4 for small and 2 for large")
+    parser.add_argument("--every", type=int, default=1, help="only every so many photos; for make: what the app is to use, 2")
     parser.add_argument("--part", default="0/1")
     parser.add_argument("--threads", type=int, default=0)
     parser.add_argument("--gpu", action="store_true")

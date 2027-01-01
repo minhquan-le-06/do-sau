@@ -77,7 +77,8 @@ Cần biết khi đọc các số này:
 ## Chạy nhanh hơn, 01/01/2027
 
 Hơn nửa công sức của Metric3D với một ảnh dọc là dành cho phần khung trống quanh ảnh. Để mạng chỉ xem vài ô trống làm đại diện thì bản Lớn chạy
-7,7 giây thay vì 14,2 giây, bản Nhỏ 1,1 giây thay vì 2,9 giây (ảnh dọc, CPU 4 nhân), còn sai số độ dài đổi không quá 0,04 điểm % khi biết 3 đoạn.
+7,7 giây thay vì 14,2 giây, bản Nhỏ 1,3 giây thay vì 2,9 giây (ảnh dọc, CPU 4 nhân). Khi biết 3 đoạn, sai số độ dài đổi không quá 0,03 điểm %
+trên 314 ảnh, và không quá 0,01 điểm trên riêng 51 ảnh dọc.
 Không huấn luyện gì. Cách làm, số liệu và phần chưa biết: [ghi chú 08](notes/08-metric3d-bo-phan-vien-trong.md), [`results-lean.json`](results-lean.json).
 
 ## Vì sao cần ba thứ đó
