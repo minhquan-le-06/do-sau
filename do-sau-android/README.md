@@ -60,7 +60,7 @@ Trên máy Android 15 giả lập (`connectedDebugAndroidTest`, và xoay cảm b
 | Màn hình xem trước của Android hiện ảnh 3D; bấm **Set wallpaper** rồi chọn màn hình chính | hình nền cũ giữ nguyên cho tới lúc chọn, rồi mới đổi |
 | Hệ thống đổi màu trong lúc app đang mở, như khi đổi hình nền | app không tự mở lại |
 | Xoay máy sang hai bên rồi để yên | ảnh nghiêng theo mỗi bên, sau 30 giây tự về giữa |
-| Bật rồi tắt Tiết kiệm pin trong lúc xoay máy | hình nền đứng yên, rồi lại nghiêng theo |
+| Xoay máy khi đang bật Tiết kiệm pin, rồi sau khi tắt | hình nền đứng yên, rồi nghiêng theo. Chưa thử bật đúng lúc nó đang nghiêng |
 
 Trên máy tính (Intel Xeon 2,3 GHz, 4 nhân, Linux):
 
