@@ -56,7 +56,7 @@ def test_how_far_apart_is_told_in_depth_and_in_shape(tmp_path, monkeypatch):
         target = data.answer(tmp_path, f"small-{way}", tmp_path / "a", "iBims-1")
         target.parent.mkdir(parents=True)
         np.savez(target, z=z * much)
-    (one,) = lean.agree(tmp_path, tmp_path, "small", "tune", ["drop"])["drop"].values()
+    one = lean.agree(tmp_path, tmp_path, "small", "tune", ["drop"])["drop"]["upright"]
     assert one["photos"] == 1 and one["depth"][0] == pytest.approx(10, abs=0.01) and one["shape"][0] < 0.01
 
 
