@@ -37,12 +37,13 @@ màn hình chính hoặc cả màn hình khóa. Nghiêng điện thoại thì v�
 
 ## Đã đo gì, và chưa thử gì
 
-**Chưa chạy trên điện thoại thật.** Bản 1.1 mới được thử từng phần: phần Android trên máy Android 15 giả lập, phần trang trong Chromium trên máy tính.
+**Chưa chạy trên điện thoại thật.** App mới được thử từng phần: phần Android trên máy Android 15 giả lập, phần trang trong Chromium trên máy tính.
 Trang chưa mở được trong WebView của máy giả lập: WebView tự dừng khi máy không có tăng tốc ảo hóa, kể cả trong app xem HTML có sẵn của Android.
 
 Vì vậy chưa ai thấy những việc này chạy, nên thử trước khi dùng thật:
 - app mở lên, mở một ảnh, xoay ngang, chuyển sang app khác rồi quay lại;
 - chụp ảnh, nhận ảnh qua nút Chia sẻ và gửi ảnh đi;
+- giữ biểu tượng app để chọn lối tắt (mỗi lối tắt thì đã thử riêng, xem dưới);
 - bấm nút **Đặt làm hình nền 3D** trong app (màn hình xem trước của Android thì đã thử riêng, xem dưới);
 - tốc độ, bộ nhớ, độ nóng và pin.
 
@@ -51,12 +52,15 @@ Trên máy Android 15 giả lập (`connectedDebugAndroidTest`, và xoay cảm b
 | Việc | Kết quả |
 | --- | --- |
 | Đọc HEIC; ảnh 25 megapixel chụp dọc bị lưu nằm ngang | đọc được; ảnh đứng lại đúng chiều và thu nhỏ vừa phải |
+| App khác đưa ảnh sang bằng **Mở bằng** và **Chỉnh sửa bằng** | app nhận đúng từng byte của ảnh |
+| Lối tắt **Chụp ảnh** và **Chọn ảnh**, lúc app chưa mở và đang mở | máy ảnh và thư viện mở ra; trang đang mở không bị đóng |
 | Lưu ảnh và video | nằm trong album **Độ Sâu** |
 | Mô hình độ sâu, so với bản Python ở cùng cỡ | tương quan 0,994 |
 | Hình nền, so với tab Ảnh 3D | lệch trung bình 1,4 trên 255; hai góc nhìn khác nhau thì lệch 13 |
 | Màn hình xem trước của Android hiện ảnh 3D; bấm **Set wallpaper** rồi chọn màn hình chính | hình nền cũ giữ nguyên cho tới lúc chọn, rồi mới đổi |
 | Hệ thống đổi màu trong lúc app đang mở, như khi đổi hình nền | app không tự mở lại |
 | Xoay máy sang hai bên rồi để yên | ảnh nghiêng theo mỗi bên, sau 30 giây tự về giữa |
+| Bật rồi tắt Tiết kiệm pin trong lúc xoay máy | hình nền đứng yên, rồi lại nghiêng theo |
 
 Trên máy tính (Intel Xeon 2,3 GHz, 4 nhân, Linux):
 
