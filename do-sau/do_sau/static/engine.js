@@ -126,7 +126,8 @@ async function picture({ id, view, full, options }) {
   }
   if (view === "cutout") {
     const shares = fitToPhoto(await sharesOf(scene), width, height);
-    return pack(cutout(data, depth, shares, width, height, options.low, options.high, options.spot, options.ground), width, height, "image/png");
+    const marks = (options.marks ?? "").split(";").filter(Boolean).map((stroke) => stroke.split(",").map(Number)); // as strokes() in server.py reads them
+    return pack(cutout(data, depth, shares, width, height, options.low, options.high, options.spot, options.ground, marks), width, height, "image/png");
   }
   if (view === "depth16") return greyPng16(depth, width, height);
   if (view === "deep") {

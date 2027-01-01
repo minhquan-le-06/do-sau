@@ -38,7 +38,10 @@
 
   <figure id="figure" hidden>
     <div id="frame">
+      <img id="beneath" alt="" hidden>
       <img id="picture" alt="">
+      <canvas id="strokes" aria-hidden="true" hidden></canvas>
+      <div id="brush" aria-hidden="true" hidden></div>
       <canvas id="solid" aria-label="Ảnh 3D, kéo để nghiêng" hidden></canvas>
       <canvas id="play" tabindex="0" aria-label="Ảnh để nghịch. Phím mũi tên để di chuyển hoặc đổi gió, Enter thay cho bấm chuột, Page Up và Page Down thay cho lăn chuột." hidden></canvas>
       <canvas id="space" tabindex="0" aria-label="Căn phòng. Kéo hoặc dùng phím mũi tên để xoay, lăn chuột hoặc Page Up và Page Down để lại gần, ra xa." hidden></canvas>
@@ -95,6 +98,22 @@
 
   <section id="cutout-options" role="tabpanel" aria-labelledby="tab-cutout" hidden>
     <p>Bấm vào vật bạn muốn giữ. App tự tìm chỗ cắt phía sau nó; kéo vạch hồng trên thước để cắt gần hơn hay xa hơn.</p>
+    <fieldset id="hand">
+      <legend>Trên ảnh</legend>
+      <label><input type="radio" name="hand" value="pick" checked>Chọn vật</label>
+      <label><input type="radio" name="hand" value="keep">Tô thêm</label>
+      <label><input type="radio" name="hand" value="drop">Xóa bớt</label>
+    </fieldset>
+    <div id="brush-options" hidden>
+      <p>Kéo trên ảnh để sửa chỗ app cắt sai. Ảnh gốc hiện mờ ở dưới để bạn nhìn theo. Chọn vật khác thì các nét bị xóa.</p>
+      <label class="slide">Cỡ cọ <output id="brush-value"></output>
+        <input type="range" id="brush-size" min="0.5" max="12" step="0.5" value="4">
+      </label>
+      <div class="pair">
+        <button type="button" class="quiet" id="undo-mark">Bỏ nét cuối</button>
+        <button type="button" class="quiet" id="clear-marks">Xóa mọi nét</button>
+      </div>
+    </div>
     <label class="check"><input type="checkbox" id="alone" checked>Chỉ giữ vật được bấm</label>
     <label class="check"><input type="checkbox" id="no-ground" checked><span>Bỏ sàn, mặt bàn <span id="no-ground-why"></span></span></label>
     <label class="slide">Bỏ bớt phía trước <output id="before-value"></output>

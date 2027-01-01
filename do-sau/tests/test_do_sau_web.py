@@ -14,7 +14,8 @@ from do_sau import imaging, model
 HERE = pathlib.Path(__file__).parent
 STATIC = HERE.parent / "do_sau" / "static"
 # low, high, spot, ground: as the page asks for them
-CUTOUTS = {"behind": [0.3, 1, None, None], "between": [0.35, 0.8, [0.25, 0.5], None], "ground": [0, 1, [0.72, 0.5], [0.02, 0.2, 0.0]], "nothing": [0.5, 0.5, [0.1, 0.1], None]}
+CUTOUTS = {"behind": [0.3, 1, None, None], "between": [0.35, 0.8, [0.25, 0.5], None], "ground": [0, 1, [0.72, 0.5], [0.02, 0.2, 0.0]], "nothing": [0.5, 0.5, [0.1, 0.1], None],
+           "painted": [0.3, 1, [0.5, 0.9], None, [[1, 0.06, 0.1, 0.1, 0.5, 0.3, 0.45, 0.02], [0, 0.03, 0.3, 0.2], [0, 0.1, 0.9, 1, 1, 0.8], [1, 0.01, 0.95, 0.9]]]}
 FOCUSES = [0.1, 0.5, 0.9]  # on what is behind, in the middle, on what is in front
 
 
@@ -177,6 +178,26 @@ def test_the_tilted_view_shows_the_field_behind_a_post(both):
     field = np.linspace(0, 0.4, 120)
     assert np.abs(depth[60, 60:96] - field[60]).max() < 0.05
     assert np.abs(depth[:, 5] - field).max() < 1e-6  # far from the post nothing changes
+
+
+def test_a_stroke_keeps_its_way_with_fewer_points():
+    if not shutil.which("node"):
+        pytest.skip("Node.js is not installed")
+    turn = np.linspace(0, 2 * np.pi, 400)
+    ways = {
+        "round": np.stack([0.5 + 0.3 * np.cos(turn), 0.5 + 0.3 * np.sin(turn)], 1),  # ends where it begins
+        "corner": np.concatenate([np.linspace([0.1, 0.1], [0.9, 0.1], 200), np.linspace([0.9, 0.1], [0.9, 0.8], 200)]),
+        "dot": np.array([[0.3, 0.6]]),
+    }
+    script = f"""import {{ withoutStraight }} from "{(STATIC / "pick.js").as_uri()}";
+const ways = {json.dumps({name: way.ravel().tolist() for name, way in ways.items()})};
+console.log(JSON.stringify(Object.fromEntries(Object.entries(ways).map(([name, way]) => [name, withoutStraight(way, 600, 400, 2.4)]))));"""
+    fewer = json.loads(subprocess.run(["node", "--input-type=module", "-e", script], check=True, capture_output=True, timeout=60).stdout)
+    assert [len(fewer[name]) // 2 for name in ("corner", "dot")] == [3, 1] and len(fewer["round"]) // 2 < 40
+    for name, way in ways.items():
+        both_ways = (way.ravel().tolist(), fewer[name])
+        for one, other in (both_ways, both_ways[::-1]):  # neither reaches further than the 2.4 points that are allowed beyond the other
+            assert (imaging._painted((400, 600), 24 / 600, one) <= imaging._painted((400, 600), 26.5 / 600, other) + 1e-6).all(), name
 
 
 PACE = """
