@@ -2,7 +2,10 @@ package app.dosau
 
 import android.app.WallpaperColors
 import android.app.WallpaperManager
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -16,6 +19,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.os.PowerManager
 import android.service.wallpaper.WallpaperService
 import android.util.Log
 import android.view.Choreographer
@@ -110,7 +114,7 @@ open class Wallpaper : WallpaperService() {
         private fun listen() {
             val sensors = getSystemService(SensorManager::class.java)
             sensors.unregisterListener(this)
-            if (!seen) return
+            if (!seen || getSystemService(PowerManager::class.java).isPowerSaveMode) return // then it is a still picture
             lastTurn = 0
             sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE)?.let { sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME, work) }
         }
@@ -137,7 +141,16 @@ open class Wallpaper : WallpaperService() {
             if (moving) Choreographer.getInstance().postFrameCallback(this)
         }
 
+        private val saving = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) = listen() // on this thread too
+        }
+
         // Called by Android on the main thread
+
+        override fun onCreate(surfaceHolder: SurfaceHolder) {
+            super.onCreate(surfaceHolder)
+            registerReceiver(saving, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), null, work)
+        }
 
         @Volatile private var colours: WallpaperColors? = null
 
@@ -173,6 +186,7 @@ open class Wallpaper : WallpaperService() {
         override fun onComputeColors() = colours
 
         override fun onDestroy() {
+            runCatching { unregisterReceiver(saving) } // Android also ends engines that it never began
             finish {
                 seen = false
                 listen()

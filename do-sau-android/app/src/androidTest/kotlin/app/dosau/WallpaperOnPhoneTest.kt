@@ -1,7 +1,6 @@
 package app.dosau
 
 import android.Manifest
-import android.app.Activity
 import android.app.WallpaperManager
 import android.content.ComponentName
 import android.content.Intent
@@ -22,9 +21,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-
-/** See the manifest beside the assets. */
-class Through : Activity()
 
 /** On a phone or an emulator: the wallpaper draws what the tab Ảnh 3D draws, and Android takes it. The assets were made by tests/wall_samples.cjs. */
 @RunWith(AndroidJUnit4::class)

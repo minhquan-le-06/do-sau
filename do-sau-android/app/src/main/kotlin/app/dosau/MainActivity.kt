@@ -5,6 +5,9 @@ import android.app.WallpaperManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import android.graphics.drawable.Icon
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.net.Uri
@@ -41,6 +44,13 @@ import org.json.JSONObject
 private const val HOST = WebViewAssetLoader.DEFAULT_DOMAIN // stands for this app; nothing is asked of any server
 private const val HOME = "https://$HOST/"
 
+// What the two shortcuts at the app's icon ask for
+const val TAKE = "app.dosau.TAKE"
+const val PICK = "app.dosau.PICK"
+
+/** The photo that another app hands over: to share, to open or to edit. */
+fun photoIn(intent: Intent): Uri? = if (intent.action == Intent.ACTION_SEND) IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) else intent.data
+
 /** Shows the page and does for it what a page can't: run the networks, and exchange photos with other apps. */
 class MainActivity : ComponentActivity() {
     private val photos by lazy { Photos(applicationContext) }
@@ -67,6 +77,7 @@ class MainActivity : ComponentActivity() {
         latest = state?.getString("photo")?.let(::File)?.takeIf(File::exists)?.let { Photo(it, state.getString("name", "anh"), TO_OPEN) }
         place = state?.getString("place")?.let(::JSONObject)
         showPage()
+        offerShortcuts()
         latest?.let(photos::stillWanted)
         comeBack()
         // An app that comes back from the list of recent apps gets its old intent once more.
@@ -197,37 +208,57 @@ class MainActivity : ComponentActivity() {
 
     /** What the buttons of the page ask for. See src/main/page/android.js. */
     private fun obey(order: JSONObject, reply: JavaScriptReplyProxy) {
-        try {
-            when (order.getString("do")) {
-                "listen" -> {
-                    page = reply
-                    unsaid.forEach(reply::postMessage)
-                    unsaid.clear()
-                }
-                "place" -> place = order.getJSONObject("place")
-                "pick" -> {
-                    wanted = order.optString("for", TO_OPEN)
-                    gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
-                }
-                "camera" -> {
-                    val file = File(cacheDir, "camera/anh-chup.jpg")
-                    file.parentFile?.mkdirs()
-                    shot = file
-                    camera.launch(addressOf(file))
-                }
-                "share" -> {
-                    val uri = Uri.parse(order.getString("uri"))
-                    val send = Intent(Intent.ACTION_SEND).setType(contentResolver.getType(uri)).putExtra(Intent.EXTRA_STREAM, uri)
-                    startActivity(
-                        Intent.createChooser(send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null)
-                            .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(componentName)), // not back to this app
-                    )
-                }
-                "look" -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(order.getString("uri"))).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        when (order.getString("do")) {
+            "listen" -> {
+                page = reply
+                unsaid.forEach(reply::postMessage)
+                unsaid.clear()
             }
-        } catch (error: ActivityNotFoundException) {
-            Log.w("DoSau", "nobody for $order", error)
-            tell("problem", "Điện thoại này không có app nào làm được việc đó.")
+            "place" -> place = order.getJSONObject("place")
+            "pick" -> pick(order.optString("for", TO_OPEN))
+            "camera" -> shoot()
+            "share" -> open {
+                val uri = Uri.parse(order.getString("uri"))
+                val send = Intent(Intent.ACTION_SEND).setType(contentResolver.getType(uri)).putExtra(Intent.EXTRA_STREAM, uri)
+                startActivity(
+                    Intent.createChooser(send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null)
+                        .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(componentName)), // not back to this app
+                )
+            }
+            "look" -> open {
+                startActivity(
+                    Intent.createChooser(Intent(Intent.ACTION_VIEW, Uri.parse(order.getString("uri"))).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null)
+                        .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(componentName)),
+                )
+            }
+        }
+    }
+
+    private fun open(other: () -> Unit) = try {
+        other()
+    } catch (error: ActivityNotFoundException) {
+        Log.w("DoSau", "nobody does this", error)
+        tell("problem", "Điện thoại này không có app nào làm được việc đó.")
+    }
+
+    private fun pick(place: String) = open {
+        wanted = place
+        gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+    }
+
+    private fun shoot() = open {
+        val file = File(cacheDir, "camera/anh-chup.jpg")
+        file.parentFile?.mkdirs()
+        shot = file
+        camera.launch(addressOf(file))
+    }
+
+    /** Holding the app's icon offers these. Not from a file in res/xml: Android would end the open page for such a one. */
+    private fun offerShortcuts() {
+        val offers = listOf(Triple(TAKE, R.string.take_photo, R.drawable.take_photo), Triple(PICK, R.string.pick_photo, R.drawable.pick_photo))
+        getSystemService(ShortcutManager::class.java).dynamicShortcuts = offers.mapIndexed { place, (action, name, icon) ->
+            ShortcutInfo.Builder(this, action).setShortLabel(getString(name)).setIcon(Icon.createWithResource(this, icon)).setRank(place)
+                .setIntent(Intent(action, null, this, MainActivity::class.java)).build()
         }
     }
 
@@ -236,9 +267,11 @@ class MainActivity : ComponentActivity() {
     private fun addressOf(file: File): Uri = FileProvider.getUriForFile(this, "$packageName.files", file)
 
     private fun bringFrom(intent: Intent) {
-        if (intent.action != Intent.ACTION_SEND) return
-        val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-        if (uri != null) bring(uri) else tell("problem", "App kia không gửi kèm ảnh nào.")
+        when (intent.action) {
+            Intent.ACTION_SEND, Intent.ACTION_VIEW, Intent.ACTION_EDIT -> photoIn(intent)?.let { bring(it) } ?: tell("problem", "App kia không gửi kèm ảnh nào.")
+            TAKE -> shoot()
+            PICK -> pick(TO_OPEN)
+        }
     }
 
     private fun bring(uri: Uri, wanted: String = TO_OPEN) = errands.execute {
@@ -252,7 +285,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun hand(photo: Photo) {
-        if (photo.wanted == TO_OPEN) latest = photo
+        if (photo.wanted == TO_OPEN) {
+            latest = photo
+            place?.put("sample", false)
+        }
         tell("photo", JSONObject().put("url", "photo/${photo.file.name}").put("name", photo.name).put("for", photo.wanted))
     }
 

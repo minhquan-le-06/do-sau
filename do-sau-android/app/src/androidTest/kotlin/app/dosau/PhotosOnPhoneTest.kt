@@ -1,6 +1,7 @@
 package app.dosau
 
 import android.content.ContentValues
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas as Pen
@@ -86,6 +87,18 @@ class PhotosOnPhoneTest {
         val open = photos.take(uri, TO_OPEN)
         val backdrops = List(2) { photos.take(uri, "backdrop-file") }
         assertEquals(listOf(true, false, true), (listOf(open) + backdrops).map { it.file.exists() })
+    }
+
+    @Test
+    fun aGalleryOpensAndEditsItsPhotoHere() {
+        for (how in listOf(Intent.ACTION_VIEW, Intent.ACTION_EDIT)) {
+            photos.folder.deleteRecursively()
+            tools.context.startActivity(Intent(tools.context, Through::class.java).putExtra("hand", how).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            val until = System.currentTimeMillis() + 60_000
+            while (photos.folder.listFiles().isNullOrEmpty() && System.currentTimeMillis() < until) Thread.sleep(500)
+            Thread.sleep(1000) // until it is whole
+            assertArrayEquals(how, sample("middle.jpg"), photos.folder.listFiles()?.singleOrNull()?.readBytes())
+        }
     }
 
     @Test

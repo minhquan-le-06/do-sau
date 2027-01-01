@@ -7,7 +7,7 @@ Cần Android 10 trở lên, máy 64-bit, và Android System WebView bản còn 
 
 ## Cài
 
-1. Chép tệp `do-sau-1.1.apk` vào điện thoại rồi bấm vào nó.
+1. Chép tệp `do-sau-1.2.apk` vào điện thoại rồi bấm vào nó.
 2. Android hỏi có cho phép cài app từ nguồn này không: chọn cho phép, rồi **Cài đặt**.
 3. Nếu Play Protect cảnh báo app lạ: chọn cài tiếp. App không có trên CH Play nên Google không biết nó.
 
@@ -15,7 +15,8 @@ Bản sau cài đè lên bản trước được, miễn là ký cùng một kh�
 
 ## Khác gì bản trên máy tính
 
-- Mở ảnh từ thư viện, chụp ngay, hoặc ở app khác bấm **Chia sẻ** rồi chọn Độ Sâu. Đọc được cả HEIC.
+- Mở ảnh từ thư viện, chụp ngay, hoặc ở app khác bấm **Chia sẻ**, **Mở bằng** hay **Chỉnh sửa bằng** rồi chọn Độ Sâu. Ảnh gốc giữ nguyên. Đọc được cả HEIC.
+- Giữ biểu tượng app rồi chọn **Chụp ảnh** hoặc **Chọn ảnh** để vào thẳng việc đó (sau lần mở app đầu tiên).
 - Ảnh và video lưu vào album **Độ Sâu** trong thư viện ảnh, có nút **Xem** và **Chia sẻ** ngay sau khi lưu.
 - Ngón tay thay cho chuột: kéo để rọi đèn, chạm để treo đèn, chụm hoặc xòe hai ngón để đẩy đèn và chữ ra sau hay lên trước.
 - Ảnh 3D nghiêng theo điện thoại nếu bật **Nghiêng theo điện thoại**, và làm được **hình nền 3D** (xem dưới).
@@ -31,17 +32,18 @@ màn hình chính hoặc cả màn hình khóa. Nghiêng điện thoại thì v�
 - Muốn đổi ảnh thì bấm lại nút đó với ảnh khác. Hình nền cũ giữ nguyên cho tới khi bạn đồng ý trong màn hình xem trước.
   Vì vậy danh sách hình nền động của máy có ba mục Độ Sâu: luôn còn một mục trống cho ảnh mới.
 - Cần cảm biến xoay (con quay hồi chuyển). Máy không có thì app báo ngay.
-- Hình nền chỉ vẽ lại khi đang nhìn thấy nó và máy đang xoay. Chưa đo tốn bao nhiêu pin.
+- Hình nền chỉ vẽ lại khi đang nhìn thấy nó và máy đang xoay. Bật **Tiết kiệm pin** thì nó đứng yên. Chưa đo tốn bao nhiêu pin.
 - Gỡ app thì hình nền cũng mất.
 
 ## Đã đo gì, và chưa thử gì
 
-**Chưa chạy trên điện thoại thật.** Bản 1.1 mới được thử từng phần: phần Android trên máy Android 15 giả lập, phần trang trong Chromium trên máy tính.
+**Chưa chạy trên điện thoại thật.** App mới được thử từng phần: phần Android trên máy Android 15 giả lập, phần trang trong Chromium trên máy tính.
 Trang chưa mở được trong WebView của máy giả lập: WebView tự dừng khi máy không có tăng tốc ảo hóa, kể cả trong app xem HTML có sẵn của Android.
 
 Vì vậy chưa ai thấy những việc này chạy, nên thử trước khi dùng thật:
 - app mở lên, mở một ảnh, xoay ngang, chuyển sang app khác rồi quay lại;
 - chụp ảnh, nhận ảnh qua nút Chia sẻ và gửi ảnh đi;
+- giữ biểu tượng app để chọn lối tắt (mỗi lối tắt thì đã thử riêng, xem dưới);
 - bấm nút **Đặt làm hình nền 3D** trong app (màn hình xem trước của Android thì đã thử riêng, xem dưới);
 - tốc độ, bộ nhớ, độ nóng và pin.
 
@@ -50,12 +52,15 @@ Trên máy Android 15 giả lập (`connectedDebugAndroidTest`, và xoay cảm b
 | Việc | Kết quả |
 | --- | --- |
 | Đọc HEIC; ảnh 25 megapixel chụp dọc bị lưu nằm ngang | đọc được; ảnh đứng lại đúng chiều và thu nhỏ vừa phải |
+| App khác đưa ảnh sang bằng **Mở bằng** và **Chỉnh sửa bằng** | app nhận đúng từng byte của ảnh |
+| Lối tắt **Chụp ảnh** và **Chọn ảnh**, lúc app chưa mở và đang mở | máy ảnh và thư viện mở ra; trang đang mở không bị đóng |
 | Lưu ảnh và video | nằm trong album **Độ Sâu** |
 | Mô hình độ sâu, so với bản Python ở cùng cỡ | tương quan 0,994 |
 | Hình nền, so với tab Ảnh 3D | lệch trung bình 1,4 trên 255; hai góc nhìn khác nhau thì lệch 13 |
 | Màn hình xem trước của Android hiện ảnh 3D; bấm **Set wallpaper** rồi chọn màn hình chính | hình nền cũ giữ nguyên cho tới lúc chọn, rồi mới đổi |
 | Hệ thống đổi màu trong lúc app đang mở, như khi đổi hình nền | app không tự mở lại |
 | Xoay máy sang hai bên rồi để yên | ảnh nghiêng theo mỗi bên, sau 30 giây tự về giữa |
+| Xoay máy khi đang bật Tiết kiệm pin, rồi sau khi tắt | hình nền đứng yên, rồi nghiêng theo. Chưa thử bật đúng lúc nó đang nghiêng |
 
 Trên máy tính (Intel Xeon 2,3 GHz, 4 nhân, Linux):
 
