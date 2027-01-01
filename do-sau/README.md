@@ -9,6 +9,8 @@ App xem chiều sâu của một bức ảnh bằng Depth Anything V2, chạy ho
 - **Nghịch**: thả đồ chơi vào trong ảnh. Vật gần che đồ ở sau, bật nhiều trò cùng lúc được.
 - **Phòng**: đo khoảng cách bằng mét trong ảnh chụp phòng, rồi xoay căn phòng trong không gian. Chỉ có khi mở app trên máy.
 
+Có cả [bản cho Android](../do-sau-android/README.md), chạy ngay trên điện thoại.
+
 | Trò | Làm gì trên ảnh |
 | --- | --- |
 | Đèn | đưa chuột để rọi, bấm để treo thêm đèn màu, lăn chuột đẩy đèn ra sau vật; vật có bóng đổ |

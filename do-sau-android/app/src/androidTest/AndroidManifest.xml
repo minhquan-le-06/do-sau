@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- An empty window that lets the wallpaper through, as a home screen does. -->
+        <activity
+            android:name="app.dosau.Through"
+            android:exported="true"
+            android:theme="@android:style/Theme.Wallpaper.NoTitleBar.Fullscreen" />
+    </application>
+</manifest>
