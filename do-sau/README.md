@@ -4,7 +4,7 @@ App xem chiều sâu của một bức ảnh bằng Depth Anything V2, chạy ho
 
 - **Bản đồ**: tô màu theo độ gần xa, có đường đồng mức như hải đồ. Rê chuột để đọc số.
 - **Xóa phông**: bấm vào chỗ muốn rõ nét, phần còn lại mờ dần như chụp bằng ống kính khẩu lớn.
-- **Tách nền**: bấm vào một vật, app tự tìm chỗ nó tách khỏi phía sau và cắt ra. Lưu thành PNG trong suốt, hoặc đặt lên nền màu hay ảnh khác.
+- **Tách nền**: bấm vào một vật, app tự tìm chỗ nó tách khỏi phía sau và cắt ra. Chỗ nào cắt sai thì quét cọ để sửa. Lưu thành PNG trong suốt, hoặc đặt lên nền màu hay ảnh khác.
 - **Ảnh 3D**: nghiêng bức ảnh để thấy vật gần và vật xa tách ra. Lưu được cả video lặp. Có thêm ảnh cho **kính đỏ-lam** và **kính VR**.
 - **Nghịch**: thả đồ chơi vào trong ảnh. Vật gần che đồ ở sau, bật nhiều trò cùng lúc được.
 - **Phòng**: đo khoảng cách bằng mét trong ảnh chụp phòng, rồi xoay căn phòng trong không gian. Chỉ có khi mở app trên máy.
@@ -30,7 +30,9 @@ Thay cho chuột: Tab tới bức ảnh, rồi dùng phím mũi tên, Enter, Pag
 1. Mở tab **Tách nền** rồi bấm vào vật muốn giữ. Với đồ nằm trên sàn hay mặt bàn, app bỏ luôn phần sàn.
 2. Còn dính vật phía sau, hoặc bị mất một phần: kéo **vạch hồng** trên thước để cắt gần hơn hay xa hơn.
 3. Có vật chắn phía trước thì tăng **Bỏ bớt phía trước**. Muốn giữ mọi thứ trong khoảng đó thì bỏ dấu ở **Chỉ giữ vật được bấm**.
-4. Chọn **Nền mới** rồi lưu. Ảnh lưu ra đúng cỡ ảnh app đang giữ, màu nền cũ ở mép vật đã được gỡ bớt.
+4. Vẫn còn chỗ sai thì sửa bằng tay: chọn **Tô thêm** hay **Xóa bớt** rồi quét lên ảnh, ảnh gốc hiện mờ ở dưới để nhìn theo. **Bỏ nét cuối** hoặc Ctrl+Z để quay lại.
+   Kéo thước hay đổi mức chi tiết thì các nét vẫn còn; bấm **chọn vật khác** thì bắt đầu lại từ đầu.
+5. Chọn **Nền mới** rồi lưu. Ảnh lưu ra đúng cỡ ảnh app đang giữ, màu nền cũ ở mép vật đã được gỡ bớt.
 
 ### Ảnh 3D qua kính
 
@@ -174,7 +176,18 @@ mà ít nhất một bên giữ (100% là trùng khít):
 | Số ảnh cắt sai nhiều (phần chung dưới 70%) | 11% | 10% |
 
 Các ảnh sai nhiều phần lớn là người tựa vào tường, ngồi trên bệ hay đứng sát lan can: ở chỗ chạm nhau, người và vật gần xa như nhau nên app không biết cắt ở đâu. Các ngưỡng của phần này
-được chọn trên vài ảnh khác, không phải 125 ảnh này. Chạy lại: `python tests/score_cutout.py`.
+được chọn trên vài ảnh khác, không phải 125 ảnh này.
+
+Sửa bằng cọ, trên 25 ảnh có phần chung dưới 90% sau khi bấm. Chưa có người thật quét thử: máy tự quét một nét qua giữa mảng sai lớn nhất, cọ to vừa lọt trong mảng đó.
+Máy biết sẵn đường viền đúng, nên đây là mức mà cọ làm được, không phải mức mà ai cũng đạt:
+
+| Số nét | 0 | 1 | 3 | 5 | 10 |
+| --- | --- | --- | --- | --- | --- |
+| Phần chung ở ảnh giữa | 70,8% | 76,3% | 88,2% | 89,2% | 93,0% |
+| Số ảnh đạt trên 90% | 0 | 4 | 9 | 12 | 18 |
+| Số ảnh còn dưới 70% | 12 | 11 | 3 | 1 | 1 |
+
+Chạy lại: `python tests/score_cutout.py`.
 
 ## Giới hạn
 
@@ -185,7 +198,7 @@ Các ảnh sai nhiều phần lớn là người tựa vào tường, ngồi tr�
 - Ảnh lớn được thu về cạnh dài 3072 pixel trên máy, 2048 trong trình duyệt.
 - Với cửa kính và gương, app thấy cảnh ở phía sau hoặc trong gương chứ không thấy mặt kính. Đây là kiểu sai nặng nhất trong bài đo.
 - Bỏ sàn, mặt bàn có thể lấy luôn phần thấp của vật nằm sát mặt đó, như vành đĩa dưới tách cà phê. Bị vậy thì bỏ dấu ở ô này.
-- Tách nền cắt theo gần xa, không nhận ra vật là gì: hai vật chạm nhau ở cùng khoảng cách sẽ dính vào nhau, và vật dựa sát tường thì khó cắt.
+- Tách nền cắt theo gần xa, không nhận ra vật là gì: hai vật chạm nhau ở cùng khoảng cách sẽ dính vào nhau, và vật dựa sát tường thì khó cắt. Cọ sửa được những chỗ này, nhưng cọ không tự bám theo mép vật, và chỉ dùng được bằng chuột, bút hoặc ngón tay.
 - Ảnh cho kính được dựng từ một ảnh duy nhất, phần nền lộ ra sau vật gần là app vẽ thêm. Mới kiểm bằng phép đo (chỗ càng gần thì hai mắt càng lệch), chưa xem qua kính thật.
 - Ảnh 3D và Nghịch vẽ bằng WebGL 2, trình duyệt nào mới cũng có. Máy không có card đồ họa vẫn chạy nhưng giật, app tự giảm nét cho đỡ.
 - Nước dâng từ mặt đất cần thấy nền đất, sàn hoặc mặt bàn. Ảnh chân dung hay cận cảnh không có nền thì chỉ dùng được kiểu ngập ống kính. Thỉnh thoảng app nhận nhầm nền phía sau là mặt đất.

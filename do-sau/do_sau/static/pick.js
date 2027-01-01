@@ -61,4 +61,21 @@ export function backOf(depth, x, y, ground) {
   return good[Math.floor(good.length / 2)].limit;
 }
 
+/** A line x, y, x, y, ... (0 to 1) without the points that lie closer than `slack` to the straight way between their neighbours. */
+export function withoutStraight(points, width, height, slack) {
+  const last = points.length / 2 - 1, kept = new Set([0, last]), parts = [[0, last]];
+  while (parts.length) {
+    const [from, to] = parts.pop(), [x, y] = [points[2 * from] * width, points[2 * from + 1] * height];
+    const [dx, dy] = [points[2 * to] * width - x, points[2 * to + 1] * height - y];
+    let most = slack, furthest = 0;
+    for (let i = from + 1; i < to; i++) {
+      const [px, py] = [points[2 * i] * width - x, points[2 * i + 1] * height - y], along = Math.min(Math.max((px * dx + py * dy) / Math.max(dx * dx + dy * dy, 1e-9), 0), 1);
+      const away = Math.hypot(px - along * dx, py - along * dy);
+      if (away > most) (most = away), (furthest = i);
+    }
+    if (furthest) kept.add(furthest), parts.push([from, furthest], [furthest, to]);
+  }
+  return points.filter((_, i) => kept.has(i >> 1));
+}
+
 const clampTo = (i, size) => Math.min(Math.max(i, 0), size - 1);

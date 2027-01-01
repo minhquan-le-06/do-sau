@@ -1,7 +1,7 @@
 import { Problem, connect } from "./backend.js";
 import { PALETTES, subjectDepth, subjectSpot } from "./imaging.js";
 import { Measure } from "./measure.js";
-import { backOf } from "./pick.js";
+import { backOf, withoutStraight } from "./pick.js";
 import { groundPlane } from "./places.js";
 import { Solid } from "./solid.js";
 import { Pace, Toys, film } from "./toys.js";
@@ -259,8 +259,8 @@ async function warm(photo) {
 const options = () => optionsOf(state.view);
 function optionsOf(view) {
   if (view === "cutout") {
-    const { spot, back, ground } = thing(), high = 1 - $("before").value / 100;
-    return { low: round(back), high: round(high), ...($("alone").checked && { spot: spot.map(round) }), ...(ground && $("no-ground").checked && { ground: ground.map(round) }) };
+    const { spot, back, ground, marks } = thing(), high = 1 - $("before").value / 100;
+    return { low: round(back), high: round(high), ...($("alone").checked && { spot: spot.map(round) }), ...(ground && $("no-ground").checked && { ground: ground.map(round) }), ...(marks.length && { marks: marks.join(";") }) };
   }
   return view === "map"
     ? { palette: document.querySelector("[name=palette]:checked").value, contours: Number($("contours").value) }
@@ -298,6 +298,7 @@ async function show() {
       $("frame").dataset.draft = draft;
       if (!holding) $("picture").src = shownUrl;
       $("picture").alt = { map: "Bản đồ độ sâu của ảnh", focus: "Ảnh đã xóa phông", cutout: "Ảnh đã tách nền" }[view];
+      if (view === "cutout") (marksDrawn = options.marks?.split(";").length ?? 0), drawStrokes();
       if (old) setTimeout(() => URL.revokeObjectURL(old), 1000);
       if (previewUrl) {
         const oldPreview = previewUrl;
@@ -320,6 +321,7 @@ async function show() {
     }
   }
   drawing = false;
+  if (state.view === "cutout" && current()) layPhoto(current()); // so that it is there when the brush is chosen
 }
 
 function reveal(wanted) {
@@ -339,6 +341,7 @@ function updateOutputs() {
     pair: "Mỗi mắt một ảnh, đặt cạnh nhau. Lưu lại rồi mở toàn màn hình trên điện thoại trong kính VR loại giấy.",
   }[eyes()];
   placeFocus();
+  placeBrush();
 }
 
 function choose(view) {
@@ -494,7 +497,7 @@ function setFocus(depth) {
 }
 
 $("picture").addEventListener("click", (event) => {
-  if (!hasHandle() || !current()) return;
+  if (!hasHandle() || !current() || brushing()) return;
   const box = $("frame").getBoundingClientRect();
   $("aim").hidden = true;
   void $("aim").offsetWidth; // so that the mark starts anew
@@ -533,7 +536,7 @@ $("handle").onkeydown = (event) => {
 // Cutting things out
 
 const round = (value) => Number(value.toFixed(4));
-let picked = null; // { photo, spot: x and y from 0 to 1, back: the depth behind which to cut, ground: see places.js }
+let picked = null; // { photo, spot: x and y from 0 to 1, back: the depth behind which to cut, ground: see places.js, marks: strokes of the brush, see strokes() in server.py }
 
 /** What is cut out of the open photo. To begin with, what the photo seems to be of. The same photo at another detail keeps its spot. */
 function thing() {
@@ -541,16 +544,113 @@ function thing() {
   const { width, height, data } = state.depth;
   const ground = groundPlane({ width, height, data: Float32Array.from(data, (value) => value / 255), beyond: state.photo.beyond });
   const old = picked?.photo.file === state.photo.file ? picked : null;
-  picked = { photo: state.photo, ground: ground && [...ground], spot: old?.spot ?? subjectSpot(state.depth), back: old?.back };
-  if (!old) pick(picked.spot);
+  picked = { photo: state.photo, ground: ground && [...ground], spot: old?.spot ?? subjectSpot(state.depth), back: old?.back, marks: old?.marks ?? [] };
+  if (!old) {
+    document.querySelector("[name=hand][value=pick]").checked = true;
+    pick(picked.spot);
+  }
   $("no-ground").disabled = !ground;
   $("no-ground-why").textContent = ground ? "" : "(không thấy trong ảnh này)";
   return picked;
 }
 
 function pick(spot) {
-  Object.assign(thing(), { spot, back: backOf(state.depth, ...spot, $("no-ground").checked ? thing().ground : null) });
+  Object.assign(thing(), { spot, back: backOf(state.depth, ...spot, $("no-ground").checked ? thing().ground : null), marks: [] });
 }
+
+// The brush: what the depth got wrong is put right by hand
+
+const MOST_MARKS = 5000; // numbers in all strokes together; as in server.py
+let stroke = null; // the one being drawn: { pointer, photo, numbers: keep or not, size, x, y, x, y, ... }
+let marksDrawn = 0; // how many of the strokes the picture on the page already shows
+const hand = () => document.querySelector("[name=hand]:checked").value;
+const brushing = () => state.view === "cutout" && !!current() && hand() !== "pick";
+const brushSize = () => $("brush-size").value / 100;
+
+function placeBrush() {
+  const on = brushing(), photo = current(), marks = on ? thing().marks : [];
+  document.body.toggleAttribute("data-brushing", on);
+  $("brush-options").hidden = hand() === "pick";
+  $("brush-value").textContent = `${$("brush-size").value.replace(".", ",")}%`;
+  $("undo-mark").disabled = $("clear-marks").disabled = !marks.length;
+  marksDrawn = Math.min(marksDrawn, marks.length);
+  for (const id of ["beneath", "strokes"]) $(id).hidden = !on;
+  if (!on) return ($("brush").hidden = true), (stroke = null);
+  layPhoto(photo);
+  drawStrokes();
+}
+
+/** The photo under the cut-out, faint, for whoever paints. Without it the brush works all the same. */
+function layPhoto(photo) {
+  originalOf(photo).then((url) => photo === current() && ($("beneath").src = url), () => {});
+}
+
+/** The strokes that the picture doesn't show yet, as the person draws them. */
+function drawStrokes() {
+  const canvas = $("strokes"), { width, height } = $("frame").getBoundingClientRect(), pen = canvas.getContext("2d");
+  if (canvas.hidden || !width) return;
+  Object.assign(canvas, { width: Math.round(width * devicePixelRatio), height: Math.round(height * devicePixelRatio) }); // which also clears it
+  for (const [keep, size, ...points] of [...thing().marks.slice(marksDrawn), ...(stroke ? [stroke.numbers] : [])]) {
+    pen.beginPath();
+    for (let i = 0; i < points.length; i += 2) pen.lineTo(points[i] * canvas.width, points[i + 1] * canvas.height);
+    if (points.length === 2) pen.lineTo(points[0] * canvas.width, points[1] * canvas.height);
+    Object.assign(pen, { lineWidth: 2 * size * Math.max(canvas.width, canvas.height), lineCap: "round", lineJoin: "round", strokeStyle: keep ? "rgb(20 130 90 / 0.5)" : "rgb(190 20 60 / 0.5)" });
+    pen.stroke();
+  }
+}
+
+/** Where the pointer is on the photo, x and y from 0 to 1, and the circle that shows the size of the brush. */
+function brushAt(event) {
+  const box = $("frame").getBoundingClientRect(), at = [(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height];
+  const wide = 2 * brushSize() * Math.max(box.width, box.height);
+  Object.assign($("brush").style, { left: `${at[0] * 100}%`, top: `${at[1] * 100}%`, width: `${wide}px`, height: `${wide}px` });
+  $("brush").hidden = false;
+  return at.map((value) => round(clamp(value, 0, 1)));
+}
+$("picture").addEventListener("dragstart", (event) => brushing() && event.preventDefault());
+$("picture").addEventListener("pointerdown", (event) => {
+  if (!brushing() || stroke || event.button || holding) return;
+  $("picture").setPointerCapture(event.pointerId);
+  stroke = { pointer: event.pointerId, photo: current(), numbers: [hand() === "keep" ? 1 : 0, round(brushSize()), ...brushAt(event)] };
+  drawStrokes();
+});
+$("picture").addEventListener("pointermove", (event) => {
+  if (!brushing()) return;
+  if (stroke?.pointer !== event.pointerId) return stroke || brushAt(event);
+  const { width, height } = $("frame").getBoundingClientRect(), long = Math.max(width, height);
+  for (const step of event.getCoalescedEvents?.() ?? []) follow(step);
+  follow(event);
+  drawStrokes();
+  function follow(step) {
+    const [x, y] = brushAt(step), [lastX, lastY] = stroke.numbers.slice(-2);
+    if (Math.hypot((x - lastX) * width, (y - lastY) * height) > Math.max(stroke.numbers[1] / 4, 0.002) * long) stroke.numbers.push(x, y);
+  }
+});
+$("picture").addEventListener("pointerup", (event) => {
+  if (stroke?.pointer !== event.pointerId) return;
+  const photo = stroke.photo, box = $("frame").getBoundingClientRect(), numbers = [...stroke.numbers.slice(0, 2), ...withoutStraight(stroke.numbers.slice(2), box.width, box.height, (stroke.numbers[1] / 10) * Math.max(box.width, box.height))];
+  stroke = null;
+  if (event.pointerType !== "mouse") $("brush").hidden = true;
+  if (photo !== current()) return;
+  if (thing().marks.flat().length + numbers.length > MOST_MARKS) return drawStrokes(), tell(new Problem("Ảnh này đã có quá nhiều nét. Hãy bỏ nét cuối, hoặc dùng cọ to hơn."));
+  thing().marks = [...thing().marks, numbers];
+  show();
+});
+$("picture").addEventListener("pointercancel", () => ((stroke = null), drawStrokes()));
+$("picture").addEventListener("pointerleave", () => stroke || ($("brush").hidden = true));
+function undoMark() {
+  thing().marks = thing().marks.slice(0, -1);
+  show();
+}
+$("undo-mark").onclick = undoMark;
+$("clear-marks").onclick = () => ((thing().marks = []), show());
+addEventListener("keydown", (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== "z" || !brushing() || stroke || !thing().marks.length) return;
+  event.preventDefault();
+  undoMark();
+});
+for (const input of [...document.querySelectorAll("[name=hand]"), $("brush-size")]) input.addEventListener("input", placeBrush);
+addEventListener("resize", () => brushing() && drawStrokes());
 
 const backdrop = { kind: "none", image: null, url: "" };
 function dress() {
