@@ -222,6 +222,31 @@ async function realPhone() {
   await shot("xoa-phong");
   await save("focus");
 
+  // Cutting out: what is under the finger stays, and the mark on the ruler says how far back
+  await press("#tab-cutout");
+  await page.waitForFunction(() => /tách nền/.test(document.getElementById("picture").alt));
+  await full();
+  await settled();
+  await words("Tách nền");
+  const cup = await look("#picture");
+  await tap("#picture", 0.06, 0.9);
+  await wait(300);
+  await settled();
+  await full();
+  assert.notEqual(await look("#picture"), cup, "another thing is cut out");
+  await tap("#picture", 0.45, 0.5);
+  await wait(300);
+  await settled();
+  await full();
+  await shot("tach-nen");
+  await save("cutout");
+  await press('[name=backdrop][value="colour"]');
+  await wait(300);
+  await shot("tach-nen-mau");
+  await save("cutout");
+  if (!onPhone) assert.equal(saves.cutout, "tach-ca-phe-doi-nen.jpg");
+  note("cut out");
+
   await press("#tab-solid");
   await page.waitForSelector("#solid:not([hidden])");
   await settled();
@@ -251,6 +276,14 @@ async function realPhone() {
   await press("#sway");
   assert(!(await page.isChecked("#lean")));
   note("tilted");
+  for (const kind of ["glasses", "pair"]) {
+    await press(`[name=eyes][value=${kind}]`);
+    await wait(600);
+    await words(kind);
+    await shot(`3d-${kind}`);
+    await save("solid");
+  }
+  await press('[name=eyes][value=""]');
   await save("solid");
   await save("solid-video");
   /** The four pictures that the wallpaper draws from, as [width, height]. */
@@ -340,7 +373,7 @@ async function realPhone() {
 
   // A photo from another app, or from the camera
   if (!onPhone) {
-    await page.evaluate(() => phone.onmessage({ data: JSON.stringify({ photo: { url: "photo/1", name: "Ảnh chụp.heic" } }) }));
+    await page.evaluate(() => phone.onmessage({ data: JSON.stringify({ photo: { url: "photo/1", name: "Ảnh chụp.heic", for: "file" } }) }));
     await page.waitForFunction(() => !document.getElementById("busy").hidden);
     await settled();
     await press("#tab-map");
@@ -351,7 +384,18 @@ async function realPhone() {
     await tap("#open");
     await tap("#shoot-again");
     await press('[data-do="share"]');
-    assert.deepEqual(await page.evaluate(() => orders), [{ do: "pick" }, { do: "camera" }, { do: "share", uri: "content://media/1" }]);
+    assert.deepEqual(await page.evaluate(() => orders), [{ do: "pick", for: "file" }, { do: "camera" }, { do: "share", uri: "content://media/1" }]);
+    // A photo for the backdrop goes there, and the open photo stays
+    await press("#tab-cutout");
+    await settled();
+    await page.evaluate(() => (orders.length = 0));
+    await press('[name=backdrop][value="photo"]');
+    assert.deepEqual(await page.evaluate(() => orders), [{ do: "pick", for: "backdrop-file" }]);
+    await page.evaluate(() => phone.onmessage({ data: JSON.stringify({ photo: { url: "photo/1", name: "nen.jpg", for: "backdrop-file" } }) }));
+    await page.waitForFunction(() => /url/.test(document.getElementById("frame").style.background));
+    await shot("tach-nen-anh");
+    await save("cutout");
+    assert.equal(saves.cutout, "Anh-chup-doi-nen.jpg");
     await page.evaluate(() => phone.onmessage({ data: JSON.stringify({ problem: "Không đọc được" }) }));
     assert.equal(await page.textContent("#notice"), "Không đọc được");
     // On its side, and a small phone
@@ -371,7 +415,7 @@ async function realPhone() {
         const canvas = new OffscreenCanvas(width, height), pen = canvas.getContext("2d");
         pen.drawImage(photo, 0, 0, width, height);
         const url = URL.createObjectURL(await canvas.convertToBlob({ type: "image/jpeg" }));
-        phone.onmessage({ data: JSON.stringify({ photo: { url, name: "Lớn.jpg" } }) });
+        phone.onmessage({ data: JSON.stringify({ photo: { url, name: "Lớn.jpg", for: "file" } }) });
       }, { width, height });
       await page.waitForFunction(() => !document.getElementById("busy").hidden);
       await settled();

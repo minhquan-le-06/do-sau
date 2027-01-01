@@ -4,7 +4,7 @@ body { user-select: none; }
 #words { user-select: text; }
 #machine { display: none; } /* it speaks of a browser */
 #tab-room { display: none; } /* rooms need the large models of the app on a computer */
-.tabs { grid-template-columns: repeat(4, auto); }
+.tabs { grid-template-columns: repeat(5, auto); }
 #frame { touch-action: none; }
 #frame img { pointer-events: auto; -webkit-user-drag: none; }
 #open { margin-left: auto; }

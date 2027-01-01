@@ -10,24 +10,36 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.max
 
-/** A photo that the page can fetch: its file here and the name it came with. */
-class Photo(val file: File, val name: String)
+/** The input of the page that opens a photo. Others take one for something else, like a backdrop. */
+const val TO_OPEN = "file"
+
+/** A photo that the page can fetch: its file here, the name it came with, and the id of the input it is for. */
+class Photo(val file: File, val name: String, val wanted: String)
 
 /** Photos on their way from other apps to the page. */
 class Photos(private val context: Context) {
     val folder = File(context.cacheDir, "photos")
+    private val kept = ConcurrentHashMap<String, File>() // the newest one for each input
     private var count = System.currentTimeMillis() // so that no address comes twice, also after a restart
 
     /** Copies the photo out of the other app, whose permission to read it doesn't last. Not for the main thread. */
-    fun take(uri: Uri): Photo {
+    fun take(uri: Uri, wanted: String): Photo {
         if (uri.scheme != ContentResolver.SCHEME_CONTENT) throw IOException("not from another app: $uri")
         folder.mkdirs()
         val target = File(folder, "${count++}")
         if (browserReads(uri)) copy(uri, target) else redraw(uri, target)
-        folder.listFiles()?.filter { it != target }?.forEach(File::delete)
-        return Photo(target, nameOf(uri))
+        val photo = Photo(target, nameOf(uri), wanted)
+        stillWanted(photo)
+        folder.listFiles()?.filter { it !in kept.values }?.forEach(File::delete)
+        return photo
+    }
+
+    /** Keeps the file until another photo comes for the same input. */
+    fun stillWanted(photo: Photo) {
+        kept[photo.wanted] = photo.file
     }
 
     /** What the page opens by itself. It has less memory, so photos of very many points are made smaller first. */

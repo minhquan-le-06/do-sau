@@ -50,8 +50,9 @@ class MainActivity : ComponentActivity() {
     private val unsaid = mutableListOf<String>() // for the page, until it listens
     private var latest: Photo? = null // from another app; opened again when the page has to be made anew
     private var shot: File? = null // where the camera puts its photo
+    private var wanted = TO_OPEN // what the gallery was opened for: the id of an input of the page
 
-    private val gallery = registerForActivityResult(PickVisualMedia()) { it?.let(::bring) }
+    private val gallery = registerForActivityResult(PickVisualMedia()) { uri -> uri?.let { bring(it, wanted) } }
     private val camera = registerForActivityResult(TakePicture()) { taken -> if (taken) shot?.let { bring(addressOf(it)) } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,9 +60,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val state = savedInstanceState
         shot = state?.getString("shot")?.let(::File)
-        latest = state?.getString("photo")?.let(::File)?.takeIf(File::exists)?.let { Photo(it, state.getString("name", "anh")) }
+        wanted = state?.getString("wanted") ?: TO_OPEN
+        latest = state?.getString("photo")?.let(::File)?.takeIf(File::exists)?.let { Photo(it, state.getString("name", "anh"), TO_OPEN) }
         showPage()
-        latest?.let(::hand)
+        latest?.let {
+            photos.stillWanted(it)
+            hand(it)
+        }
         // An app that comes back from the list of recent apps gets its old intent once more.
         if (state == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) bringFrom(intent)
     }
@@ -74,6 +79,7 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString("shot", shot?.path)
+        outState.putString("wanted", wanted)
         outState.putString("photo", latest?.file?.path)
         outState.putString("name", latest?.name)
     }
@@ -166,7 +172,10 @@ class MainActivity : ComponentActivity() {
                     unsaid.forEach(reply::postMessage)
                     unsaid.clear()
                 }
-                "pick" -> gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+                "pick" -> {
+                    wanted = order.optString("for", TO_OPEN)
+                    gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+                }
                 "camera" -> {
                     val file = File(cacheDir, "camera/anh-chup.jpg")
                     file.parentFile?.mkdirs()
@@ -199,9 +208,9 @@ class MainActivity : ComponentActivity() {
         if (uri != null) bring(uri) else tell("problem", "App kia không gửi kèm ảnh nào.")
     }
 
-    private fun bring(uri: Uri) = errands.execute {
+    private fun bring(uri: Uri, wanted: String = TO_OPEN) = errands.execute {
         try {
-            val photo = photos.take(uri)
+            val photo = photos.take(uri, wanted)
             runOnUiThread { hand(photo) }
         } catch (error: Throwable) { // a huge photo may need more memory than there is
             Log.w("DoSau", "cannot take $uri", error)
@@ -210,8 +219,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun hand(photo: Photo) {
-        latest = photo
-        tell("photo", JSONObject().put("url", "photo/${photo.file.name}").put("name", photo.name))
+        if (photo.wanted == TO_OPEN) latest = photo
+        tell("photo", JSONObject().put("url", "photo/${photo.file.name}").put("name", photo.name).put("for", photo.wanted))
     }
 
     private fun receive(bytes: ByteArray) {

@@ -20,7 +20,15 @@ const say = (selector, text) => {
 say(".invite h2", "Mở một bức ảnh");
 say("#map-options > p", "Chạm hoặc kéo trên ảnh để đọc độ sâu: 100 là gần nhất, 0 là xa nhất trong ảnh này. Đây là độ sâu tương đối, không phải mét.");
 say("#focus-options > p", "Chạm vào chỗ bạn muốn rõ nét, hoặc kéo vạch hồng trên thước. Phần gần hơn và xa hơn sẽ mờ dần như chụp bằng ống kính khẩu lớn.");
-say("#solid-options > p", "Kéo trên ảnh để nghiêng. Viền vật thể bị kéo giãn là bình thường, vì app chỉ có một góc chụp.");
+say("#cutout-options > p", "Chạm vào vật bạn muốn giữ. App tự tìm chỗ cắt phía sau nó; kéo vạch hồng trên thước để cắt gần hơn hay xa hơn.");
+if ($("alone")) $("alone").nextSibling.textContent = "Chỉ giữ vật được chạm";
+/** For words that app.js writes again and again. */
+function reword(place, from, to) {
+  const change = () => place.textContent.includes(from) && (place.textContent = place.textContent.replace(from, to));
+  new MutationObserver(change).observe(place, { childList: true });
+  change();
+}
+reword($("eyes-hint"), "Di chuột hoặc kéo", "Kéo");
 $("play")?.setAttribute("aria-label", "Ảnh để nghịch");
 document.querySelector(".hint")?.remove();
 $("room-none")?.replaceChildren(); // the tab is hidden, see android.css, and this speaks of run.bat
@@ -34,7 +42,8 @@ function button(id, text, beside, kind = "quiet") {
 
 // Photos from the gallery, the camera and other apps
 
-$("file").addEventListener("click", (event) => (event.preventDefault(), order("pick"))); // app.js clicks it when a photo is wanted
+// app.js clicks one of these when a photo is wanted: to open, or as a backdrop
+for (const input of document.querySelectorAll('input[type="file"]')) input.addEventListener("click", (event) => (event.preventDefault(), order("pick", { for: input.id })));
 const shoot = button("shoot", "Chụp ảnh", $("choose"));
 const shootAgain = button("shoot-again", "Chụp ảnh", $("open"));
 shoot.onclick = shootAgain.onclick = () => order("camera");
@@ -55,19 +64,21 @@ const ready = () =>
     watch.observe($("choose"), { attributeFilter: ["disabled"] });
   });
 
-let newest = "";
-let handed = null; // the file of the newest photo
-async function openPhoto({ url, name }) {
-  newest = url;
+const newest = {}; // for each of those inputs, where its newest photo is
+let handed = null; // the file of the newest photo to open
+/** Put a photo from the app into the input it is for. */
+async function openPhoto({ url, name, for: place }) {
+  newest[place] = url;
   await ready();
-  if (url !== newest) return; // another photo came in the meantime
+  if (url !== newest[place]) return; // another photo came in the meantime
   const reply = await fetch(url);
-  if (url !== newest) return;
+  if (url !== newest[place]) return;
   if (!reply.ok) return tell("Không đọc được ảnh này. Hãy thử một ảnh khác.");
-  const files = new DataTransfer();
-  files.items.add((handed = new File([await reply.blob()], name)));
-  $("file").files = files.files;
-  $("file").dispatchEvent(new Event("change"));
+  const file = new File([await reply.blob()], name), files = new DataTransfer();
+  if (place === "file") handed = file;
+  files.items.add(file);
+  $(place).files = files.files;
+  $(place).dispatchEvent(new Event("change"));
 }
 
 let quiet;

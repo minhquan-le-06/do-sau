@@ -60,10 +60,11 @@ def test_the_wallpaper_finds_what_it_takes_from_the_3d_tab():
         assert program[1].startswith("#version 300 es") and program[1].isascii() and "${" not in program[1]
     declared = set(re.findall(r"\buniform \w+ ([\w, ]+);", programs[0][1] + programs[1][1]))
     names = {name.strip() for line in declared for name in line.split(",")}
-    assert names == set(re.findall(r'"(\w+)"', re.search(r"val at = listOf\((.*?)\)", wall)[1]))
+    off = {"grey"}  # for red-cyan glasses. OpenGL starts every uniform at zero, which is what a wallpaper needs here
+    assert names - off == set(re.findall(r'"(\w+)"', re.search(r"val at = listOf\((.*?)\)", wall)[1]))
     # android.js takes the pictures on their way through keep(), and both sides work out the eye and the zoom alike
     assert "this.keep(this.front, [photo, depth])" in solid and "this.keep(this.back, background(" in solid
-    for sum_ in ("0.55 * Math.min(1, this.aspect), reachY = 0.35", "relief / 2 / (3 - relief / 2)", "1 / (1 - shift * Math.max(reachX / this.aspect, reachY))"):
+    for sum_ in ("0.55 * Math.min(1, this.aspect), reachY = 0.35", "relief / 2 / (3 - relief / 2)", "1 / (1 - shift * Math.max((reachX + apart) / this.aspect, reachY))", "apart = eyes ? APART : 0"):
         assert sum_ in solid, f"solid.js now works out {sum_} in another way: change Relief.kt too"
     assert '($("relief").value / 100) * 1.6' in app and '($("relief").value / 100) * 1.6' in read(OWN / "android.js")
 
