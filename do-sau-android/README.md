@@ -33,7 +33,38 @@ màn hình chính hoặc màn hình khóa. Nghiêng điện thoại thì vật g
 - Hình nền chỉ vẽ lại khi đang nhìn thấy nó và máy đang xoay. Chưa đo tốn bao nhiêu pin.
 - Gỡ app thì hình nền cũng mất.
 
-@@MEASURED@@
+## Đã đo gì, và chưa thử gì
+
+**Chưa chạy trên điện thoại thật.** Bản 1.1 mới được thử từng phần: phần Android trên máy Android 15 giả lập, phần trang trong Chromium trên máy tính.
+Trang chưa mở được trong WebView của máy giả lập: WebView tự dừng khi máy không có tăng tốc ảo hóa, kể cả trong app xem HTML có sẵn của Android.
+
+Vì vậy chưa ai thấy những việc này chạy, nên thử trước khi dùng thật:
+- app mở lên, mở một ảnh, xoay ngang, chuyển sang app khác rồi quay lại;
+- chụp ảnh, nhận ảnh qua nút Chia sẻ và gửi ảnh đi;
+- bấm **Đặt làm hình nền 3D** rồi đặt từ màn hình xem trước của Android;
+- tốc độ, bộ nhớ, độ nóng và pin.
+
+Trên máy Android 15 giả lập (`connectedDebugAndroidTest`, và xoay cảm biến bằng lệnh của máy giả lập):
+
+| Việc | Kết quả |
+| --- | --- |
+| Đọc HEIC; ảnh 25 megapixel chụp dọc bị lưu nằm ngang | đọc được; ảnh đứng lại đúng chiều và thu nhỏ vừa phải |
+| Lưu ảnh và video | nằm trong album **Độ Sâu** |
+| Mô hình độ sâu, so với bản Python ở cùng cỡ | tương quan 0,994 |
+| Hình nền, so với tab Ảnh 3D | lệch trung bình 1,4 trên 255; hai góc nhìn khác nhau thì lệch 13 |
+| Android nhận hình nền và hiện nó ra | có |
+| Xoay máy sang hai bên rồi để yên | ảnh nghiêng theo mỗi bên, sau 30 giây tự về giữa |
+
+Trên máy tính (Intel Xeon 2,3 GHz, 4 nhân, Linux):
+
+| Việc | Kết quả |
+| --- | --- |
+| Tệp cài | 49 MB, chỉ cho máy arm64, trong đó mô hình 27 MB |
+| Dùng bằng cảm ứng trong Chromium, cỡ điện thoại và máy tính bảng, phần Kotlin được đóng thế | năm tab, sáu trò, tách nền, kính, lưu ảnh và video, gửi hình nền đều chạy |
+| Cả app và bản Python nhận cùng một tệp ảnh, thang 0 đến 1 | lệch trung bình 0,004 đến 0,006; riêng một ảnh ở mức Nhanh lệch 0,012, vì trình duyệt thu nhỏ ảnh hơi khác Python |
+| Mô hình chạy một ảnh vuông | 0,3 đến 0,5 giây ở Nhanh, 1,2 đến 1,6 giây ở Vừa |
+| Bộ nhớ cao nhất khi chạy mô hình | khoảng 0,4 GB ở Vừa, 0,9 GB ở Kỹ |
+
 ## Dựng từ mã nguồn
 
 Cần JDK 17 trở lên và Android SDK (cài Android Studio là có cả hai). Lần đầu tự tải mô hình.

@@ -7,8 +7,8 @@ import android.opengl.GLES30
 import android.opengl.GLUtils
 import java.io.File
 import java.io.IOException
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
+import java.nio.FloatBuffer
+import java.nio.IntBuffer
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -112,24 +112,30 @@ class Relief(assets: AssetManager, layers: Layers) {
         }
         val columns = max(2, (if (aspect >= 1) long.toFloat() else long * aspect).roundToInt())
         val rows = max(2, (if (aspect >= 1) long / aspect else long.toFloat()).roundToInt())
-        val points = ByteBuffer.allocateDirect((columns + 1) * (rows + 1) * 8).order(ByteOrder.nativeOrder())
-        for (y in 0..rows) for (x in 0..columns) points.putFloat(x.toFloat() / columns).putFloat(y.toFloat() / rows)
-        val count = columns * rows * 6
-        val faces = ByteBuffer.allocateDirect(count * 4).order(ByteOrder.nativeOrder())
-        for (y in 0 until rows) for (x in 0 until columns) {
+        val points = FloatArray((columns + 1) * (rows + 1) * 2)
+        val faces = IntArray(columns * rows * 6)
+        var p = 0
+        var f = 0
+        for (y in 0..rows) for (x in 0..columns) {
+            points[p++] = x.toFloat() / columns
+            points[p++] = y.toFloat() / rows
+            if (x == columns || y == rows) continue
             val a = y * (columns + 1) + x
             val b = a + columns + 1
-            for (point in intArrayOf(a, b, a + 1, a + 1, b, b + 1)) faces.putInt(point)
+            faces[f++] = a
+            faces[f++] = b
+            faces[f++] = a + 1
+            faces[f++] = a + 1
+            faces[f++] = b
+            faces[f++] = b + 1
         }
-        points.rewind()
-        faces.rewind()
         val buffers = IntArray(2)
         GLES30.glGenBuffers(2, buffers, 0)
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, buffers[0])
-        GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, points.capacity(), points, GLES30.GL_STATIC_DRAW)
+        GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, points.size * 4, FloatBuffer.wrap(points), GLES30.GL_STATIC_DRAW)
         GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, buffers[1])
-        GLES30.glBufferData(GLES30.GL_ELEMENT_ARRAY_BUFFER, faces.capacity(), faces, GLES30.GL_STATIC_DRAW)
-        return Net(textures, buffers[0], buffers[1], count)
+        GLES30.glBufferData(GLES30.GL_ELEMENT_ARRAY_BUFFER, faces.size * 4, IntBuffer.wrap(faces), GLES30.GL_STATIC_DRAW)
+        return Net(textures, buffers[0], buffers[1], faces.size)
     }
 
     private fun link(assets: AssetManager): Int {
