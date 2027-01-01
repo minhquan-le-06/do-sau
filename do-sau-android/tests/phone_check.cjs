@@ -458,6 +458,16 @@ async function realPhone() {
       assert.deepEqual(await page.evaluate(() => [document.body.dataset.view, document.getElementById("relief").value, document.getElementById("relief-value").textContent]), ["solid", "80", "80%"]);
       await page.locator("#relief").evaluate((range) => range.dispatchEvent(new Event("change")));
     }
+    // The camera was open over the sample when Android ended the page: its photo stays, not the sample
+    await page.goto(address);
+    await page.evaluate(() => {
+      phone.onmessage({ data: JSON.stringify({ place: { view: "map", relief: "50", sample: true } }) });
+      phone.onmessage({ data: JSON.stringify({ photo: { url: "photo/1", name: "Ảnh chụp.jpg", for: "file" } }) });
+      document.getElementById("sample").addEventListener("click", () => (window.sampled = true));
+    });
+    await page.waitForSelector("#picture:not([hidden])");
+    await settled();
+    assert(!(await page.evaluate(() => window.sampled)), "the sample doesn't cover a newer photo");
     note("came back");
   }
   assert.deepEqual(complaints, []);

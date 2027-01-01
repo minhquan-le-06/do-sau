@@ -94,7 +94,7 @@ async function comeBack({ view, relief, sample }) {
   await ready();
   $("relief").value = relief;
   document.querySelector(`[role=tab][data-view="${view}"]`)?.click();
-  if (sample) $("sample").click();
+  if (sample && !newest.file) $("sample").click(); // not over a photo that came in the meantime
 }
 
 let quiet;

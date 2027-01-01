@@ -73,6 +73,15 @@ class MainActivity : ComponentActivity() {
         if (state == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) bringFrom(intent)
     }
 
+    /** Whoever opens the app again after it gave up on the page gets another try. */
+    override fun onStart() {
+        super.onStart()
+        if (crashes.size < 3) return
+        crashes.clear()
+        showPage()
+        comeBack()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         bringFrom(intent)
