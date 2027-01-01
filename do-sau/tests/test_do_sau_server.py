@@ -134,6 +134,26 @@ def test_another_program_on_the_port_is_not_taken_for_the_app():
         assert not start.already_open(other.getsockname()[1])
 
 
+def test_a_cutout_is_see_through_and_clean_of_the_old_background(client):
+    """A red disc before blue, with a soft edge: no blue is left in the edge."""
+    y, x = np.mgrid[0:200, 0:300].astype(np.float32)
+    cover = np.clip((60 - np.hypot(x - 150, y - 100)) / 6 + 0.5, 0, 1)
+    photo = Image.fromarray((cover[..., None] * (220, 30, 30) + (1 - cover[..., None]) * (30, 30, 220)).astype(np.uint8))
+    cut = imaging.cutout(photo, 0.1 + 0.8 * (cover > 0.5).astype(np.float32), cover, 0.5, 1, (0.5, 0.5)).astype(int)
+    assert np.abs(cut[..., 3] / 255 - cover).max() < 0.05
+    edge = (cut[..., 3] > 60) & (cut[..., 3] < 250)
+    assert cut[edge][:, 2].max() < 70 and cut[edge][:, 0].min() > 180
+
+
+def test_cutout_over_the_network(client):
+    base = f"/api/photos/{client.post('/api/photos', content=jpeg()).json()['id']}/cutout"
+    near = np.asarray(picture(client.get(f"{base}?low=0.5")))
+    assert near.shape[2] == 4 and near[:60, :, 3].max() == 0 and near[-60:, :, 3].min() == 255
+    assert np.asarray(picture(client.get(f"{base}?low=0.5&spot=0.5,0.9&ground=0,1,0")))[..., 3].max() == 0  # the ramp is all ground
+    for wrong in ("spot=1", "spot=a,b", "spot=0.5,2", "ground=1,2", "ground=nan,0,0", "low=2"):
+        assert client.get(f"{base}?{wrong}").status_code == 400
+
+
 def test_options_change_the_picture(client):
     base = f"/api/photos/{client.post('/api/photos', content=jpeg()).json()['id']}"
     assert client.get(f"{base}/map").content != client.get(f"{base}/map?palette=nhiet").content

@@ -96,7 +96,8 @@ def input_size(width, height, short_side):
     return tuple(max(PATCH, round(side * scale / PATCH) * PATCH) for side in (width, height))
 
 
-def open_session(path):
+def open_session(path, hold=True):
+    """`hold`: keep the memory of one photo for the next. It is a little faster, and for the large networks a lot of memory."""
     try:
         import onnxruntime
     except ImportError as error:
@@ -107,6 +108,7 @@ def open_session(path):
         ) from error
     options = onnxruntime.SessionOptions()
     options.log_severity_level = 3
+    options.enable_cpu_mem_arena = hold
     # Named explicitly, so a GPU build of the library would still run on the CPU here.
     return onnxruntime.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
 

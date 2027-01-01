@@ -13,6 +13,8 @@ from do_sau import imaging, model
 
 HERE = pathlib.Path(__file__).parent
 STATIC = HERE.parent / "do_sau" / "static"
+# low, high, spot, ground: as the page asks for them
+CUTOUTS = {"behind": [0.3, 1, None, None], "between": [0.35, 0.8, [0.25, 0.5], None], "ground": [0, 1, [0.72, 0.5], [0.02, 0.2, 0.0]], "nothing": [0.5, 0.5, [0.1, 0.1], None]}
 FOCUSES = [0.1, 0.5, 0.9]  # on what is behind, in the middle, on what is in front
 
 
@@ -57,7 +59,7 @@ def both(request, tmp_path_factory):
     backdrop[50:, 60:140] = 0.9
     backdrop.tofile(folder / "backdrop")
     np.asarray(photo.convert("RGBA")).tofile(folder / "photo")
-    sizes = {"small": [90, 70], "photo": [width, height], "focuses": FOCUSES, "strength": 0.6, "short": 252}
+    sizes = {"small": [90, 70], "photo": [width, height], "focuses": FOCUSES, "cutouts": CUTOUTS, "strength": 0.6, "short": 252}
     (folder / "sizes.json").write_text(json.dumps(sizes))
     depth = imaging.fit_to_photo(imaging.normalise(raw), photo)
     share = np.clip(depth * 4 - 1.2, 0, 1)  # soft at the edges, as at hair
@@ -133,11 +135,35 @@ def test_same_refocus(both, focus):
     assert difference.mean() < 0.5 and (difference > 12).mean() < 0.002
 
 
+@pytest.mark.parametrize("name", CUTOUTS)
+def test_same_cutout(both, name):
+    photo, depth, _, folder, share = both
+    ours = imaging.cutout(photo, depth, share, *CUTOUTS[name]).astype(int)
+    theirs = np.fromfile(folder / f"cutout-{name}", np.uint8).reshape(ours.shape).astype(int)
+    assert np.abs(ours - theirs)[..., 3].max() <= 2
+    seen = ours[..., 3] > 8  # below this the colour hardly means anything
+    assert np.abs(ours - theirs)[..., :3][seen].max(initial=0) <= 3
+    for one in (ours, theirs):  # what was cut away is not in the file at all
+        assert not one[one[..., 3] == 0].any() and (name == "all" or (one[..., 3] == 0).any())
+
+
+def test_the_limit_behind_a_thing_lies_between_it_and_what_is_behind(both):
+    found = json.loads((both[3] / "backs.json").read_text())
+    assert 0.27 < found["backdrop"]["limit"] < 0.9  # a head before a leaning wall
+    # A pillar on a yard: with the ground taken away, the pillar alone is left.
+    yard = np.fromfile(both[3] / "yard", np.float32).reshape(200, 200)
+    cover = imaging.cutout(Image.new("RGB", (200, 200)), yard, np.ones_like(yard), found["yard"]["limit"], 1, (0.5, 0.5), found["yard"]["plane"])[..., 3]
+    pillar = np.zeros((200, 200), bool)
+    pillar[30:125, 90:130] = True
+    assert cover[pillar].mean() > 245 and cover[:, :80].max() == 0 and cover[150:].max() == 0
+
+
 def test_same_palettes_and_limits():
     script = (STATIC / "imaging.js").read_text(encoding="utf-8")
     for name, stops in imaging.PALETTES.items():
         assert re.search(rf"{name}: (\[.*?\])", script)[1] == json.dumps(stops)
     engine = (STATIC / "engine.js").read_text(encoding="utf-8")
+    assert f"GROUND = {imaging.GROUND};" in (STATIC / "pick.js").read_text(encoding="utf-8")
     for name, short in model.DETAILS.items():
         assert f"{name}: {short}" in engine
 

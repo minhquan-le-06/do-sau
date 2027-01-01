@@ -1,5 +1,5 @@
 // The whole app without a server: a background worker that runs the model on this computer's CPU and draws the pictures.
-import { beyond, cut, drawMap, fitToPhoto, greyPng16, modelInput, normalise, refocus, relief, settle, spread } from "./imaging.js";
+import { beyond, cut, cutout, drawMap, fitToPhoto, greyPng16, modelInput, normalise, refocus, relief, settle, spread } from "./imaging.js";
 
 // The 27 MB version of the same model. In a browser it is as fast as the 99 MB one the local app uses, and almost as exact.
 const MODEL = {
@@ -10,7 +10,7 @@ const MODEL = {
 const DETAILS = { nhanh: 252, vua: 518, ky: 770 };
 const MAX_SIDE = 2048; // smaller than in the local app: a browser has less memory, above all on a phone
 const PREVIEW = 1024;
-const DRAFT = { map: 800, focus: 480 }; // the same for the small pictures that are shown first; as in server.py
+const DRAFT = { map: 800, focus: 480, cutout: 640 }; // the same for the small pictures that are shown first; as in server.py
 const KEEP = 2;
 
 const status = { state: "loading", progress: 0, error: "", megabytes: Math.round(MODEL.size / 1e6), threads: 1 };
@@ -195,6 +195,10 @@ async function picture({ id, view, full, options }) {
   if (view === "focus") {
     const shares = fitToPhoto(await sharesOf(scene), width, height);
     return pack(refocus(data, depth, shares, width, height, options.focus, options.strength), width, height, "image/jpeg");
+  }
+  if (view === "cutout") {
+    const shares = fitToPhoto(await sharesOf(scene), width, height);
+    return pack(cutout(data, depth, shares, width, height, options.low, options.high, options.spot, options.ground), width, height, "image/png");
   }
   if (view === "depth16") return greyPng16(depth, width, height);
   if (view === "deep") {

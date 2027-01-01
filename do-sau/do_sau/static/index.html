@@ -60,6 +60,7 @@
   <div class="tabs" role="tablist" aria-label="Kiểu xem">
     <button role="tab" id="tab-map" data-view="map" aria-controls="map-options">Bản đồ</button>
     <button role="tab" id="tab-focus" data-view="focus" aria-controls="focus-options">Xóa phông</button>
+    <button role="tab" id="tab-cutout" data-view="cutout" aria-controls="cutout-options">Tách nền</button>
     <button role="tab" id="tab-solid" data-view="solid" aria-controls="solid-options">Ảnh 3D</button>
     <button role="tab" id="tab-play" data-view="play" aria-controls="play-options">Nghịch</button>
     <button role="tab" id="tab-room" data-view="room" aria-controls="room-options">Phòng</button>
@@ -92,8 +93,35 @@
     </div>
   </section>
 
+  <section id="cutout-options" role="tabpanel" aria-labelledby="tab-cutout" hidden>
+    <p>Bấm vào vật bạn muốn giữ. App tự tìm chỗ cắt phía sau nó; kéo vạch hồng trên thước để cắt gần hơn hay xa hơn.</p>
+    <label class="check"><input type="checkbox" id="alone" checked>Chỉ giữ vật được bấm</label>
+    <label class="check"><input type="checkbox" id="no-ground" checked><span>Bỏ sàn, mặt bàn <span id="no-ground-why"></span></span></label>
+    <label class="slide">Bỏ bớt phía trước <output id="before-value"></output>
+      <input type="range" id="before" min="0" max="100" step="1" value="0">
+    </label>
+    <fieldset class="backdrops">
+      <legend>Nền mới</legend>
+      <label><input type="radio" name="backdrop" value="none" checked>Trong suốt</label>
+      <label><input type="radio" name="backdrop" value="colour">Màu</label>
+      <label><input type="radio" name="backdrop" value="photo">Ảnh khác</label>
+    </fieldset>
+    <label class="slide" id="backdrop-colour-row" hidden>Màu nền <input type="color" id="backdrop-colour" value="#ffffff"></label>
+    <button type="button" class="quiet" id="backdrop-choose" hidden>Chọn ảnh nền khác</button>
+    <input type="file" id="backdrop-file" accept="image/*" hidden>
+    <div class="actions">
+      <button class="main" data-save="cutout" type="button">Lưu ảnh tách nền (PNG)</button>
+    </div>
+  </section>
+
   <section id="solid-options" role="tabpanel" aria-labelledby="tab-solid" hidden>
-    <p>Di chuột hoặc kéo trên ảnh để nghiêng. Viền vật thể bị kéo giãn là bình thường, vì app chỉ có một góc chụp.</p>
+    <fieldset>
+      <legend>Xem bằng</legend>
+      <label><input type="radio" name="eyes" value="" checked>Mắt thường</label>
+      <label><input type="radio" name="eyes" value="glasses">Kính đỏ-lam</label>
+      <label><input type="radio" name="eyes" value="pair">Kính VR</label>
+    </fieldset>
+    <p id="eyes-hint"></p>
     <label class="slide">Độ nổi <output id="relief-value"></output>
       <input type="range" id="relief" min="0" max="100" step="5" value="50">
     </label>
@@ -176,7 +204,7 @@
         <button type="button" class="main" data-get="nho">Bản Nhỏ <small></small></button>
         <button type="button" class="quiet" data-get="lon">Bản Lớn <small></small></button>
       </div>
-      <p class="offer">Bản Lớn đo sát hơn, nhưng mỗi ảnh mất khoảng 20 giây thay vì 5 giây và cần nhiều bộ nhớ hơn.</p>
+      <p class="offer">Bản Lớn đo sát hơn, nhưng mỗi ảnh mất lâu hơn khoảng 5 đến 6 lần và cần nhiều bộ nhớ hơn.</p>
       <div id="room-loading" role="status" hidden>
         <p id="room-loading-text"></p>
         <progress id="room-bar" max="1" hidden></progress>

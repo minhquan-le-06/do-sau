@@ -1,6 +1,8 @@
 // The same drawing as do_sau/imaging.py, for the version that runs without a server.
 // tests/test_do_sau_web.py checks that both give the same pictures. Depth is 0 (farthest) to 1 (nearest).
 
+import { GROUND, joined } from "./pick.js";
+
 export const PALETTES = {
   haido: ["#0a1f3c", "#123f6b", "#2a6f9e", "#64a7c8", "#aed4e3", "#e6ecd9", "#fbeebb"],
   nhiet: ["#07040f", "#38105e", "#7b1d6d", "#bd3655", "#ea6a2d", "#fbb020", "#fcf5a8"],
@@ -169,6 +171,19 @@ export function subjectDepth({ width, height, data }) {
     if (weight) guess = sum / weight;
   }
   return guess / 255;
+}
+
+/** Where in the photo that is, x and y from 0 to 1: the point of about that depth closest to the middle. */
+export function subjectSpot({ width, height, data }) {
+  const depth = subjectDepth({ width, height, data }) * 255;
+  let best = [0.5, 0.55], least = Infinity;
+  for (let y = 0; y < height; y += 4)
+    for (let x = 0; x < width; x += 4) {
+      const spot = [(x + 0.5) / width, (y + 0.5) / height];
+      const off = Math.hypot(spot[0] - 0.5, spot[1] - 0.55) + Math.max(0, Math.abs(data[y * width + x] - depth) - 8) / 64;
+      if (off < least) (least = off), (best = spot);
+    }
+  return best;
 }
 
 /** Bring a depth map, or anything from 0 to 1 that belongs to one, { data, width, height }, to the photo's size. */
@@ -349,6 +364,46 @@ function drawContours(colour, depth, width, height, contours) {
       }
     }
   }
+}
+
+/** What lies between two depths, with its cover as the fourth number of each point. See cutout() in imaging.py. */
+export function cutout(pixels, depth, shares, width, height, low, high, spot, ground) {
+  const count = depth.length, cover = new Float32Array(count), nearest = new Float32Array(count).fill(low > 0 ? low : -1);
+  if (ground)
+    for (let i = 0; i < count; i++) {
+      const level = (ground[0] * ((i % width) + 0.5)) / width + (ground[1] * (Math.floor(i / width) + 0.5)) / height + ground[2];
+      if (level > 0) nearest[i] = Math.max(nearest[i], level + GROUND);
+    }
+  sides(depth, shares, width, height).forEach((side, behind) => {
+    for (let i = 0; i < count; i++) {
+      let chosen = clamp((side[i] - nearest[i]) / 0.02 + 0.5, 0, 1);
+      if (high < 1) chosen *= clamp((high - side[i]) / 0.02 + 0.5, 0, 1);
+      cover[i] += chosen * (behind ? 1 - shares[i] : shares[i]);
+    }
+  });
+  if (spot) {
+    const chosen = cover.map((value) => (value > 0.5 ? 1 : 0)), thing = joined(chosen, width, height, ...spot);
+    if (thing.includes(1)) {
+      const near = grow(Float32Array.from(thing), width, height, Math.max(1, pythonRound(Math.max(width, height) * 0.015))); // soft edges belong to it too
+      for (let i = 0; i < count; i++) if (!near[i] || (chosen[i] && !thing[i])) cover[i] = 0;
+    }
+  }
+  const reach = Math.max(1, pythonRound(Math.max(width, height) * 0.015)), rest = cover.map((value) => 1 - value);
+  // The colour of either side near every point, mostly from points that are all on it.
+  const weights = [cover, rest].map((part) => part.map((value) => value ** 8)), wholes = weights.map((weight) => average(weight, width, height, reach));
+  const out = new Uint8ClampedArray(count * 4);
+  for (let c = 0; c < 3; c++) {
+    const sums = weights.map((weight) => average(weight.map((value, i) => value * pixels[i * 4 + c]), width, height, reach));
+    for (let i = 0; i < count; i++) {
+      const own = pixels[i * 4 + c], [mine, theirs] = sums.map((sum, k) => (sum[i] + own * 1e-4) / (wholes[k][i] + 1e-4));
+      out[i * 4 + c] = Math.floor(clamp(mine + cover[i] * (own - mine * cover[i] - theirs * rest[i]), 0, 255) + 0.5);
+    }
+  }
+  for (let i = 0; i < count; i++) {
+    out[i * 4 + 3] = Math.floor(cover[i] * 255 + 0.5);
+    if (!out[i * 4 + 3]) out.fill(0, i * 4, i * 4 + 3); // or the old background could be read from the file
+  }
+  return out;
 }
 
 // Refocus. See refocus() in imaging.py for why the photo is blurred in layers.
