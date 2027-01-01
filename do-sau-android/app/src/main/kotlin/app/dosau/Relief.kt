@@ -53,7 +53,7 @@ class Relief(assets: AssetManager, layers: Layers) {
     private val corner = GLES30.glGetAttribLocation(program, "at")
     private val aspect = layers.pictures[0].run { width.toFloat() / height }
     private val relief = layers.relief
-    private val front = net(layers.pictures.subList(0, 2), 360) // the page has 640: this one is drawn for hours, from a battery
+    private val front = net(layers.pictures.subList(0, 2), 640) // as on the page: with 360 the edge of an object shows teeth when the phone is tilted far
     private val back = net(layers.pictures.subList(2, 4), 240)
 
     /** `x` and `y` from -1 to 1 say where the eye is. Fills a screen of this size. */

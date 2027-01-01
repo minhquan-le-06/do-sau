@@ -1,6 +1,7 @@
 package app.dosau
 
 import android.Manifest
+import android.app.Activity
 import android.app.WallpaperManager
 import android.content.ComponentName
 import android.content.Intent
@@ -21,6 +22,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+
+/** See the manifest beside the assets. */
+class Through : Activity()
 
 /** On a phone or an emulator: the wallpaper draws what the tab Ảnh 3D draws, and Android takes it. The assets were made by tests/wall_samples.cjs. */
 @RunWith(AndroidJUnit4::class)
@@ -79,7 +83,7 @@ class WallpaperOnPhoneTest {
         WallpaperManager::class.java.getMethod("setWallpaperComponent", ComponentName::class.java).invoke(manager, ComponentName(app, Wallpaper::class.java))
         shell.dropShellPermissionIdentity()
         assertEquals(app.packageName, manager.wallpaperInfo?.packageName)
-        app.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        tools.context.startActivity(Intent(tools.context, Through::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         var seen: Bitmap? = null
         for (i in 1..60) { // an emulator without hardware help needs a while
             Thread.sleep(2000)
@@ -87,7 +91,7 @@ class WallpaperOnPhoneTest {
             if (colours(seen) > 200) break
         }
         keep(seen!!, "home.png")
-        assertTrue("the home screen shows a photo", colours(seen) > 200)
+        assertTrue("the photo is on the wall", colours(seen) > 200)
     }
 
     private fun colours(bitmap: Bitmap): Int = (0 until 4000).map { bitmap.getPixel(it * 7919 % bitmap.width, it * 104729 % bitmap.height) }.toSet().size
