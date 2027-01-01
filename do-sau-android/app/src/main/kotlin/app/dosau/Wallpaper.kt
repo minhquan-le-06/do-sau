@@ -164,7 +164,7 @@ class Wallpaper : WallpaperService() {
 }
 
 /** An OpenGL ES 3 canvas on a surface, for the thread that makes it. */
-private class Canvas(surface: Surface) {
+class Canvas(surface: Surface) {
     private val display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
     private val context: android.opengl.EGLContext
     private val target: EGLSurface

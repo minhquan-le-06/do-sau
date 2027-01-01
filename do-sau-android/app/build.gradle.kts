@@ -15,6 +15,7 @@ android {
         targetSdk = 36
         versionCode = 2
         versionName = "1.1"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // The key is not in git. Without it the release APK is signed with this computer's own debug key, and can't replace one signed with the other.
     val keyFile = System.getenv("DO_SAU_KEYSTORE")
@@ -54,6 +55,8 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("androidx.test:core:1.7.0")
     testImplementation("org.robolectric:robolectric:4.18.1") // Android's own code on this computer, for the tests
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
 }
 
 /** Downloads a file once and checks that it is the right one. */
