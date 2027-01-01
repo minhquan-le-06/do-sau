@@ -240,7 +240,7 @@ def test_the_photo_is_handed_to_the_model_whole_and_in_the_middle(size, every):
     assert depth[-1, -1] == pytest.approx(220 * depth.shape[0] / 1000, rel=0.03)
 
 
-@pytest.mark.parametrize("size", [(400, 300), (300, 400), (900, 200), (160, 90), (172, 100), (100, 900)])
+@pytest.mark.parametrize("size", [(400, 300), (300, 400), (2048, 1364), (900, 200), (160, 90), (172, 100), (100, 900)])
 @pytest.mark.parametrize("every", [2, 4])
 def test_the_empty_squares_that_stay_out_are_counted(size, every):
     scale = min(metric.FRAME[0] / size[1], metric.FRAME[1] / size[0])
@@ -250,7 +250,7 @@ def test_the_empty_squares_that_stay_out_are_counted(size, every):
     assert np.exp(told["weigh"]).sum() == pytest.approx(metric.OWN + all_squares)
     assert np.array_equal(np.unique(told["keep"]), told["keep"]) and told["keep"][-1] < metric.OWN + all_squares
     assert size != (300, 400) or len(told["keep"]) < all_squares * 0.6
-    assert size not in ((160, 90), (172, 100)) or len(told["keep"]) == metric.OWN + all_squares  # hardly anything is empty
+    assert (len(told["keep"]) == metric.OWN + all_squares) == (size in ((160, 90), (172, 100)))  # hardly anything is empty
 
 
 def test_the_fetched_file_is_used_alone_when_the_graph_does_not_open(tmp_path, monkeypatch, capsys):
