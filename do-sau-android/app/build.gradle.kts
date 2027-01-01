@@ -13,8 +13,8 @@ android {
         applicationId = "app.dosau"
         minSdk = 29 // Android 10: from there on, saving to the gallery needs no permission
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // The key is not in git. Without it the release APK is signed with this computer's own debug key, and can't replace one signed with the other.

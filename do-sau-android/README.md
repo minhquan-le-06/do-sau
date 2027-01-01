@@ -7,7 +7,7 @@ Cần Android 10 trở lên, máy 64-bit, và Android System WebView bản còn 
 
 ## Cài
 
-1. Chép tệp `do-sau-1.1.apk` vào điện thoại rồi bấm vào nó.
+1. Chép tệp `do-sau-1.2.apk` vào điện thoại rồi bấm vào nó.
 2. Android hỏi có cho phép cài app từ nguồn này không: chọn cho phép, rồi **Cài đặt**.
 3. Nếu Play Protect cảnh báo app lạ: chọn cài tiếp. App không có trên CH Play nên Google không biết nó.
 
@@ -15,7 +15,8 @@ Bản sau cài đè lên bản trước được, miễn là ký cùng một kh�
 
 ## Khác gì bản trên máy tính
 
-- Mở ảnh từ thư viện, chụp ngay, hoặc ở app khác bấm **Chia sẻ** rồi chọn Độ Sâu. Đọc được cả HEIC.
+- Mở ảnh từ thư viện, chụp ngay, hoặc ở app khác bấm **Chia sẻ**, **Mở bằng** hay **Chỉnh sửa bằng** rồi chọn Độ Sâu. Ảnh gốc giữ nguyên. Đọc được cả HEIC.
+- Giữ biểu tượng app rồi chọn **Chụp ảnh** hoặc **Chọn ảnh** để vào thẳng việc đó (sau lần mở app đầu tiên).
 - Ảnh và video lưu vào album **Độ Sâu** trong thư viện ảnh, có nút **Xem** và **Chia sẻ** ngay sau khi lưu.
 - Ngón tay thay cho chuột: kéo để rọi đèn, chạm để treo đèn, chụm hoặc xòe hai ngón để đẩy đèn và chữ ra sau hay lên trước.
 - Ảnh 3D nghiêng theo điện thoại nếu bật **Nghiêng theo điện thoại**, và làm được **hình nền 3D** (xem dưới).
@@ -31,7 +32,7 @@ màn hình chính hoặc cả màn hình khóa. Nghiêng điện thoại thì v�
 - Muốn đổi ảnh thì bấm lại nút đó với ảnh khác. Hình nền cũ giữ nguyên cho tới khi bạn đồng ý trong màn hình xem trước.
   Vì vậy danh sách hình nền động của máy có ba mục Độ Sâu: luôn còn một mục trống cho ảnh mới.
 - Cần cảm biến xoay (con quay hồi chuyển). Máy không có thì app báo ngay.
-- Hình nền chỉ vẽ lại khi đang nhìn thấy nó và máy đang xoay. Chưa đo tốn bao nhiêu pin.
+- Hình nền chỉ vẽ lại khi đang nhìn thấy nó và máy đang xoay. Bật **Tiết kiệm pin** thì nó đứng yên. Chưa đo tốn bao nhiêu pin.
 - Gỡ app thì hình nền cũng mất.
 
 ## Đã đo gì, và chưa thử gì

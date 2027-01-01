@@ -44,6 +44,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
             </intent-filter>
+            <!-- "Open with" and "Edit with" in a gallery. The photo there stays as it is. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.EDIT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" android:scheme="content" />
+            </intent-filter>
         </activity>
 
         <!-- In a process of its own: small, and it stays when the app runs out of memory. Only Android itself may start it.

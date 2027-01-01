@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Beside "Chụp ảnh", when the app's icon is held. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:fillColor="#E6EEF2" android:pathData="M0,24a24,24 0,1 0,48 0a24,24 0,1 0,-48 0" />
+    <path android:pathData="M13,18h5l2.5,-4h7l2.5,4h5v16h-22z" android:strokeWidth="2.4" android:strokeColor="#123F6B" android:strokeLineJoin="round" />
+    <path android:pathData="M19.5,25.5a4.5,4.5 0,1 0,9 0a4.5,4.5 0,1 0,-9 0" android:strokeWidth="2.4" android:strokeColor="#123F6B" android:strokeLineJoin="round" />
+</vector>
