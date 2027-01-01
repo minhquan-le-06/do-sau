@@ -38,6 +38,9 @@ android {
     androidResources {
         noCompress += "onnx" // so that a model is read from the APK in place
     }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
     packaging {
         jniLibs.useLegacyPackaging = true // compressed: a much smaller file to send to the phone
     }
@@ -49,6 +52,8 @@ dependencies {
     implementation("androidx.webkit:webkit:1.18.0")
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("androidx.test:core:1.7.0")
+    testImplementation("org.robolectric:robolectric:4.18.1") // Android's own code on this computer, for the tests
 }
 
 /** Downloads a file once and checks that it is the right one. */
