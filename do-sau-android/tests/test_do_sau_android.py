@@ -31,7 +31,7 @@ def test_both_use_the_same_model():
 
 def test_everything_the_app_reaches_for_is_on_the_page():
     script, page = read(OWN / "android.js"), read(STATIC / "index.html")
-    made = {"shoot", "shoot-again", "saved", "lean"}  # by android.js itself
+    made = {"shoot", "shoot-again", "saved", "lean", "wallpaper"}  # by android.js itself
     needed = set(re.findall(r'\$\("([\w-]+)"\)', script)) - made
     assert len(needed) > 5
     assert not [one for one in needed if f'id="{one}"' not in page]
@@ -50,3 +50,24 @@ def test_the_page_still_opens_and_saves_the_way_the_app_listens_for():
 def test_no_permission_is_asked_for():
     asked = re.findall(r"<uses-permission[^>]*>", read(APP / "src" / "main" / "AndroidManifest.xml"))
     assert asked and all('tools:node="remove"' in one for one in asked)
+
+
+def test_the_wallpaper_finds_what_it_takes_from_the_3d_tab():
+    solid, app, wall = read(STATIC / "solid.js"), read(STATIC / "app.js"), read(APP / "src" / "main" / "kotlin" / "app" / "dosau" / "Relief.kt")
+    programs = [re.search(rf"const {name} = `([^`]*)`", solid) for name in ("VERTEX", "FRAGMENT")]  # as app/build.gradle.kts looks for them
+    assert all(programs)
+    for program in programs:
+        assert program[1].startswith("#version 300 es") and program[1].isascii() and "${" not in program[1]
+    declared = set(re.findall(r"\buniform \w+ ([\w, ]+);", programs[0][1] + programs[1][1]))
+    names = {name.strip() for line in declared for name in line.split(",")}
+    assert names == set(re.findall(r'"(\w+)"', re.search(r"val at = listOf\((.*?)\)", wall)[1]))
+    # android.js takes the pictures on their way through keep(), and both sides work out the eye and the zoom alike
+    assert "this.keep(this.front, [photo, depth])" in solid and "this.keep(this.back, background(" in solid
+    for sum_ in ("0.55 * Math.min(1, this.aspect), reachY = 0.35", "relief / 2 / (3 - relief / 2)", "1 / (1 - shift * Math.max(reachX / this.aspect, reachY))"):
+        assert sum_ in solid, f"solid.js now works out {sum_} in another way: change Relief.kt too"
+    assert '($("relief").value / 100) * 1.6' in app and '($("relief").value / 100) * 1.6' in read(OWN / "android.js")
+
+
+def test_only_android_can_start_the_wallpaper():
+    service = re.search(r"<service.*?</service>", read(APP / "src" / "main" / "AndroidManifest.xml"), re.S)[0]
+    assert 'android:permission="android.permission.BIND_WALLPAPER"' in service

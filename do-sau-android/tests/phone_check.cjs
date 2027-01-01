@@ -19,7 +19,7 @@ const KINDS = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/ja
 const NETWORKS = `
 import * as ort from "/ort/ort.wasm.min.mjs";
 ort.env.wasm.wasmPaths = "/ort/";
-ort.env.wasm.numThreads = 1;
+ort.env.wasm.numThreads = self.crossOriginIsolated ? 4 : 1;
 const open = (name) => fetch(name).then((r) => r.arrayBuffer()).then((bytes) => ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] }));
 const depth = open("/depth.onnx"), edges = open("/mep.onnx");
 let line = Promise.resolve();
@@ -45,6 +45,8 @@ async function standIn() {
     const packed = { "/": "page/index.html", "/photo/1": "page/mau.jpg", "/depth.onnx": "depth.onnx" }[name] ?? `page${name}`;
     const file = name.startsWith("/ort/") ? path.join(ORT, name.slice(5)) : path.join(PACKED, packed);
     if (name !== "/networks-stand-in.js" && !fs.existsSync(file)) return reply.writeHead(404).end();
+    reply.setHeader("Cross-Origin-Opener-Policy", "same-origin"); // several threads need these two
+    reply.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
     reply.setHeader("Content-Type", KINDS[path.extname(name === "/" ? file : name)] ?? "application/octet-stream");
     reply.end(name === "/networks-stand-in.js" ? NETWORKS : fs.readFileSync(file));
   });
@@ -60,8 +62,10 @@ async function standIn() {
       postMessage(message) {
         if (typeof message === "string") return void orders.push(JSON.parse(message));
         const size = new DataView(message).getUint32(0, true);
-        kept.push({ ...JSON.parse(new TextDecoder().decode(new Uint8Array(message, 4, size))), bytes: message.byteLength - 4 - size });
-        this.onmessage({ data: JSON.stringify({ saved: "content://media/1" }) });
+        const head = JSON.parse(new TextDecoder().decode(new Uint8Array(message, 4, size)));
+        if (head.wallpaper) window.wall = { ...head, files: message.slice(4 + size) };
+        else kept.push({ ...head, bytes: message.byteLength - 4 - size });
+        this.onmessage({ data: JSON.stringify(head.wallpaper ? { hung: true } : { saved: "content://media/1" }) });
       },
     };
     window.phoneNetworks = {
@@ -249,6 +253,35 @@ async function realPhone() {
   note("tilted");
   await save("solid");
   await save("solid-video");
+  /** The four pictures that the wallpaper draws from, as [width, height]. */
+  const hang = async (name) => {
+    await page.evaluate(() => (window.wall = null));
+    await press("#wallpaper");
+    await page.waitForFunction(() => window.wall);
+    assert.equal(await page.textContent("#saved span"), "Đã đổi hình nền");
+    assert(!(await page.locator('[data-do="share"]').isVisible()), "a wallpaper isn't a file to share");
+    const { files, head } = await page.evaluate(async () => {
+      const { files, ...head } = window.wall;
+      return { head, files: [...new Uint8Array(files)] };
+    });
+    assert.equal(files.length, head.sizes.reduce((sum, size) => sum + size));
+    fs.writeFileSync(path.join(folder, `${name}.json`), JSON.stringify(head));
+    let from = 0;
+    head.sizes.forEach((size, i) => fs.writeFileSync(path.join(folder, `${name}-${i}.${i % 2 ? "png" : "jpg"}`), Buffer.from(files.slice(from, (from += size)))));
+    note("wallpaper", name);
+    return page.evaluate(async () => {
+      let at = 0;
+      const pictures = window.wall.sizes.map((size) => new Blob([window.wall.files.slice(at, (at += size))]));
+      return Promise.all(pictures.map((one) => createImageBitmap(one).then(({ width, height }) => [width, height])));
+    });
+  };
+  if (!onPhone) {
+    const [colours, depth, behind, farther] = await hang("hinh-nen");
+    assert.deepEqual(colours, [600, 400]); // all that the sample has
+    assert(Math.abs(depth[0] / depth[1] - 1.5) < 0.01 && Math.abs(behind[0] / behind[1] - 1.5) < 0.01, "all four show the same part");
+    assert.deepEqual(behind, farther);
+    await shot("hinh-nen");
+  }
 
   await press("#tab-play");
   await page.waitForSelector("#play:not([hidden])");
@@ -321,6 +354,24 @@ async function realPhone() {
     assert.deepEqual(await page.evaluate(() => orders), [{ do: "pick" }, { do: "camera" }, { do: "share", uri: "content://media/1" }]);
     await page.evaluate(() => phone.onmessage({ data: JSON.stringify({ problem: "Không đọc được" }) }));
     assert.equal(await page.textContent("#notice"), "Không đọc được");
+    // A large photo becomes a wallpaper with more points than the tab shows, and a panorama is cut
+    for (const [name, width, height, wanted] of [["lon", 3000, 2000, [2048, 1365]], ["rong", 4000, 800, [902, 410]]]) {
+      await page.evaluate(async ({ width, height }) => {
+        const photo = await createImageBitmap(await (await fetch("mau.jpg")).blob());
+        const canvas = new OffscreenCanvas(width, height), pen = canvas.getContext("2d");
+        pen.drawImage(photo, 0, 0, width, height);
+        const url = URL.createObjectURL(await canvas.convertToBlob({ type: "image/jpeg" }));
+        phone.onmessage({ data: JSON.stringify({ photo: { url, name: "Lớn.jpg" } }) });
+      }, { width, height });
+      await page.waitForFunction(() => !document.getElementById("busy").hidden);
+      await settled();
+      await press("#tab-solid");
+      await page.waitForSelector("#solid:not([hidden])");
+      await settled();
+      assert.deepEqual((await hang(`hinh-nen-${name}`))[0], wanted);
+    }
+    await press("#tab-map");
+    await settled();
     // On its side, and a small phone
     for (const [name, width, height] of [["ngang", 870, 390], ["nho", 360, 640], ["may-tinh-bang", 1280, 800]]) {
       await page.setViewportSize({ width, height });

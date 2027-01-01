@@ -1,5 +1,6 @@
 // What the Android app adds to the page of do-sau. It runs before app.js. `phone` and `phoneNetworks` come from MainActivity.kt.
-// It only uses what app.js uses too: the elements of index.html and their events.
+// It only uses what app.js uses too: the elements of index.html and their events, and for the wallpaper the class Solid.
+import { Solid } from "./solid.js";
 
 const $ = (id) => document.getElementById(id);
 const order = (what, more) => phone.postMessage(JSON.stringify({ do: what, ...more }));
@@ -55,6 +56,7 @@ const ready = () =>
   });
 
 let newest = "";
+let handed = null; // the file of the newest photo
 async function openPhoto({ url, name }) {
   newest = url;
   await ready();
@@ -63,7 +65,7 @@ async function openPhoto({ url, name }) {
   if (url !== newest) return;
   if (!reply.ok) return tell("Không đọc được ảnh này. Hãy thử một ảnh khác.");
   const files = new DataTransfer();
-  files.items.add(new File([await reply.blob()], name));
+  files.items.add((handed = new File([await reply.blob()], name)));
   $("file").files = files.files;
   $("file").dispatchEvent(new Event("change"));
 }
@@ -85,13 +87,14 @@ HTMLAnchorElement.prototype.click = function () {
   save(this.href, this.download).catch((error) => (console.warn(error), tell("Không lưu được. Hãy thử lại.")));
 };
 async function save(address, called) {
-  const name = new TextEncoder().encode(JSON.stringify({ name: called }));
-  const file = new Uint8Array(await (await fetch(address)).arrayBuffer());
-  const message = new Uint8Array(4 + name.length + file.length);
-  new DataView(message.buffer).setUint32(0, name.length, true);
-  message.set(name, 4);
-  message.set(file, 4 + name.length);
-  phone.postMessage(message.buffer);
+  await send({ name: called }, await (await fetch(address)).blob());
+}
+/** A parcel for the app: see Wire.kt. */
+async function send(head, ...files) {
+  const text = new TextEncoder().encode(JSON.stringify(head));
+  const size = new DataView(new ArrayBuffer(4));
+  size.setUint32(0, text.length, true);
+  phone.postMessage(await new Blob([size, text, ...files]).arrayBuffer());
 }
 
 document.body.insertAdjacentHTML("beforeend", `<div id="saved" role="status" hidden>
@@ -102,15 +105,22 @@ let away;
 for (const one of $("saved").querySelectorAll("button")) one.onclick = () => order(one.dataset.do, { uri: saved });
 function showSaved(uri) {
   saved = uri;
+  done("Đã lưu vào album Độ Sâu", true);
+}
+/** Good news. `file`: with buttons for the file just saved. */
+function done(text, file) {
+  $("saved").querySelector("span").textContent = text;
+  for (const one of $("saved").querySelectorAll("button")) one.hidden = !file;
   $("saved").hidden = false;
   clearTimeout(away);
   away = setTimeout(() => ($("saved").hidden = true), 6000);
 }
 
 phone.onmessage = ({ data }) => {
-  const { photo, saved, problem } = JSON.parse(data);
+  const { photo, saved, hung, problem } = JSON.parse(data);
   if (photo) openPhoto(photo);
   if (saved) showSaved(saved);
+  if (hung) done("Đã đổi hình nền");
   if (problem) tell(problem);
 };
 
@@ -154,6 +164,70 @@ if (sway) {
   };
   $("lean").onchange = follows;
   sway.addEventListener("change", () => sway.checked && (($("lean").checked = false), follows()));
+}
+
+// The 3D photo as the phone's wallpaper: the same four pictures that Solid draws from, see Wallpaper.kt
+
+const layers = {}; // of the photo in the tab: front and back, each its colours and its depth
+const put = Solid.prototype.keep;
+Solid.prototype.keep = function (layer, images) {
+  const side = layer === this.front ? "front" : layer === this.back && "back";
+  if (side) layers[side] = images.map((image) => drawn(image, image.width, image.height));
+  return put.call(this, layer, images);
+};
+function drawn(image, width, height, { x, y, w, h } = { x: 0, y: 0, w: 1, h: 1 }) {
+  const canvas = new OffscreenCanvas(Math.round(width * w), Math.round(height * h)), pen = canvas.getContext("2d");
+  pen.fillStyle = "#fff"; // behind see-through parts, as in engine.js
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+  pen.imageSmoothingQuality = "high";
+  const put = (what) => pen.drawImage(what, -width * x, -height * y, width, height);
+  if (image instanceof ImageData) {
+    const between = new OffscreenCanvas(image.width, image.height);
+    between.getContext("2d").putImageData(image, 0, 0);
+    put(between);
+  } else put(image);
+  return canvas;
+}
+
+const SHARP = 2048, WIDEST = 2.2; // a wallpaper shows a cut from the middle, so a panorama only costs memory
+/** The newest photo with more points than the tab shows, or null when it isn't the one in the tab. */
+async function sharper(shown) {
+  const photo = handed && (await createImageBitmap(handed).catch(() => null));
+  if (!photo) return null;
+  try {
+    const scale = Math.min(1, SHARP / Math.max(photo.width, photo.height));
+    const [width, height] = [photo.width, photo.height].map((side) => Math.round(side * scale));
+    if (width <= shown.width || Math.abs(width / height / (shown.width / shown.height) - 1) > 0.01) return null;
+    const [one, other] = [photo, shown].map((image) => drawn(image, 32, 32).getContext("2d").getImageData(0, 0, 32, 32).data);
+    if (one.reduce((sum, value, i) => sum + Math.abs(value - other[i]), 0) / one.length > 6) return null;
+    return drawn(photo, width, height);
+  } finally {
+    photo.close();
+  }
+}
+async function hang() {
+  const { front: [colours, depth], back } = layers;
+  const aspect = colours.width / colours.height;
+  const w = Math.min(1, WIDEST / aspect), h = Math.min(1, WIDEST * aspect), cut = { w, h, x: (1 - w) / 2, y: (1 - h) / 2 };
+  const pictures = [(await sharper(colours)) ?? colours, depth, ...back].map((image) => drawn(image, image.width, image.height, cut));
+  const files = await Promise.all(pictures.map((canvas, i) => canvas.convertToBlob(i % 2 ? { type: "image/png" } : { type: "image/jpeg", quality: 0.92 })));
+  await send({ wallpaper: 1, relief: ($("relief").value / 100) * 1.6, sizes: files.map((file) => file.size) }, ...files); // 1.6: as in app.js
+}
+const last = document.querySelector('[data-save="solid-video"]');
+if (last) {
+  const wall = button("wallpaper", "Đặt làm hình nền 3D", last);
+  wall.onclick = async () => {
+    if (!layers.front || !layers.back || $("solid").hidden) return tell("Ảnh đang được dựng. Đợi một chút rồi thử lại.");
+    wall.disabled = true;
+    try {
+      await hang();
+    } catch (error) {
+      console.warn(error);
+      tell("Không đặt được hình nền. Hãy thử lại.");
+    } finally {
+      wall.disabled = false;
+    }
+  };
 }
 
 order("listen");

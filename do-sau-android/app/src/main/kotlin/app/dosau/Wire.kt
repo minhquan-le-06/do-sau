@@ -49,16 +49,16 @@ fun refusal(ticket: Int, reason: String): ByteArray {
     return ByteBuffer.allocate(HEAD + text.size).order(ByteOrder.nativeOrder()).putInt(ticket).putInt(0).putInt(0).putInt(0).put(text).array()
 }
 
-/** A finished picture or video: how long the JSON is, the JSON with its name, and the file itself. */
-class Finished(bytes: ByteArray) {
-    val name: String
-    val file: ByteBuffer
+/** What the page hands over with files in it: how long the JSON is, the JSON, and the files themselves. */
+class Parcel(bytes: ByteArray) {
+    val head: JSONObject
+    val files: ByteBuffer
 
     init {
         val all = ByteBuffer.wrap(bytes).order(ByteOrder.nativeOrder())
-        val head = ByteArray(all.getInt())
-        all.get(head)
-        name = JSONObject(String(head)).getString("name")
-        file = all.slice()
+        val text = ByteArray(all.getInt())
+        all.get(text)
+        head = JSONObject(String(text))
+        files = all.slice()
     }
 }

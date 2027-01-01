@@ -13,8 +13,8 @@ android {
         applicationId = "app.dosau"
         minSdk = 29 // Android 10: from there on, saving to the gallery needs no permission
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
     // The key is not in git. Without it the release APK is signed with this computer's own debug key, and can't replace one signed with the other.
     val keyFile = System.getenv("DO_SAU_KEYSTORE")
@@ -99,6 +99,12 @@ abstract class PackPage @Inject constructor(private val files: FileSystemOperati
         val app = "<script type=\"module\" src=\"app.js\">" // android.js has to run before it
         if (app !in text) throw GradleException("index.html no longer starts app.js the way this build expects")
         index.writeText(text.replaceFirst(app, own + app))
+        // The wallpaper draws with the same two programs as the tab Ảnh 3D. Wallpaper.kt reads them from these files.
+        val solid = assets.file("page/solid.js").get().asFile.readText()
+        for ((program, file) in listOf("VERTEX" to "solid.vert", "FRAGMENT" to "solid.frag")) {
+            val found = Regex("const $program = `([^`]*)`").find(solid) ?: throw GradleException("solid.js no longer has the program $program")
+            assets.file(file).get().asFile.writeText(found.groupValues[1])
+        }
     }
 }
 

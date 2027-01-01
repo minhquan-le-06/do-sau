@@ -1,9 +1,14 @@
 package app.dosau
 
 import android.annotation.SuppressLint
+import android.app.WallpaperManager
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Intent
+import android.hardware.Sensor
+import android.hardware.SensorManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.ViewGroup
@@ -114,7 +119,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         WebViewCompat.addWebMessageListener(web, "phone", setOf("https://$HOST")) { _, message, _, _, reply ->
-            if (message.type == WebMessageCompat.TYPE_ARRAY_BUFFER) keep(message.arrayBuffer) else obey(JSONObject(message.data ?: "{}"), reply)
+            if (message.type == WebMessageCompat.TYPE_ARRAY_BUFFER) receive(message.arrayBuffer) else obey(JSONObject(message.data ?: "{}"), reply)
         }
         frame.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         web.loadUrl(HOME)
@@ -209,13 +214,49 @@ class MainActivity : ComponentActivity() {
         tell("photo", JSONObject().put("url", "photo/${photo.file.name}").put("name", photo.name))
     }
 
-    private fun keep(bytes: ByteArray) = errands.execute {
+    private fun receive(bytes: ByteArray) {
+        val parcel = Parcel(bytes)
+        if (parcel.head.has("wallpaper")) hang(bytes) else keep(parcel)
+    }
+
+    private fun keep(parcel: Parcel) = errands.execute {
         try {
-            val finished = Finished(bytes)
-            tell("saved", contentResolver.keep(finished.name, finished.file).toString())
+            tell("saved", contentResolver.keep(parcel.head.getString("name"), parcel.files).toString())
         } catch (error: Throwable) {
             Log.w("DoSau", "cannot save", error)
             tell("problem", "Không lưu được vào thư viện ảnh. Có thể máy đã đầy.")
         }
+    }
+
+    // The wallpaper, see Wallpaper.kt
+
+    private fun hang(bytes: ByteArray) = errands.execute {
+        try {
+            if (getSystemService(SensorManager::class.java).getDefaultSensor(Sensor.TYPE_GYROSCOPE) == null) {
+                return@execute tell("problem", "Điện thoại này không có cảm biến xoay, nên hình nền 3D sẽ không nghiêng được.")
+            }
+            hangUp(filesDir, bytes)
+            if (hangs()) return@execute tell("hung", true) // it shows the new picture the next time it is seen
+            val ask = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER) // Android shows it first and has its own button to take it
+                .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, ComponentName(this, Wallpaper::class.java))
+            runOnUiThread {
+                try {
+                    startActivity(ask)
+                } catch (error: ActivityNotFoundException) {
+                    Log.w("DoSau", "no live wallpapers", error)
+                    tell("problem", "Điện thoại này không dùng được hình nền động.")
+                }
+            }
+        } catch (error: Throwable) {
+            Log.w("DoSau", "cannot hang", error)
+            tell("problem", "Không đặt được hình nền. Có thể máy đã đầy.")
+        }
+    }
+
+    /** Whether this app's wallpaper is already on the home screen or the lock screen. */
+    private fun hangs(): Boolean {
+        val manager = WallpaperManager.getInstance(this)
+        val locked = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) manager.getWallpaperInfo(WallpaperManager.FLAG_LOCK) else null
+        return listOf(manager.wallpaperInfo, locked).any { it?.packageName == packageName }
     }
 }
