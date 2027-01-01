@@ -306,6 +306,32 @@ const [address, photo, folder] = process.argv.slice(2);
   await changes("only the thing clicked again", () => page.check("#alone"));
   await page.mouse.click(cutBox.x + cutBox.width * spot[0], cutBox.y + cutBox.height * spot[1]);
   await settled();
+  // The brush: what is painted comes back or goes, one stroke at a time, and a new choice of a thing starts afresh.
+  const stroked = async (hand, from, to) => {
+    await page.check(`[name=hand][value=${hand}]`);
+    await changes(`the brush (${hand})`, async () => {
+      await page.mouse.move(cutBox.x + cutBox.width * from[0], cutBox.y + cutBox.height * from[1]);
+      await page.mouse.down();
+      await page.mouse.move(cutBox.x + cutBox.width * to[0], cutBox.y + cutBox.height * to[1], { steps: 6 });
+      await page.mouse.up();
+    });
+    return colours(await save("cutout"), [from, to, spot]);
+  };
+  assert(await page.isHidden("#brush-options"), "the brush is out of the way until it is asked for");
+  const more = await stroked("keep", cut.hole, [cut.hole[0] + 0.1, cut.hole[1]]), its = await colours(photo, [cut.hole, [cut.hole[0] + 0.1, cut.hole[1]]]);
+  assert(more.at.slice(0, 2).every((point, i) => point[3] > 250 && point.slice(0, 3).every((value, c) => Math.abs(value - its.at[i][c]) < 14)), `what was painted is the photo again (${more.at})`);
+  await shot("6c-co-to-them");
+  const less = await stroked("drop", spot, [spot[0], spot[1] - 0.05]);
+  assert(less.at[0][3] === 0 && less.at[1][3] === 0, "what was rubbed out is gone");
+  await changes("undoing with the keyboard", () => page.keyboard.press("Control+z"));
+  const undone = await colours(await save("cutout"), [cut.hole, spot]);
+  assert(undone.at[0][3] > 250 && undone.at[1][3] > 250, "only the last stroke is undone");
+  await changes("removing all strokes", () => page.click("#clear-marks"));
+  assert.equal((await colours(await save("cutout"), [cut.hole])).at[0][3], 0);
+  assert(await page.isDisabled("#undo-mark"));
+  await page.check("[name=hand][value=pick]");
+  await settled();
+  console.log("brush: OK");
   // A new backdrop: one colour, then another photo.
   await page.click("label:has([name=backdrop][value=colour])");
   await page.fill("#backdrop-colour", "#20c040");
