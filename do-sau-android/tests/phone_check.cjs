@@ -354,6 +354,16 @@ async function realPhone() {
     assert.deepEqual(await page.evaluate(() => orders), [{ do: "pick" }, { do: "camera" }, { do: "share", uri: "content://media/1" }]);
     await page.evaluate(() => phone.onmessage({ data: JSON.stringify({ problem: "Không đọc được" }) }));
     assert.equal(await page.textContent("#notice"), "Không đọc được");
+    // On its side, and a small phone
+    for (const [name, width, height] of [["ngang", 870, 390], ["nho", 360, 640], ["may-tinh-bang", 1280, 800]]) {
+      await page.setViewportSize({ width, height });
+      await wait(400);
+      await shot(name);
+      const frame = await page.locator("#frame").boundingBox(), panel = await page.locator("#panel").boundingBox();
+      assert(frame.x >= 0 && frame.y >= 0 && frame.x + frame.width <= width && frame.y + frame.height <= height, `${name}: the photo is in view`);
+      assert(panel.height > 150 && panel.x + panel.width <= width + 1 && panel.y + panel.height <= height + 1, `${name}: so are the controls`);
+      assert(frame.width * frame.height > (width * height) / 9, `${name}: the photo is large enough`);
+    }
     // A large photo becomes a wallpaper with more points than the tab shows, and a panorama is cut
     for (const [name, width, height, wanted] of [["lon", 3000, 2000, [2048, 1365]], ["rong", 4000, 800, [902, 410]]]) {
       await page.evaluate(async ({ width, height }) => {
@@ -369,18 +379,6 @@ async function realPhone() {
       await page.waitForSelector("#solid:not([hidden])");
       await settled();
       assert.deepEqual((await hang(`hinh-nen-${name}`))[0], wanted);
-    }
-    await press("#tab-map");
-    await settled();
-    // On its side, and a small phone
-    for (const [name, width, height] of [["ngang", 870, 390], ["nho", 360, 640], ["may-tinh-bang", 1280, 800]]) {
-      await page.setViewportSize({ width, height });
-      await wait(400);
-      await shot(name);
-      const frame = await page.locator("#frame").boundingBox(), panel = await page.locator("#panel").boundingBox();
-      assert(frame.x >= 0 && frame.y >= 0 && frame.x + frame.width <= width && frame.y + frame.height <= height, `${name}: the photo is in view`);
-      assert(panel.height > 150 && panel.x + panel.width <= width + 1 && panel.y + panel.height <= height + 1, `${name}: so are the controls`);
-      assert(frame.width * frame.height > (width * height) / 9, `${name}: the photo is large enough`);
     }
   }
   assert.deepEqual(complaints, []);
