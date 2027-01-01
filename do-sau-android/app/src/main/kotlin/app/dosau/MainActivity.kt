@@ -173,10 +173,13 @@ class MainActivity : ComponentActivity() {
             val now = SystemClock.elapsedRealtime()
             crashes.removeAll { now - it > 600_000 }
             if (detail.didCrash() || now - opened < 60_000) crashes.add(now) // one that ends as soon as it opens would begin anew forever
-            if (detail.didCrash()) place = null
+            if (detail.didCrash()) { // maybe because of the photo
+                latest = null
+                place = null
+            }
             showPage()
             view.destroy()
-            if (!detail.didCrash()) comeBack() // not to a photo that may have caused it
+            if (crashes.size < 3) comeBack() // or onStart does
             return true
         }
     }
