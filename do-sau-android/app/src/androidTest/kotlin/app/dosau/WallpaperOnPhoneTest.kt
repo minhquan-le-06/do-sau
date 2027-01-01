@@ -9,6 +9,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.SurfaceTexture
 import android.opengl.GLES30
+import android.os.Build
 import android.view.Surface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -17,6 +18,7 @@ import java.nio.ByteBuffer
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -68,6 +70,7 @@ class WallpaperOnPhoneTest {
 
     @Test
     fun androidShowsIt() {
+        assumeTrue("nobody's own wallpaper is taken down for a test", Build.HARDWARE in listOf("ranchu", "goldfish"))
         hangUp(app.filesDir, sample("parcel"))
         val shell = tools.uiAutomation
         // What the button of Android's own preview does. Only Android and the shell may do it without asking.

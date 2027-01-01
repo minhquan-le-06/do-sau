@@ -10,6 +10,7 @@ import android.hardware.SensorManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
@@ -48,6 +49,7 @@ class MainActivity : ComponentActivity() {
     private var web: WebView? = null
     private var page: JavaScriptReplyProxy? = null // there once the page listens
     private val unsaid = mutableListOf<String>() // for the page, until it listens
+    private val crashes = mutableListOf<Long>() // of the page, in the last ten minutes
     private var latest: Photo? = null // from another app; opened again when the page has to be made anew
     private var shot: File? = null // where the camera puts its photo
     private var wanted = TO_OPEN // what the gallery was opened for: the id of an input of the page
@@ -103,13 +105,9 @@ class MainActivity : ComponentActivity() {
             WindowInsetsCompat.CONSUMED
         }
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER)) {
-            val text = TextView(this)
-            text.text = "Điện thoại này có Android System WebView quá cũ. Hãy cập nhật nó trong CH Play rồi mở lại app."
-            text.textSize = 18f
-            text.setPadding(60, 60, 60, 60)
-            frame.addView(text)
-            return
+            return say(frame, "Điện thoại này có Android System WebView quá cũ. Hãy cập nhật nó trong CH Play rồi mở lại app.")
         }
+        if (crashes.size >= 3) return say(frame, "Android System WebView của điện thoại này cứ bị dừng. Hãy cập nhật nó trong CH Play rồi mở lại app.")
         WebView.setWebContentsDebuggingEnabled(applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0)
         val web = WebView(this)
         this.web = web
@@ -129,6 +127,14 @@ class MainActivity : ComponentActivity() {
         }
         frame.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         web.loadUrl(HOME)
+    }
+
+    private fun say(frame: FrameLayout, words: String) {
+        val text = TextView(this)
+        text.text = words
+        text.textSize = 18f
+        text.setPadding(60, 60, 60, 60)
+        frame.addView(text)
     }
 
     private inner class Client : WebViewClient() {
@@ -151,6 +157,9 @@ class MainActivity : ComponentActivity() {
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             Log.w("DoSau", "the page's process is gone, crashed: ${detail.didCrash()}")
             page = null
+            val now = SystemClock.elapsedRealtime()
+            crashes.removeAll { now - it > 600_000 }
+            if (detail.didCrash()) crashes.add(now) // one that crashes as soon as it opens would begin anew forever
             showPage()
             view.destroy()
             if (!detail.didCrash()) latest?.let(::hand) // not a photo that may have caused it
