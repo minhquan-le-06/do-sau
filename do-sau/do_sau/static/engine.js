@@ -1,74 +1,16 @@
 // The whole app without a server: a background worker that runs the model on this computer's CPU and draws the pictures.
 import { beyond, cut, drawMap, fitToPhoto, greyPng16, modelInput, normalise, refocus, relief, settle, spread } from "./imaging.js";
+import * as networks from "./networks.js";
 
-// The 27 MB version of the same model. In a browser it is as fast as the 99 MB one the local app uses, and almost as exact.
-const MODEL = {
-  url: "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model_quantized.onnx",
-  sha256: "fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d",
-  size: 27258801,
-};
 const DETAILS = { nhanh: 252, vua: 518, ky: 770 };
 const MAX_SIDE = 2048; // smaller than in the local app: a browser has less memory, above all on a phone
 const PREVIEW = 1024;
 const DRAFT = { map: 800, focus: 480 }; // the same for the small pictures that are shown first; as in server.py
 const KEEP = 2;
 
-const status = { state: "loading", progress: 0, error: "", megabytes: Math.round(MODEL.size / 1e6), threads: 1 };
 const scenes = new Map();
-let ort, session, edgeFile, edgeSession;
 
 class Problem extends Error {}
-
-async function fetchModel() {
-  const store = await caches.open("do-sau").catch(() => null); // not available in some private windows
-  const kept = await store?.match(MODEL.url);
-  if (kept) return kept.arrayBuffer();
-  const reply = await fetch(MODEL.url);
-  if (!reply.ok) throw new Error(`máy chủ trả lời ${reply.status}`);
-  const bytes = new Uint8Array(MODEL.size);
-  let done = 0;
-  for (const reader = reply.body.getReader(); ; ) {
-    const { value, done: ended } = await reader.read();
-    if (ended) break;
-    if (done + value.length > MODEL.size) throw new Error("tệp tải về không đúng");
-    bytes.set(value, done);
-    done += value.length;
-    status.progress = done / MODEL.size;
-  }
-  if (done !== MODEL.size) throw new Error("kết nối bị ngắt giữa chừng");
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  if ([...digest].map((b) => b.toString(16).padStart(2, "0")).join("") !== MODEL.sha256) throw new Error("tệp tải về bị hỏng");
-  await store?.put(MODEL.url, new Response(bytes)).catch(() => {}); // a full disk only means downloading again next time
-  return bytes.buffer;
-}
-
-/** The small network that finds edges, or null. It comes along with the model, so nothing has to be fetched later, and again after a failure.
- * The time limit is there because everything else waits for the job that asks for it. */
-const fetchEdges = () =>
-  (edgeFile ??= fetch(new URL("./mep.onnx", import.meta.url), { signal: AbortSignal.timeout(20_000) })
-    .then((reply) => (reply.ok ? reply.arrayBuffer() : Promise.reject(new Error(`máy chủ trả lời ${reply.status}`))))
-    .catch((error) => (console.warn("mep.onnx:", error), (edgeFile = null))));
-
-async function load() {
-  Object.assign(status, { state: "loading", progress: 0, error: "" });
-  fetchEdges();
-  let bytes;
-  try {
-    bytes = await fetchModel();
-  } catch (error) {
-    return Object.assign(status, { state: "error", error: `Chưa tải được mô hình (${error.message}). Kiểm tra mạng rồi bấm Thử lại.` });
-  }
-  try {
-    ort ??= await import("./ort/ort.wasm.min.mjs");
-    ort.env.wasm.wasmPaths = new URL("./ort/", import.meta.url).href;
-    // Several threads need a page isolated by the headers in vercel.json. Without them it still works, only slower.
-    status.threads = ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(navigator.hardwareConcurrency || 1, 8) : 1;
-    session = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] }); // "wasm" is the CPU
-    status.state = "ready";
-  } catch (error) {
-    Object.assign(status, { state: "error", error: `Trình duyệt này không mở được mô hình (${error.message}). Hãy thử Chrome hoặc Edge bản mới.` });
-  }
-}
 
 async function openPhoto({ file, detail }) {
   const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
@@ -102,14 +44,6 @@ function pixelsOf(bitmap, side, enlarge = false) {
   return pen.getImageData(0, 0, width, height);
 }
 
-async function run(photo, short) {
-  const input = modelInput(photo, short);
-  const feed = { [session.inputNames[0]]: new ort.Tensor("float32", input.values, [1, 3, input.height, input.width]) };
-  const output = (await session.run(feed))[session.outputNames[0]];
-  const [height, width] = output.dims.slice(-2);
-  return { data: output.data, width, height };
-}
-
 /** For a small photo the map and the toys get more points than the photo has, or lines and edges would be a few coarse blocks. */
 function enlarged({ width, height }, side = PREVIEW) {
   const times = Math.max(1, side / Math.max(width, height));
@@ -121,13 +55,10 @@ async function sharesOf(scene) {
   if (scene.shares) return scene.shares;
   const [width, height] = enlarged(scene.preview), photo = scene.preview;
   const depth = fitToPhoto({ data: scene.shown, width: scene.width, height: scene.height }, width, height);
-  try {
-    edgeSession ??= await ort.InferenceSession.create(await fetchEdges(), { executionProviders: ["wasm"] });
-  } catch (error) {
+  await networks.loadEdges().catch((error) => {
     console.warn("mep.onnx:", error);
-    edgeFile = null;
     throw new Problem("Chưa tải được phần tìm mép của vật thể. Kiểm tra mạng rồi mở lại mục này. Bản đồ độ sâu vẫn dùng được.");
-  }
+  });
   let data;
   if (photo.width === width && photo.height === height) data = photo.data;
   else {
@@ -146,19 +77,16 @@ async function sharesOf(scene) {
       for (let c = 0; c < 3; c++) colours[c * count + i] = data[from * 4 + c] / 255;
       depths[i] = depth[from];
     }
-  const { share } = await edgeSession.run({
-    photo: new ort.Tensor("float32", colours, [1, 3, down, across]),
-    depth: new ort.Tensor("float32", depths, [1, 1, down, across]),
-  });
-  const own = Float32Array.from({ length: width * height }, (_, i) => share.data[Math.floor(i / width) * across + (i % width)]);
+  const share = await networks.sharesOf(colours, depths, across, down);
+  const own = Float32Array.from({ length: width * height }, (_, i) => share[Math.floor(i / width) * across + (i % width)]);
   return (scene.shares = { data: own, width, height });
 }
 
 async function measure({ photo, preview }, detail) {
-  if (status.state !== "ready") throw new Problem("Mô hình đang được chuẩn bị. Đợi một chút rồi thử lại.");
+  if (networks.status.state !== "ready") throw new Problem("Mô hình đang được chuẩn bị. Đợi một chút rồi thử lại.");
   const started = performance.now();
-  let depth = await run(photo, DETAILS[detail]);
-  if (detail === "ky") depth = settle(depth, await run(photo, DETAILS.vua));
+  let depth = await networks.depthOf(modelInput(photo, DETAILS[detail]));
+  if (detail === "ky") depth = settle(depth, await networks.depthOf(modelInput(photo, DETAILS.vua)));
   const seconds = (performance.now() - started) / 1000;
   const { width, height } = depth;
   const id = crypto.randomUUID();
@@ -225,8 +153,8 @@ function pack(pixels, width, height, type) {
 }
 
 const jobs = {
-  status: () => status,
-  retry: () => void load(),
+  status: () => networks.status,
+  retry: () => void networks.load(),
   open: openPhoto,
   again: ({ id, detail }) => measure(sceneOf(id), detail),
   picture,
@@ -253,4 +181,4 @@ self.onmessage = ({ data: { ticket, job, input } }) => {
   if (job === "status" || job === "retry") work();
   else line = line.then(work);
 };
-load();
+networks.load();

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The colours of do-sau/do_sau/static/app.css: a light sheet above blue water. -->
+    <color name="sheet">#F8FAFA</color>
+    <color name="deep">#123F6B</color>
+    <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/sheet</item>
+        <item name="android:colorAccent">@color/deep</item>
+    </style>
+</resources>
