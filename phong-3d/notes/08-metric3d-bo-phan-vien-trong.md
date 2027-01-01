@@ -115,7 +115,7 @@ Máy cloud 4 nhân (Xeon 2,1 GHz), đo riêng từng tiến trình, số giữa 
 | Lớn | ngang 4:3 | 14,4 giây | 11,9 giây | 1,21× | 3,73 GB | 3,62 GB | 2,58 GB |
 | Lớn | ngang 16:9 | 14,1 giây | 15,0 giây | 0,94× | 3,74 GB | 3,66 GB | 2,97 GB |
 
-- Ảnh 16:9 không có ô trống nào nên không nhanh hơn, còn chậm hơn 5 đến 7%.
+- Ảnh 16:9 không có ô trống nào nên không nhanh hơn, còn chậm hơn 4 đến 7%.
 - Bộ nhớ giảm nhờ ba thứ: bảng mọi-ô-với-mọi-ô nhỏ đi; **trả bộ nhớ lại sau mỗi bước** thay vì giữ sẵn cho ảnh sau (cột "có trả lại", khoảng 0,1 GB);
   và với bản Lớn còn khoảng 0,6 đến 0,7 GB nữa ngay cả ở ảnh 16:9, nơi không bỏ ô nào. Phần cuối này tôi đoán là do trọng số được đọc thẳng từ tệp gốc.
 
