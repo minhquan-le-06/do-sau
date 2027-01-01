@@ -61,7 +61,7 @@ const [address, photo, folder] = process.argv.slice(2);
   await settled();
   await shot("2-anh-mau");
   await page.click("#tab-cutout");
-  await page.waitForFunction(() => document.getElementById("picture").alt !== "" && document.body.dataset.view === "cutout");
+  await page.waitForFunction(() => document.getElementById("picture").alt === "Ảnh đã tách nền", null, { timeout: 90000 }); // the site fetches the edge network first
   await settled();
   const kept = () => page.evaluate(async () => { // how much of the picture on screen isn't see-through
     const one = document.getElementById("picture"), pen = new OffscreenCanvas(200, 200).getContext("2d");
