@@ -96,7 +96,11 @@ button.main:active:not(:disabled) { background: #0a2b4d; }
 #play { cursor: crosshair; }
 #play[data-playing="lamp"] { cursor: none; }
 #play[data-playing="words"] { cursor: move; }
-body[data-view="focus"] #picture { cursor: crosshair; }
+body:is([data-view="focus"], [data-view="cutout"]) #picture { cursor: crosshair; }
+body[data-view="cutout"] #frame { background: repeating-conic-gradient(#c3ccd1 0 25%, #fff 0 50%) 0 0 / 24px 24px; }
+body[data-view="cutout"] #aim { animation: seen 1.6s ease-in forwards; } /* or it would hide part of what was cut out */
+@keyframes seen { 50% { opacity: 1; } to { opacity: 0; } }
+#solid { object-fit: contain; } /* a picture for each eye is half as tall as the frame */
 #busy { position: absolute; left: 0; bottom: 0; padding: 8px 14px 10px; background: var(--sheet); font-weight: 600; pointer-events: none; overflow: hidden; }
 #busy::after { content: ""; position: absolute; left: 0; bottom: 0; width: 40%; height: 3px; background: var(--deep); animation: busy 1s ease-in-out infinite alternate; }
 @keyframes busy { to { transform: translateX(150%); } }
@@ -109,13 +113,13 @@ body[data-view="focus"] #picture { cursor: crosshair; }
 #scale { position: absolute; width: 100%; height: 100%; }
 #reading, #handle { position: absolute; font: 500 15px/22px "Barlow Semi Condensed", "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
 #reading { left: 0; right: 0; height: 0; border-top: 2px solid var(--ink); pointer-events: none; }
-body[data-view="focus"] #reading { right: 44px; }
-body[data-view="focus"] #reading::after { right: auto; left: 0; }
+body:is([data-view="focus"], [data-view="cutout"]) #reading { right: 44px; }
+body:is([data-view="focus"], [data-view="cutout"]) #reading::after { right: auto; left: 0; }
 #reading::after { content: attr(data-value); position: absolute; right: 0; top: -12px; min-width: 32px; padding: 0 4px; text-align: center; background: var(--ink); color: #fff; }
 #handle { left: -6px; right: -6px; height: 24px; margin-top: -12px; cursor: ns-resize; touch-action: none; }
 #handle::before { content: ""; position: absolute; left: 0; right: 0; top: 11px; height: 3px; background: var(--magenta); }
 #handle::after { content: attr(data-value); position: absolute; right: 0; top: 1px; min-width: 36px; padding: 0 4px; text-align: center; background: var(--magenta); color: #fff; }
-body:not([data-view="focus"]) #handle, body:is([data-view="solid"], [data-view="play"], [data-view="room"]) #ruler { display: none; }
+body:not([data-view="focus"], [data-view="cutout"]) #handle, body:is([data-view="solid"], [data-view="play"], [data-view="room"]) #ruler { display: none; }
 
 /* Lengths on the photo */
 #lines { cursor: crosshair; overflow: visible; }
@@ -135,9 +139,9 @@ body:not([data-view="focus"]) #handle, body:is([data-view="solid"], [data-view="
 /* Panel */
 #panel { display: flex; flex-direction: column; gap: 14px; padding: 12px 20px 16px; background: var(--sheet); border-left: 1px solid var(--line); overflow-y: auto; }
 #panel p { color: var(--muted); font-size: 15px; line-height: 1.4; }
-.tabs { display: grid; grid-template-columns: repeat(5, auto); border-bottom: 1px solid var(--line); }
+.tabs { display: grid; grid-template-columns: repeat(3, auto); border-bottom: 1px solid var(--line); }
 .tabs { margin: 0 -8px; }
-.tabs button { min-height: 44px; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; border-radius: 4px 4px 0 0; background: none; color: var(--muted); }
+.tabs button { min-height: 40px; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; border-radius: 4px 4px 0 0; background: none; color: var(--muted); }
 .tabs button:hover:not(:disabled) { color: var(--ink); border-color: transparent; }
 .tabs button:active:not(:disabled) { border-color: transparent; transform: none; }
 .tabs button[aria-selected="true"]:not(:disabled) { color: var(--deep); border-bottom-color: var(--deep); }

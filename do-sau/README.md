@@ -4,7 +4,8 @@ App xem chiều sâu của một bức ảnh bằng Depth Anything V2, chạy ho
 
 - **Bản đồ**: tô màu theo độ gần xa, có đường đồng mức như hải đồ. Rê chuột để đọc số.
 - **Xóa phông**: bấm vào chỗ muốn rõ nét, phần còn lại mờ dần như chụp bằng ống kính khẩu lớn.
-- **Ảnh 3D**: nghiêng bức ảnh để thấy vật gần và vật xa tách ra. Lưu được cả video lặp.
+- **Tách nền**: bấm vào một vật, app tự tìm chỗ nó tách khỏi phía sau và cắt ra. Lưu thành PNG trong suốt, hoặc đặt lên nền màu hay ảnh khác.
+- **Ảnh 3D**: nghiêng bức ảnh để thấy vật gần và vật xa tách ra. Lưu được cả video lặp. Có thêm ảnh cho **kính đỏ-lam** và **kính VR**.
 - **Nghịch**: thả đồ chơi vào trong ảnh. Vật gần che đồ ở sau, bật nhiều trò cùng lúc được.
 - **Phòng**: đo khoảng cách bằng mét trong ảnh chụp phòng, rồi xoay căn phòng trong không gian. Chỉ có khi mở app trên máy.
 
@@ -23,6 +24,22 @@ Nút **Bốc thăm** trộn ngẫu nhiên vài trò. Lưu được ảnh cỡ g�
 Thay cho chuột: Tab tới bức ảnh, rồi dùng phím mũi tên, Enter, Page Up và Page Down.
 
 ![Chữ nằm sau miệng tách cà phê, đèn rọi từ hai phía](nghich.jpg)
+
+### Tách nền
+
+1. Mở tab **Tách nền** rồi bấm vào vật muốn giữ. Với đồ nằm trên sàn hay mặt bàn, app bỏ luôn phần sàn.
+2. Còn dính vật phía sau, hoặc bị mất một phần: kéo **vạch hồng** trên thước để cắt gần hơn hay xa hơn.
+3. Có vật chắn phía trước thì tăng **Bỏ bớt phía trước**. Muốn giữ mọi thứ trong khoảng đó thì bỏ dấu ở **Chỉ giữ vật được bấm**.
+4. Chọn **Nền mới** rồi lưu. Ảnh lưu ra đúng cỡ ảnh app đang giữ, màu nền cũ ở mép vật đã được gỡ bớt.
+
+### Ảnh 3D qua kính
+
+| Cách xem | Cần gì | Lưu ra |
+| --- | --- | --- |
+| Kính đỏ-lam | kính giấy đỏ-lam, miếng đỏ ở mắt trái; xem ngay trên màn hình | một ảnh, màu hơi nhạt đi |
+| Kính VR | điện thoại đặt trong kính VR loại giấy | hai ảnh cạnh nhau, mỗi mắt một ảnh |
+
+Thấy mỏi mắt thì giảm **Độ nổi**.
 
 ### Đo phòng
 
@@ -143,6 +160,17 @@ Mép vật, đo trên 125 ảnh chân dung có đường viền tách bằng tay
 
 Chạy lại: `python tests/score_edges.py`.
 
+Tách nền, trên cùng 125 ảnh chân dung, mở bằng chính trang của app. Phần chung là phần mà ảnh tách và đường viền tách tay cùng giữ, chia cho phần
+mà ít nhất một bên giữ (100% là trùng khít):
+
+| | Vừa mở tab, chưa bấm | Bấm một lần vào người |
+| --- | --- | --- |
+| Phần chung ở ảnh giữa | 98,0% | 98,1% |
+| Số ảnh có phần chung trên 90% | 77% | 80% |
+| Số ảnh cắt sai nhiều (phần chung dưới 70%) | 11% | 10% |
+
+Các ảnh sai nhiều phần lớn là người tựa vào tường, ngồi trên bệ hay đứng sát lan can: ở chỗ chạm nhau, người và vật gần xa như nhau nên app không biết cắt ở đâu. Chạy lại: `python tests/score_cutout.py`.
+
 ## Giới hạn
 
 - Độ sâu là tương đối trong từng ảnh (0 là xa nhất, 100 là gần nhất), không phải mét. Chỉ tab Phòng có mét.
@@ -151,6 +179,8 @@ Chạy lại: `python tests/score_edges.py`.
 - Ảnh đã cắt bớt mà vẫn còn ghi ống kính thì app dùng nhầm ống kính, trừ khi tệp cũng ghi cỡ ảnh gốc.
 - Ảnh lớn được thu về cạnh dài 3072 pixel trên máy, 2048 trong trình duyệt.
 - Với cửa kính và gương, app thấy cảnh ở phía sau hoặc trong gương chứ không thấy mặt kính. Đây là kiểu sai nặng nhất trong bài đo.
+- Tách nền cắt theo gần xa, không nhận ra vật là gì: hai vật chạm nhau ở cùng khoảng cách sẽ dính vào nhau, và vật dựa sát tường thì khó cắt.
+- Ảnh cho kính được dựng từ một ảnh duy nhất, phần nền lộ ra sau vật gần là app vẽ thêm. Mới kiểm bằng phép đo (chỗ càng gần thì hai mắt càng lệch), chưa xem qua kính thật.
 - Ảnh 3D và Nghịch vẽ bằng WebGL 2, trình duyệt nào mới cũng có. Máy không có card đồ họa vẫn chạy nhưng giật, app tự giảm nét cho đỡ.
 - Nước dâng từ mặt đất cần thấy nền đất, sàn hoặc mặt bàn. Ảnh chân dung hay cận cảnh không có nền thì chỉ dùng được kiểu ngập ống kính. Thỉnh thoảng app nhận nhầm nền phía sau là mặt đất.
 - Tuyết đọng theo độ nghiêng mà mô hình đoán, nên đôi khi bám cả lên ngực áo trong ảnh chân dung.
@@ -164,13 +194,14 @@ Chạy lại: `python tests/score_edges.py`.
 | Tệp | Việc |
 | --- | --- |
 | `do_sau/model.py` | tải và chạy mô hình, chạy mạng tìm mép |
-| `do_sau/imaging.py` | đọc ảnh, vẽ bản đồ, xóa phông |
+| `do_sau/imaging.py` | đọc ảnh, vẽ bản đồ, xóa phông, tách nền |
 | `do_sau/lens.py` | đọc tiêu cự ống kính từ thông tin trong tệp ảnh |
 | `do_sau/metric.py`, `room.py` | tab Phòng: mô hình cho ra mét; tìm tường, nắn góc vuông, tìm hướng lên trên |
 | `do_sau/static/measure.js`, `room.js`, `space.js` | tab Phòng: thao tác; độ dài theo các số đã biết; dựng phòng 3D và tệp GLB |
 | `do_sau/server.py` | máy chủ chỉ nghe trên máy này, giữ ảnh trong bộ nhớ |
 | `do_sau/static/` | giao diện; `engine.js` và `imaging.js` thay cho Python khi chạy trên Vercel |
 | `do_sau/static/mep.onnx` | mạng nhỏ tìm mép vật (1,2 MB); `tests/train_edges.py` là cách dạy ra nó |
+| `do_sau/static/pick.js` | tab Tách nền: từ chỗ được bấm tìm ra vật và chỗ cắt phía sau |
 | `do_sau/static/solid.js`, `behind.js` | ảnh 3D và phần nền vẽ thêm sau vật gần |
 | `do_sau/static/toys.js`, `play.js` | tab Nghịch: `toys.js` lo thao tác, `play.js` vẽ |
 | `do_sau/static/layers.js`, `places.js` | tab Nghịch: tách mép vật thành hai lớp; tìm mặt đất, khoảng cách và màu không khí |

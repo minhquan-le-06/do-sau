@@ -27,7 +27,7 @@ precision highp float;
 in vec2 uv;
 uniform sampler2D photo;
 uniform float aspect, zoom, tall; // tall: height of the canvas in pixels
-uniform bool front;
+uniform bool front, grey;
 out vec4 colour;
 void main() {
   // The surface is torn where it would have to stretch from a near thing to what is behind it.
@@ -36,7 +36,11 @@ void main() {
   float solid = front ? smoothstep(0.35, 0.6, share) : 1.0;
   if (solid <= 0.0) discard;
   colour = vec4(texture(photo, uv).rgb, solid);
+  // Through the red glass the left eye gets how light things are, not how red, or a red thing would be white for it and black for the other one.
+  if (grey) colour.rgb = vec3(dot(colour.rgb, vec3(0.3, 0.59, 0.11)));
 }`;
+
+const APART = 0.2; // from the middle to either eye, in the units of `eye`: near and far things then lie a few hundredths of the picture apart
 
 export class Solid {
   constructor(canvas) {
@@ -55,7 +59,7 @@ export class Solid {
     gl.useProgram(program);
     gl.enable(gl.DEPTH_TEST);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); // the canvas itself stays opaque
-    this.at = Object.fromEntries(["photo", "depth", "aspect", "relief", "eye", "zoom", "tall", "front"].map((n) => [n, gl.getUniformLocation(program, n)]));
+    this.at = Object.fromEntries(["photo", "depth", "aspect", "relief", "eye", "zoom", "tall", "front", "grey"].map((n) => [n, gl.getUniformLocation(program, n)]));
     this.corner = gl.getAttribLocation(program, "at");
     gl.enableVertexAttribArray(this.corner);
     const layer = () => ({ textures: [gl.createTexture(), gl.createTexture()], points: gl.createBuffer(), faces: gl.createBuffer(), count: 0 });
@@ -115,24 +119,38 @@ export class Solid {
   }
 
   /** `x` and `y` from -1 to 1 say where the eye is; `relief` is how deep the scene is. `size`: draw [width, height] points, not as many as are on screen.
-   *  `share`: of that size; well below 1 the net is coarser too, for a computer that can't keep up. */
-  draw(x, y, relief, size, share = 1) {
+   *  `share`: of that size; well below 1 the net is coarser too, for a computer that can't keep up.
+   *  `eyes`: "" for one picture; "glasses" for red-cyan glasses, the left eye in red; "pair" for a picture for each eye, side by side. */
+  draw(x, y, relief, size, share = 1, eyes = "") {
     const { gl, canvas } = this;
     if (!this.front.count) return;
     const scale = Math.min(devicePixelRatio, 2);
-    const [width, height] = size ?? [canvas.clientWidth, canvas.clientHeight].map((side) => Math.max(1, Math.round(side * scale * share)));
+    const [width, height] = size ?? [canvas.clientWidth, canvas.clientHeight / (eyes === "pair" ? 2 : 1)].map((side) => Math.max(1, Math.round(side * scale * share)));
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
-    gl.viewport(0, 0, width, height);
     gl.clearColor(0.04, 0.12, 0.24, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform1f(this.at.aspect, this.aspect);
     gl.uniform1f(this.at.relief, relief);
     const reachX = 0.55 * Math.min(1, this.aspect), reachY = 0.35; // less room sideways in a narrow photo
-    gl.uniform2f(this.at.eye, x * reachX, y * reachY);
+    const apart = eyes ? APART : 0;
     // Just enough closer that the photo's edges stay outside the frame wherever the eye goes.
     const shift = relief / 2 / (3 - relief / 2);
-    gl.uniform1f(this.at.zoom, 1 / (1 - shift * Math.max(reachX / this.aspect, reachY)));
+    gl.uniform1f(this.at.zoom, 1 / (1 - shift * Math.max((reachX + apart) / this.aspect, reachY)));
     gl.uniform1f(this.at.tall, height);
+    for (const side of eyes ? [-1, 1] : [0]) {
+      const left = side < 0, half = Math.floor(width / 2);
+      if (eyes === "pair") gl.viewport(left ? 0 : width - half, 0, half, height);
+      else gl.viewport(0, 0, width, height);
+      if (eyes === "glasses") gl.colorMask(left, !left, !left, true);
+      gl.uniform1i(this.at.grey, eyes === "glasses" && left);
+      gl.uniform2f(this.at.eye, x * reachX + side * apart, y * reachY);
+      this.layers(share);
+    }
+    gl.colorMask(true, true, true, true);
+  }
+
+  layers(share) {
+    const { gl } = this;
     for (const layer of [this.back, share < 0.7 ? this.coarse : this.front]) {
       gl.uniform1i(this.at.front, layer !== this.back);
       layer !== this.back ? gl.enable(gl.BLEND) : gl.disable(gl.BLEND);
