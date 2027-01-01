@@ -1,7 +1,7 @@
 import { Problem, connect } from "./backend.js";
 import { PALETTES, subjectDepth, subjectSpot } from "./imaging.js";
 import { Measure } from "./measure.js";
-import { backOf } from "./pick.js";
+import { backOf, withoutStraight } from "./pick.js";
 import { groundPlane } from "./places.js";
 import { Solid } from "./solid.js";
 import { Pace, Toys, film } from "./toys.js";
@@ -321,6 +321,7 @@ async function show() {
     }
   }
   drawing = false;
+  if (state.view === "cutout" && current()) layPhoto(current()); // so that it is there when the brush is chosen
 }
 
 function reveal(wanted) {
@@ -575,8 +576,13 @@ function placeBrush() {
   marksDrawn = Math.min(marksDrawn, marks.length);
   for (const id of ["beneath", "strokes"]) $(id).hidden = !on;
   if (!on) return ($("brush").hidden = true), (stroke = null);
-  originalOf(photo).then((url) => photo === current() && ($("beneath").src = url), () => {}); // without it the brush works all the same
+  layPhoto(photo);
   drawStrokes();
+}
+
+/** The photo under the cut-out, faint, for whoever paints. Without it the brush works all the same. */
+function layPhoto(photo) {
+  originalOf(photo).then((url) => photo === current() && ($("beneath").src = url), () => {});
 }
 
 /** The strokes that the picture doesn't show yet, as the person draws them. */
@@ -622,11 +628,11 @@ $("picture").addEventListener("pointermove", (event) => {
 });
 $("picture").addEventListener("pointerup", (event) => {
   if (stroke?.pointer !== event.pointerId) return;
-  const { photo, numbers } = stroke;
+  const photo = stroke.photo, box = $("frame").getBoundingClientRect(), numbers = [...stroke.numbers.slice(0, 2), ...withoutStraight(stroke.numbers.slice(2), box.width, box.height, (stroke.numbers[1] / 10) * Math.max(box.width, box.height))];
   stroke = null;
   if (event.pointerType !== "mouse") $("brush").hidden = true;
   if (photo !== current()) return;
-  if (thing().marks.flat().length + numbers.length > MOST_MARKS) return drawStrokes(), tell(new Problem("Ảnh này đã có quá nhiều nét. Hãy xóa bớt nét cũ, hoặc dùng cọ to hơn."));
+  if (thing().marks.flat().length + numbers.length > MOST_MARKS) return drawStrokes(), tell(new Problem("Ảnh này đã có quá nhiều nét. Hãy bỏ nét cuối, hoặc dùng cọ to hơn."));
   thing().marks = [...thing().marks, numbers];
   show();
 });

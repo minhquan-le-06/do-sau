@@ -180,6 +180,26 @@ def test_the_tilted_view_shows_the_field_behind_a_post(both):
     assert np.abs(depth[:, 5] - field).max() < 1e-6  # far from the post nothing changes
 
 
+def test_a_stroke_keeps_its_way_with_fewer_points():
+    if not shutil.which("node"):
+        pytest.skip("Node.js is not installed")
+    turn = np.linspace(0, 2 * np.pi, 400)
+    ways = {
+        "round": np.stack([0.5 + 0.3 * np.cos(turn), 0.5 + 0.3 * np.sin(turn)], 1),  # ends where it begins
+        "corner": np.concatenate([np.linspace([0.1, 0.1], [0.9, 0.1], 200), np.linspace([0.9, 0.1], [0.9, 0.8], 200)]),
+        "dot": np.array([[0.3, 0.6]]),
+    }
+    script = f"""import {{ withoutStraight }} from "{(STATIC / "pick.js").as_uri()}";
+const ways = {json.dumps({name: way.ravel().tolist() for name, way in ways.items()})};
+console.log(JSON.stringify(Object.fromEntries(Object.entries(ways).map(([name, way]) => [name, withoutStraight(way, 600, 400, 2.4)]))));"""
+    fewer = json.loads(subprocess.run(["node", "--input-type=module", "-e", script], check=True, capture_output=True, timeout=60).stdout)
+    assert [len(fewer[name]) // 2 for name in ("corner", "dot")] == [3, 1] and len(fewer["round"]) // 2 < 40
+    for name, way in ways.items():
+        both_ways = (way.ravel().tolist(), fewer[name])
+        for one, other in (both_ways, both_ways[::-1]):  # neither reaches further than the 2.4 points that are allowed beyond the other
+            assert (imaging._painted((400, 600), 24 / 600, one) <= imaging._painted((400, 600), 26.5 / 600, other) + 1e-6).all(), name
+
+
 PACE = """
 import { Pace } from "%s";
 // A screen that turns 60 times a second. drawing(turn) says whether something is drawn; a drawing makes the next turn late by `takes`.
