@@ -250,6 +250,7 @@ def test_the_empty_squares_that_stay_out_are_counted(size, every):
     assert np.exp(told["weigh"]).sum() == pytest.approx(metric.OWN + all_squares)
     assert np.array_equal(np.unique(told["keep"]), told["keep"]) and told["keep"][-1] < metric.OWN + all_squares
     assert size != (300, 400) or len(told["keep"]) < all_squares * 0.6
+    assert size not in ((160, 90), (172, 100)) or len(told["keep"]) == metric.OWN + all_squares  # hardly anything is empty
 
 
 def test_the_fetched_file_is_used_alone_when_the_graph_does_not_open(tmp_path, monkeypatch, capsys):
@@ -275,6 +276,29 @@ def test_the_fetched_file_is_used_alone_when_the_graph_does_not_open(tmp_path, m
     broken = True
     made = metric.MetricModel(tmp_path / "some.onnx")
     assert (made.session.name, made.every) == ("some.onnx", 0) and "no such thing here" in capsys.readouterr().out
+
+
+def test_the_fetched_file_takes_over_when_the_graph_fails_at_work(tmp_path, monkeypatch, capsys):
+    class Session:
+        def __init__(self, path, hold):
+            self.name = path.name
+
+        def get_inputs(self):
+            return [type("Input", (), {"name": "pixel_values"})]
+
+        def run(self, names, given):
+            if "graph" in self.name:
+                raise RuntimeError("out of something")
+            assert list(given) == ["pixel_values"]
+            return [given["pixel_values"][:, 0]]
+
+    monkeypatch.setattr(model, "open_session", Session)
+    made = metric.MetricModel.__new__(metric.MetricModel)
+    made.path, made.session, made.every, made.lock = tmp_path / "some.onnx", Session(tmp_path / "some.graph.onnx", False), 2, threading.Lock()
+    grey = Image.new("RGB", (300, 400), (90, 90, 90))
+    depth, _ = made.look(grey)
+    assert depth == pytest.approx(90 * depth.shape[0] / 1000) and (made.session.name, made.every) == ("some.onnx", 0)
+    assert np.array_equal(made.look(grey)[0], depth) and capsys.readouterr().out.count("out of something") == 1
 
 
 @pytest.mark.parametrize("kind", metric.FILES)
