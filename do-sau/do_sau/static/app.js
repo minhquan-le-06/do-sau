@@ -587,15 +587,15 @@ $("backdrop-file").onchange = async () => {
 };
 
 /** The thing that was cut out on its new background, which fills the picture as it does on the page. */
-async function onBackdrop(blob) {
+async function onBackdrop(blob, { kind, colour, image }) {
   const cut = await createImageBitmap(blob);
   try {
     const { width, height } = cut, canvas = new OffscreenCanvas(width, height), pen = canvas.getContext("2d");
-    if (backdrop.kind === "colour") {
-      pen.fillStyle = $("backdrop-colour").value;
+    if (kind === "colour") {
+      pen.fillStyle = colour;
       pen.fillRect(0, 0, width, height);
     } else {
-      const { image } = backdrop, scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+      const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
       const size = [image.naturalWidth * scale, image.naturalHeight * scale];
       pen.imageSmoothingQuality = "high";
       pen.fillStyle = "#fff"; // behind a photo that is see-through itself
@@ -827,7 +827,7 @@ for (const button of document.querySelectorAll("[data-save]"))
     const photo = current();
     if (!photo) return;
     const kind = button.dataset.save;
-    const label = button.textContent;
+    const label = button.textContent, behind = { ...backdrop, colour: $("backdrop-colour").value }; // as they are now, also if they change meanwhile
     const busy = live() ? button.parentElement.querySelectorAll("[data-save]") : [button]; // a canvas makes one picture or video at a time
     for (const one of busy) one.disabled = true;
     button.textContent = "Đang lưu…";
@@ -873,7 +873,7 @@ for (const button of document.querySelectorAll("[data-save]"))
         ending = ".png";
       } else {
         blob = await backend.picture(photo, kind, kind === "depth16" ? {} : options(), true);
-        if (kind === "cutout" && backdrop.kind !== "none") (blob = await onBackdrop(blob)), (name = "doi-nen.jpg");
+        if (kind === "cutout" && behind.kind !== "none") (blob = await onBackdrop(blob, behind)), (name = "doi-nen.jpg");
       }
       save(blob, `${photo.name}-${name}${ending}`);
     } catch (error) {
@@ -881,6 +881,7 @@ for (const button of document.querySelectorAll("[data-save]"))
     } finally {
       for (const one of busy) one.disabled = false;
       button.textContent = label;
+      if (kind === "cutout") dress();
     }
   };
 
