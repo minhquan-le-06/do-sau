@@ -1,9 +1,10 @@
-"""Writes a kernel into a folder: python kernel/build.py shapes|photos|others|glass_train FOLDER owner/slug [quick] [try] [from=owner/slug]. Start it with kaggle kernels push -p FOLDER.
+"""Writes a kernel into a folder: python kernel/build.py shapes|photos|others|glass_train|lean FOLDER owner/slug [quick] [try] [small] [from=owner/slug]. Start it with kaggle kernels push -p FOLDER.
 
     photos   gathers the photos, without a GPU
     shapes   Metric3D in two sizes and four ways of looking
     others   other open models, see phong_3d/others.py; it takes the photos from the output of a kernel named with from=
-    glass_train   teaches networks that mark glass, see phong_3d/glass_train.py"""
+    glass_train   teaches networks that mark glass, see phong_3d/glass_train.py
+    lean     Metric3D without the work on the empty frame, see phong_3d/lean.py; photos from a kernel named with from=, the large model unless small is said"""
 import base64
 import io
 import json
@@ -26,7 +27,7 @@ with tarfile.open(fileobj=packed, mode="w:gz") as archive:
         for file in sorted(package.glob("*.py")):
             archive.add(file, f"{package.name}/{file.name}")
 text = (here / f"{kind}.py").read_text(encoding="utf-8")
-for mark, value in {"@PACKAGE@": base64.b64encode(packed.getvalue()).decode(), "@PLAN@": QUICK if quick else TRY if attempt else FULL, "@TRY@": "yes" if attempt else "no", "@QUICK@": "yes" if quick else "no"}.items():
+for mark, value in {"@PACKAGE@": base64.b64encode(packed.getvalue()).decode(), "@PLAN@": QUICK if quick else TRY if attempt else FULL, "@TRY@": "yes" if attempt else "no", "@QUICK@": "yes" if quick else "no", "@MODEL@": "small" if "small" in more else "large"}.items():
     text = text.replace(f'"{mark}"', json.dumps(value))
 folder.mkdir(parents=True, exist_ok=True)
 (folder / f"{kind}.py").write_text(text, encoding="utf-8")

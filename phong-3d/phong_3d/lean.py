@@ -8,15 +8,22 @@ changed, its weights are not: the picture is cut into patches and every patch ge
   2. each empty patch that stays counts in the attention for all those it stands for (input `weigh`, added before the softmax): ln of how many;
   3. the part that turns patches into depth sees only the photo and a margin around it (inputs `back` and `grid`).
 
+The file that is written holds no weights: it says where each of them lies in the original, which has to be in the same folder.
+
     python -m phong_3d.lean make FULL.onnx LEAN.onnx
     python -m phong_3d.lean predict FULL.onnx LEAN.onnx DATA OUT --name small --photos tune --ways full drop every4     as predict.py keeps its answers
-    python -m phong_3d.lean speed FULL.onnx LEAN.onnx speed.json --name small"""
+    python -m phong_3d.lean unpack large-lean.zip OUT       what kernel/lean.py brought back, as if predict had been run here
+    python -m phong_3d.lean agree OUT results-lean.json --name small --photos tune --ways drop every4      how far each way is from the full answer
+    python -m phong_3d.lean score DATA OUT results-lean.json --name small --photos t6 --ways weigh2        lengths through the app, as app.py
+    python -m phong_3d.lean speed FULL.onnx LEAN.onnx results-lean.json --name small"""
 import argparse
+import io
 import json
 import pathlib
 import subprocess
 import sys
 import time
+import zipfile
 
 import numpy as np
 
@@ -31,6 +38,8 @@ SIDES = "/depth_model/encoder/Div_output_0", "/depth_model/encoder/Div_1_output_
 
 def make(full, lean):
     """Write the file that takes `keep`, `weigh`, `back` and `grid`."""
+    import mmap
+
     import onnx
     from onnx import TensorProto, helper
 
@@ -64,6 +73,18 @@ def make(full, lean):
     del graph.node[:]
     graph.node.extend(nodes)
     graph.input.extend([helper.make_tensor_value_info("keep", TensorProto.INT64, ["kept"]), helper.make_tensor_value_info("weigh", TensorProto.FLOAT, ["kept"]), helper.make_tensor_value_info("back", TensorProto.INT64, ["seen"]), helper.make_tensor_value_info("grid", TensorProto.INT64, [2])])
+    with open(full, "rb") as file:
+        whole, at = mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ), 0
+        for weight in graph.initializer:
+            if len(raw := weight.raw_data) < 1024:
+                continue
+            at = whole.find(raw, at)  # they lie in the order in which they are listed
+            if at < 0:
+                raise ValueError(f"{weight.name} is not in {full} where it should be")
+            weight.ClearField("raw_data")
+            weight.data_location = TensorProto.EXTERNAL
+            for key, value in {"location": pathlib.Path(full).name, "offset": at, "length": len(raw)}.items():
+                weight.external_data.add(key=key, value=str(value))
     onnx.save(net, str(lean))
 
 
@@ -132,12 +153,37 @@ def ask(net, photo, focal, way):
     return out[cut].astype(np.float32) * focal * box[2] / 1000, took
 
 
-def session(path, threads=0):
+def session(path, threads=0, gpu=False):
     import onnxruntime
 
     options = onnxruntime.SessionOptions()
     options.log_severity_level, options.intra_op_num_threads = 3, threads
-    return onnxruntime.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+    if not gpu:
+        return onnxruntime.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+    onnxruntime.preload_dlls(directory="")  # the CUDA libraries installed with it, not those of torch
+    net = onnxruntime.InferenceSession(str(path), options, providers=["CUDAExecutionProvider", "CPUExecutionProvider"])
+    net.disable_fallback()  # better no answer than one from the CPU after hours
+    if net.get_providers()[0] != "CUDAExecutionProvider":
+        raise SystemExit("The GPU is not used")
+    return net
+
+
+def pack(out, target, name):
+    """All answers of one model in one file, in steps of 0.025 %, as differences from point to point: those are small, so they pack well."""
+    with zipfile.ZipFile(target, "w") as archive:
+        for file in sorted(out.glob(f"{name}-*/*/*.npz")):
+            steps, packed = np.round(np.log(np.maximum(np.load(file)["z"], 1e-3)) * 4000).astype(np.int16), io.BytesIO()
+            np.savez_compressed(packed, steps=np.diff(steps, axis=1, prepend=np.int16(0)))
+            archive.writestr(file.relative_to(out).as_posix(), packed.getvalue())
+
+
+def unpack(source, out):
+    with zipfile.ZipFile(source) as archive:
+        for name in archive.namelist():
+            target = out / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            np.savez(target, z=np.exp(np.cumsum(np.load(io.BytesIO(archive.read(name)))["steps"].astype(np.int32), axis=1) / 4000).astype(np.float32))
+    return len(archive.namelist())
 
 
 SHAPES = {"upright 3:4": (1440, 1080), "wide 4:3": (1080, 1440), "wide 16:9": (1080, 1920)}
@@ -155,38 +201,87 @@ def timed(path, way, shape, runs):
     return {"seconds": round(float(np.median(took)), 3), "peak MB": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)}
 
 
+def agree(out, name, which, ways):
+    """How far each way is from the answer of the whole frame, photo by photo: in depth, and in shape, which is once the size is made equal."""
+    files = sorted(file for file in (out / f"{name}-full").rglob("*.npz") if (file.parent.name == which if which.startswith("tablet") else not file.parent.name.startswith("tablet")))
+    found = {}
+    for way in ways:
+        rows = {"upright": [], "wide": []}
+        for file in files:
+            other = out / f"{name}-{way}" / file.relative_to(out / f"{name}-full")
+            if other.exists():
+                before, after = (np.load(each)["z"] for each in (file, other))
+                ratio = data.fit(after, before.shape) / before
+                off = np.abs(ratio - 1)
+                rows["upright" if before.shape[0] > before.shape[1] else "wide"].append([np.median(off), np.percentile(off, 99), np.median(np.abs(ratio / np.median(ratio) - 1))])
+        found[way] = {shape: {"photos": len(some), **{what: [round(100 * float(x), 2) for x in (np.median(column), np.max(column))] for what, column in zip(("depth", "depth, 99th of 100 points", "shape"), np.transpose(some))}} for shape, some in rows.items() if some}
+    return found
+
+
+def score(root, out, name, which, way):
+    """Lengths through the app for the whole frame and for one way, and the paired difference with its 95 % range over scenes. In percent."""
+    from . import app, bench, steps
+
+    model = {"small": "nho", "large": "lon"}[name]
+    before, after = (list(app.errors(steps.photos(root, which), model, out, f"{name}-{each}")) for each in ("full", way))
+    assert [scene for scene, *_ in before] == [scene for scene, *_ in after]
+    found = {}
+    for told in ("read", "guessed"):
+        for count in app.COUNTS:
+            rows = [(scene, {"before": one[told, count], "after": other[told, count]}) for (scene, _, one), (*_, other) in zip(before, after)]
+            both = steps.compare(rows, "before", "after")
+            tails = [round(100 * float(bench.middle([row[key] for _, row in rows])[1]), 2) for key in ("before", "after")]
+            found[f"{told} lens, {count} known"] = {"photos": both["photos"], "scenes": both["scenes"], **{key: round(100 * both[key], 2) for key in ("before", "after")}, "difference": [round(100 * x, 2) for x in both["difference"]], "90th percentile": tails}
+    return found
+
+
 def main():
-    ask_ = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ask_.add_argument("do", choices=("make", "predict", "speed", "timed"))
-    ask_.add_argument("full", type=pathlib.Path)
-    ask_.add_argument("lean", type=pathlib.Path)
-    ask_.add_argument("more", nargs="*")
-    ask_.add_argument("--name", default="small")
-    ask_.add_argument("--photos", default="tune", choices=("t6", "tune", "tablet-test", "tablet-tune"))
-    ask_.add_argument("--ways", nargs="+", choices=WAYS, default=("full", "drop"))
-    ask_.add_argument("--every", type=int, default=1, help="only every so many photos")
-    ask_.add_argument("--part", default="0/1")
-    ask_.add_argument("--threads", type=int, default=0)
-    ask_.add_argument("--runs", type=int, default=5)
-    given = ask_.parse_args()
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("do", choices=("make", "predict", "pack", "unpack", "agree", "score", "speed", "timed"))
+    parser.add_argument("more", nargs="+")
+    parser.add_argument("--name", default="small", choices=("small", "large"))
+    parser.add_argument("--photos", default="tune", choices=("t6", "tune", "tablet-test", "tablet-tune"))
+    parser.add_argument("--ways", nargs="+", choices=WAYS, default=("full", "drop"))
+    parser.add_argument("--every", type=int, default=1, help="only every so many photos")
+    parser.add_argument("--part", default="0/1")
+    parser.add_argument("--threads", type=int, default=0)
+    parser.add_argument("--gpu", action="store_true")
+    parser.add_argument("--runs", type=int, default=5)
+    given = parser.parse_args()
+    if given.do in ("agree", "score", "speed"):
+        target = pathlib.Path(given.more.pop())
+        results = json.loads(target.read_text()) if target.exists() else {}
+        part = results.setdefault(given.do, {})
+        keep = lambda: target.write_text(json.dumps(results, indent=1) + "\n")
     if given.do == "make":
-        make(given.full, given.lean)
+        make(*given.more)
+    elif given.do == "pack":
+        pack(*map(pathlib.Path, given.more), given.name)
+    elif given.do == "unpack":
+        print(unpack(*map(pathlib.Path, given.more)), "answers")
     elif given.do == "timed":
-        way, shape = given.more
-        print(json.dumps(timed(given.full if way == "full" else given.lean, way, shape, given.runs)))
+        full, lean, way, shape = given.more
+        print(json.dumps(timed(full if way == "full" else lean, way, shape, given.runs)))
     elif given.do == "speed":
-        target = pathlib.Path(given.more[0])
-        found = json.loads(target.read_text()) if target.exists() else {}
         for shape in SHAPES:
             for way in given.ways:
-                run = subprocess.run([sys.executable, "-m", "phong_3d.lean", "timed", given.full, given.lean, way, shape, "--runs", str(given.runs)], check=True, capture_output=True, text=True)
-                found.setdefault(given.name, {}).setdefault(shape, {})[way] = json.loads(run.stdout.splitlines()[-1])
-                print(given.name, shape, way, found[given.name][shape][way], flush=True)
-                target.write_text(json.dumps(found, indent=1) + "\n")
+                run = subprocess.run([sys.executable, "-m", "phong_3d.lean", "timed", *given.more, way, shape, "--runs", str(given.runs)], check=True, capture_output=True, text=True)
+                part.setdefault(given.name, {}).setdefault(shape, {})[way] = json.loads(run.stdout.splitlines()[-1])
+                print(given.name, shape, way, part[given.name][shape][way], flush=True)
+                keep()
+    elif given.do == "agree":
+        part[f"{given.name}, {given.photos}"] = agree(pathlib.Path(given.more[0]), given.name, given.photos, given.ways)
+        print(json.dumps(part[f"{given.name}, {given.photos}"], indent=1))
+        keep()
+    elif given.do == "score":
+        for way in given.ways:
+            part[f"{given.name}, {given.photos}, {way}"] = found = score(*map(pathlib.Path, given.more), given.name, given.photos, way)
+            print(given.name, given.photos, way, json.dumps(found, indent=1), flush=True)
+            keep()
     else:
         from . import steps
 
-        root, out = map(pathlib.Path, given.more)
+        full, lean, root, out = map(pathlib.Path, given.more)
         nets, (index, parts) = {}, map(int, given.part.split("/"))
         for folder, source, scene in steps.photos(root, given.photos)[:: given.every][index::parts]:
             room = None
@@ -195,8 +290,8 @@ def main():
                 if target.exists():
                     continue
                 room = room or data.read_room(folder, source, scene)
-                path = given.full if way == "full" else given.lean
-                nets[path] = nets.get(path) or session(path, given.threads)
+                path = full if way == "full" else lean
+                nets[path] = nets.get(path) or session(path, given.threads, given.gpu)
                 z, _ = ask(nets[path], np.asarray(room.photo), room.focal[1], way)
                 if max(z.shape) > data.WIDTH:
                     z = data.fit(z, [round(side * data.WIDTH / max(z.shape)) for side in z.shape])
